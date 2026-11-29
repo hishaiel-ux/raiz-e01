@@ -1,0 +1,12 @@
+$ORIGIN int.litoralcafe.mx.
+$TTL 300
+@              IN SOA ns1 hostmaster 1 7200 3600 1209600 300
+@              IN NS  ns1
+ns1            IN A   10.10.1.20
+hq-xal-gw01    IN A   10.10.1.1
+hq-xal-ldap01  IN A   10.10.1.10
+hq-xal-idp01   IN A   10.10.1.11
+hq-xal-ctl01   IN A   10.10.1.20
+hq-xal-hv01    IN A   10.10.15.10
+hq-xal-hv02    IN A   10.10.15.11
+ben-coa-nas01  IN A   10.10.15.12

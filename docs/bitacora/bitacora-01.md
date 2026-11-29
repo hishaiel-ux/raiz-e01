@@ -607,7 +607,34 @@ Script `aprovisionamiento/bootstrap/pve/pve.sh`. Pasos `nodo`, `cluster`, `qdevi
 
 **No probado:** aplicar los pasos sobre un Proxmox recién instalado. Sin evidencia: `pvecm add --use_ssh`, `pvecm qdevice setup` desde el script e `import-from` de la imagen fijada `20261123-2671` (que Debian puede retirar).
 
-**Hallazgo:** hv01 y hv02 conservan la NAT temporal `nic2` (`nic3` en VirtualBox). `RETIRAR_NAT=1 ./pve.sh nodo <vm>` la quitaría del archivo de red; falta retirarla también en VirtualBox con la VM apagada.
+**Hallazgo (sección 19):** hv01 y hv02 conservan la NAT temporal `nic2` (`nic3` en VirtualBox). `RETIRAR_NAT=1 ./pve.sh nodo <vm>` la quitaría del archivo de red; falta retirarla también en VirtualBox con la VM apagada.
+
+## 20. Correo y DNS en contenedores sobre `hq-xal-ctl01` [SCRIPT] (29-nov-2026)
+
+Código en `contenedores/correo/` (compose, configuración y zona interna) y `configuracion/correo/correo.sh`. Acceso a ctl01 por `raizadmin@10.10.15.20` saltando por hv01.
+
+```
+configuracion/correo/correo.sh comprobar             # solo lectura
+CONFIRMO=1 configuracion/correo/correo.sh desplegar  # Docker + contenedores dns y mail
+configuracion/correo/correo.sh validar               # 13 comprobaciones
+```
+
+| Contenedor | Imagen | Función | Memoria medida |
+|---|---|---|---|
+| `dns` | `coredns/coredns:1.12.1` | zonas `lab.litoralcafe.mx` (MX, SPF, DKIM `raiz2026`, DMARC) e `int.litoralcafe.mx`; reenvío a 1.1.1.1 | 16 MB |
+| `mail` | `docker-mailserver:15` (v15.1.0) | Postfix, Dovecot, OpenDKIM, OpenDMARC; buzones `rsolis` e `imendoza`; sin antivirus ni antispam | 60 MB |
+
+Contraseñas, clave privada DKIM y certificado autofirmado se generan en ctl01 (`/opt/raiz/correo`, permisos 600). No están en Git y no se mostraron.
+
+**Validación:** `validar` 13/13 OK, con envío autenticado `rsolis` → `imendoza` por 587 (STARTTLS), cabecera `DKIM-Signature d=lab.litoralcafe.mx s=raiz2026` y firma verificada con `opendkim-testmsg` contra el DNS del laboratorio. Despliegue repetido: `cambios=0`, sin recrear contenedores. RAM disponible en ctl01 con todo en marcha: unos 550 MB de 967.
+
+**Incidente 15: paquetes recomendados que faltaban.** Con `--no-install-recommends` no se instalaron `docker-cli` (comando `docker`) ni el soporte TLS de `swaks`. Además, `dnsutils` es un nombre de transición en Debian 13 y rompía la idempotencia.
+- **Solución:** declarar `docker-cli`, `libnet-ssleay-perl`, `libio-socket-ssl-perl` y `bind9-dnsutils`.
+
+**Incidente 16: falsos negativos en `validar`.** `swaks` no acepta `--tls-verify=0`, y la búsqueda del mensaje encontraba el archivo en `tmp/` antes de que Dovecot lo moviera a `new/`.
+- **Solución:** quitar la opción y buscar solo en `new/` y `cur/`.
+
+**Límites:** el dominio de laboratorio solo resuelve en el DNS de ctl01, sin delegación pública. Tras `make destroy` + `make up` hay que repetir `desplegar`, y se generan una clave DKIM y unas contraseñas nuevas. No hay alertas del monitoreo por este correo (U1).
 
 ---
 
