@@ -563,6 +563,35 @@ Script `aprovisionamiento/bootstrap/gw01/gw01.sh`. Trunk en la red interna aisla
 
 **No probado:** clientes reales detrás del router y el modo `TRUNK=hostonly:<interfaz>` para el gw01 real.
 
+## 18. NAS desatendido, VM de prueba `nas01-test` [SCRIPT] (29-nov-2026)
+
+Script `aprovisionamiento/bootstrap/nas01/nas01.sh`. ADMIN en `raiz-test-admin`, TRUNK en `raiz-test-trunk` (la misma red que `gw01-test`), SSH por NAT en `127.0.0.1:2298`, RAID de 2×2 GB. El NAS real no se tocó.
+
+```
+./nas01.sh crear                          # pide la contraseña
+RAM_FINAL=1024 ./nas01.sh instalar        # instala; después crea los discos del RAID con serie fija
+./nas01.sh configurar                     # sin CONFIRMO_RAID: muestra los discos y para (código 3)
+CONFIRMO_RAID=1 ./nas01.sh configurar     # RAID, ext4, NFS, qnetd, red; reinicia y repite
+./nas01.sh validar                        # 19 comprobaciones
+```
+
+**Validación:**
+- instalación sin intervención: SSH a las 15:56 (unos 29 min con las dos VMs de prueba encendidas);
+- los discos del RAID se conectan después de instalar: el preseed de VirtualBox particiona `/dev/sda`;
+- serie fijada con `setextradata ... ahci/0/Config/PortN/SerialNumber`: Debian ve `ata-VBOX_HARDDISK_RAIZRAID1/2` (funciona en VirtualBox 7.2.22);
+- sin `CONFIRMO_RAID=1` no se modificó ningún disco;
+- primera pasada `cambios=9`, segunda `cambios=1` (ver incidente 13), tercera `cambios=0`;
+- `validar`: 19/19 OK, incluidos RAID `[UU]`, montaje por etiqueta, export solo para `.10` y `.11`, puertos 2049 y 5403, una sola ruta por `10.10.17.1`, ping a `gw01-test` y salida a Internet **a través del router de prueba**.
+
+**Incidente 13: `/etc/resolv.conf` reescrito al reiniciar.** La segunda pasada volvió a escribir `nameserver 1.1.1.1`.
+- **Causa probable, no confirmada:** `dhcpcd` restauró el archivo al apagarse, porque la NIC NAT aún usaba DHCP antes del reinicio. Después ya no corre DHCP y la tercera pasada dio `cambios=0`.
+- **Comprobación:** tras otro reinicio (SSH en 47 s), `resolv.conf` no cambió (mismo md5), el RAID se ensambló solo `[UU]`, `configurar` dio `cambios=0` y `validar` 19/19. Es coherente con la causa probable, pero no la demuestra.
+
+**Incidente 14: falso negativo de la ruta por defecto en `validar`.** `ip route` termina la línea con un espacio.
+- **Solución:** comparar con `grep` y contar las rutas.
+
+**No probado:** discos de 120 GB, red host-only real, retirar la NAT del NAS y unir el QDevice al clúster.
+
 ---
 
 ## Resumen de incidentes (para la defensa)
