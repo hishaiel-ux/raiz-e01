@@ -1,0 +1,14 @@
+# Monitoreo (U1) ligero con Gatus en hq-xal-ctl01. Elegido en lugar de Zabbix por la RAM
+# disponible (ctl01 tiene 1 GB y ya aloja correo y DNS). La configuracion se genera desde
+# configuracion/monitoreo/inventario.tsv y aprovisionamiento/variables.tf.
+name: raiz-monitoreo
+
+services:
+  gatus:
+    image: twinproduction/gatus:v5.38.0
+    network_mode: host            # alcanza VLAN 1 (eth0) y gestion (eth1); ICMP sin NAT
+    env_file: /opt/raiz/monitoreo/smtp.env
+    volumes:
+      - /opt/raiz/monitoreo/config:/config:ro
+    restart: unless-stopped
+    mem_limit: 64m
