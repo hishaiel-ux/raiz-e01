@@ -1,0 +1,540 @@
+# Bitácora técnica: Proyecto RAÍZ · Integrante 1 (Proxmox)
+
+Guardar como `docs/bitacora/bitacora-01.md`. **Sin contraseñas**: se escriben `<SECRETO>`.
+Los comandos se reconstruyeron de lo ejecutado durante la sesión. Donde no se pegó la salida se marca como *sin salida pegada*.
+
+---
+
+## 0. Entorno
+
+| Dato | Valor |
+|---|---|
+| Fechas | 27 y 28 de noviembre de 2026 |
+| Anfitrión | Debian 13 trixie, kernel 6.12.107 al inicio y 6.12.118 tras actualizar |
+| CPU / RAM | AMD, 12 hilos (`svm` presente) / 15 GiB (12 GiB disponibles) |
+| Disco | `/dev/sdb8` montado en `/home`, 360 GB (341 GB libres al inicio) |
+| Secure Boot | disabled |
+| Hipervisor | VirtualBox 7.2.22r175245 (repositorio de Oracle) |
+| Proxmox | PVE 9.3 (`proxmox-ve_9.3-1.iso`, trixie) |
+| Usuario en las VMs Debian | `usuario1` (contraseñas: `<SECRETO>`) |
+
+**Decisión de diseño:** la RAM del anfitrión (15 GB) no alcanza para los ~30.5 GB del diseño original. Se adopta el **diseño reducido**, que debe quedar en ADR-01 y avisarse al profesor. Estimaciones de RAM, aún por medir:
+
+| VM | RAM |
+|---|---|
+| gw01 | 512 MB |
+| NAS | 1536 MB |
+| hv01 | 4608 MB |
+| hv02 | 4608 MB (aún sin crear) |
+
+---
+
+## 1. Verificación del anfitrión [MANUAL]
+
+```
+. /etc/os-release; echo "$PRETTY_NAME"; uname -r
+nproc
+lscpu | grep -E 'Model name|Virtualization'
+grep -cE 'vmx|svm' /proc/cpuinfo
+free -h
+df -h /home
+lsmod | grep -E 'kvm|vbox'
+mokutil --sb-state
+for c in git ssh make curl wget vboxmanage tofu; do printf "%-10s" $c; command -v $c || echo "NO"; done
+```
+
+**Resultado:** todo OK salvo RAM insuficiente (15 GB). Faltaban `git`, `vboxmanage` y `tofu`. `kvm_amd` estaba cargado.
+
+## 2. Git y VirtualBox [MANUAL]
+
+```
+sudo apt update && sudo apt install -y git
+sudo apt install -y curl gnupg ca-certificates dkms linux-headers-amd64
+curl -fsSL https://www.virtualbox.org/download/oracle_vbox_2016.asc | sudo gpg --dearmor -o /usr/share/keyrings/oracle-virtualbox-2016.gpg
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/oracle-virtualbox-2016.gpg] https://download.virtualbox.org/virtualbox/debian trixie contrib" | sudo tee /etc/apt/sources.list.d/virtualbox.list
+sudo apt update
+sudo apt install -y virtualbox-7.2
+sudo usermod -aG vboxusers $USER
+```
+
+**Resultado:** Git 2.47.3 y VirtualBox 7.2.22. Debian 13 ya no incluye VirtualBox en sus repositorios, por eso se usa el de Oracle.
+
+**Incidente 1: `vboxdrv` no cargado.** `VBoxManage --version` avisó que el módulo no estaba cargado y reportaba "nested HW virtualization: no".
+- **Causa:** los módulos del kernel no estaban compilados para el kernel en uso.
+- **Solución:** reiniciar, instalar las cabeceras exactas y recompilar:
+
+```
+sudo apt install -y linux-headers-$(uname -r)
+sudo /sbin/vboxconfig
+lsmod | grep vbox
+VBoxManage list hostinfo | grep -iE 'nested|virtualization'
+```
+
+- **Resultado:** `vboxdrv`, `vboxnetflt` y `vboxnetadp` cargados, y "nested HW virtualization: yes".
+
+*Nota:* `sudo apt autoremove` quitaría el `linux-image-6.12.94` sobrante. No afecta al proyecto.
+
+## 3. Redes host-only [MANUAL]
+
+```
+sudo mkdir -p /etc/vbox
+echo '* 10.10.0.0/16' | sudo tee /etc/vbox/networks.conf
+VBoxManage hostonlyif create
+VBoxManage hostonlyif create
+VBoxManage hostonlyif ipconfig vboxnet0 --ip 10.10.15.1 --netmask 255.255.255.0
+sudo ip link set vboxnet1 up
+VBoxManage list dhcpservers
+```
+
+| Red | Interfaz | IP del host |
+|---|---|---|
+| RAIZ-ADMIN | vboxnet0 | 10.10.15.1/24 |
+| RAIZ-TRUNK | vboxnet1 | ninguna |
+
+**Resultado:** vboxnet0 con `10.10.15.1/24`, vboxnet1 sin IPv4 en el kernel, DHCP desactivado en ambas. VirtualBox guarda `192.168.57.1` como dato de configuración para vboxnet1, pero el kernel no lo aplica. Ambas aparecen `DOWN` hasta que arranca una VM, y es normal.
+
+**Pendiente:** comprobar que ambas interfaces y la IP sobreviven a un reinicio del anfitrión.
+
+## 4. ISOs [MANUAL]
+
+Guardadas en `~/isos` (fuera del repo).
+
+```
+mkdir -p ~/isos && cd ~/isos
+B=https://cdimage.debian.org/debian-cd/current/amd64/iso-cd
+curl -fsSL $B/SHA256SUMS -o SHA256SUMS
+ISO=$(grep netinst SHA256SUMS | awk '{print $2}' | head -1); echo "$ISO"
+wget -c $B/$ISO
+grep " $ISO" SHA256SUMS | sha256sum -c -
+```
+
+| Archivo | Uso |
+|---|---|
+| `debian-13.8.0-amd64-netinst.iso` (SHA256: coincide) | gw01 y NAS |
+| `proxmox-ve_9.3-1.iso` | hv01 y hv02 |
+| `26100.32230...SERVER_EVAL_x64FRE_es-es.iso` | plantilla Windows 9001 |
+| `virtio-win-0.1.302.iso` | drivers de Windows |
+
+La imagen genericcloud de Debian 13 (`.qcow2`) se descargará más adelante, dentro de hv01.
+
+## 5. hq-xal-gw01: creación [MANUAL]
+
+```
+VM=hq-xal-gw01
+VBoxManage createvm --name $VM --ostype Debian_64 --register
+VBoxManage modifyvm $VM --memory 1024 --cpus 1 --graphicscontroller vmsvga --vram 16 \
+  --nic1 hostonly --hostonlyadapter1 vboxnet1 --nictype1 82540EM --nicpromisc1 allow-all \
+  --nic2 nat --nictype2 82540EM
+VBoxManage createmedium disk --filename "$HOME/VirtualBox VMs/$VM/$VM.vdi" --size 10240 --variant Standard
+VBoxManage storagectl $VM --name SATA --add sata --controller IntelAhci
+VBoxManage storageattach $VM --storagectl SATA --port 0 --device 0 --type hdd --medium "$HOME/VirtualBox VMs/$VM/$VM.vdi"
+VBoxManage storageattach $VM --storagectl SATA --port 1 --device 0 --type dvddrive --medium "$HOME/isos/debian-13.8.0-amd64-netinst.iso"
+VBoxManage startvm $VM
+```
+
+**Incidente 2: `VERR_SVM_IN_USE`.** `startvm` falló: "AMD-V is being used by another hypervisor".
+- **Causa:** el módulo `kvm_amd` del anfitrión tenía el control de AMD-V.
+- **Solución** (*sin salida pegada*, pero la VM arrancó después):
+
+```
+sudo modprobe -r kvm_amd kvm
+printf 'install kvm_amd /bin/false\ninstall kvm /bin/false\n' | sudo tee /etc/modprobe.d/raiz-no-kvm.conf
+sudo update-initramfs -u
+VBoxManage startvm hq-xal-gw01
+```
+
+- **Consecuencia:** mientras dure el proyecto el anfitrión no puede usar KVM, QEMU ni libvirt. Para revertirlo: borrar ese archivo y ejecutar `update-initramfs -u`.
+
+**Instalación de Debian:** hostname `hq-xal-gw01`, dominio `int.litoralcafe.mx`, red por la interfaz NAT, solo servidor SSH y utilidades estándar.
+
+**Después de instalar:**
+
+```
+VBoxManage modifyvm hq-xal-gw01 --memory 512
+VBoxManage storageattach hq-xal-gw01 --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive
+VBoxManage controlvm hq-xal-gw01 natpf2 "ssh,tcp,127.0.0.1,2201,,22"
+ssh -p 2201 usuario1@127.0.0.1
+```
+
+**Nombres de NIC:** `enp0s3` es TRUNK y `enp0s8` es NAT. RAM total 464 MB.
+
+*Nota:* no hay `sudo` en la VM, se usa `su -`.
+
+## 6. hq-xal-gw01: router inter-VLAN con NAT [MANUAL]
+
+```
+su -
+apt update
+DEBIAN_FRONTEND=noninteractive apt install -y vlan iptables-persistent
+modprobe 8021q && echo 8021q > /etc/modules-load.d/8021q.conf
+
+cp /etc/network/interfaces /etc/network/interfaces.bak
+cat > /etc/network/interfaces <<'EOF'
+auto lo
+iface lo inet loopback
+
+auto enp0s8
+iface enp0s8 inet dhcp
+
+auto enp0s3
+iface enp0s3 inet static
+    address 10.10.1.1/24
+
+auto enp0s3.17
+iface enp0s3.17 inet static
+    address 10.10.17.1/24
+
+auto enp0s3.33
+iface enp0s3.33 inet static
+    address 10.10.33.1/24
+
+auto enp0s3.49
+iface enp0s3.49 inet static
+    address 10.10.49.1/24
+EOF
+ifup enp0s3 enp0s3.17 enp0s3.33 enp0s3.49
+
+echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/99-router.conf && sysctl --system | grep ip_forward
+iptables -t nat -C POSTROUTING -s 10.10.0.0/16 -o enp0s8 -j MASQUERADE 2>/dev/null \
+  || iptables -t nat -A POSTROUTING -s 10.10.0.0/16 -o enp0s8 -j MASQUERADE
+netfilter-persistent save
+```
+
+**Validación:**
+- `ip -br a` muestra `10.10.1.1/24` en `enp0s3` y `10.10.17.1`, `10.10.33.1` y `10.10.49.1` en las subinterfaces;
+- `ping 1.1.1.1` sin pérdida (por la NAT);
+- regla MASQUERADE presente;
+- `net.ipv4.ip_forward = 1`.
+
+**Idempotencia:** los archivos se sobrescriben con `>` y la regla de iptables usa `-C ||`, así que repetir el bloque no duplica nada. La IP de la VLAN 1 va en la interfaz base porque esa VLAN sale sin etiqueta.
+
+**Pendiente:** confirmar el snapshot `gw01-listo` (`VBoxManage snapshot hq-xal-gw01 take gw01-listo`).
+
+## 7. ben-coa-nas01: creación [MANUAL]
+
+```
+VM=ben-coa-nas01
+RAID_DISK_GB=120
+D="$HOME/VirtualBox VMs/$VM"
+VBoxManage createvm --name $VM --ostype Debian_64 --register
+VBoxManage modifyvm $VM --memory 2048 --cpus 2 --graphicscontroller vmsvga --vram 16 \
+  --nic1 hostonly --hostonlyadapter1 vboxnet0 --nictype1 82540EM \
+  --nic2 hostonly --hostonlyadapter2 vboxnet1 --nictype2 82540EM --nicpromisc2 allow-all \
+  --nic3 nat --nictype3 82540EM
+VBoxManage createmedium disk --filename "$D/$VM.vdi" --size 20480 --variant Standard
+VBoxManage createmedium disk --filename "$D/raid1.vdi" --size $((RAID_DISK_GB*1024)) --variant Standard
+VBoxManage createmedium disk --filename "$D/raid2.vdi" --size $((RAID_DISK_GB*1024)) --variant Standard
+VBoxManage storagectl $VM --name SATA --add sata --controller IntelAhci
+VBoxManage storageattach $VM --storagectl SATA --port 0 --device 0 --type hdd --medium "$D/$VM.vdi"
+VBoxManage storageattach $VM --storagectl SATA --port 1 --device 0 --type hdd --medium "$D/raid1.vdi"
+VBoxManage storageattach $VM --storagectl SATA --port 2 --device 0 --type hdd --medium "$D/raid2.vdi"
+VBoxManage storageattach $VM --storagectl SATA --port 3 --device 0 --type dvddrive --medium "$HOME/isos/debian-13.8.0-amd64-netinst.iso"
+VBoxManage modifyvm $VM --natpf3 "ssh,tcp,127.0.0.1,2202,,22"
+VBoxManage startvm $VM
+```
+
+**Instalación de Debian:** hostname `ben-coa-nas01`, red por la tercera interfaz (NAT), particionado solo en el disco de 20 GB (los dos de 120 GB sin tocar), solo servidor SSH y utilidades estándar.
+
+**Nombres de NIC:**
+
+| NIC | Rol | Nombre |
+|---|---|---|
+| NIC1 | ADMIN | `enp0s3` |
+| NIC2 | TRUNK | `enp0s8` |
+| NIC3 | NAT | `enp0s9` |
+
+**Incidente 3: orden de discos distinto al de la guía.** El disco del sistema (20 G) resultó ser `sdb`, y el RAID quedaba en `sda` y `sdc`. Copiar `wipefs -a /dev/sdb /dev/sdc` de la guía habría borrado el sistema. Se identificaron por tamaño y número de serie (`lsblk -o NAME,SIZE,TYPE,SERIAL`).
+
+## 8. NAS: paquetes [MANUAL]
+
+Se instalan todos con la NAT activa, porque después el NAS pierde Internet.
+
+```
+su -
+apt update
+DEBIAN_FRONTEND=noninteractive apt install -y mdadm nfs-kernel-server corosync-qnetd vlan
+modprobe 8021q && echo 8021q > /etc/modules-load.d/8021q.conf
+```
+
+**Resultado:** mdadm 4.4, nfs-kernel-server 2.8.3, corosync-qnetd 3.0.3 y vlan 2.0.5 instalados.
+
+## 9. NAS: RAID1, sistema de archivos y carpetas [MANUAL]
+
+```
+hostnamectl set-hostname ben-coa-nas01.int.litoralcafe.mx
+ls -l /dev/disk/by-id/ | grep -E 'VBa03387b7|VBa9d56f01' | grep -v part
+
+wipefs -a /dev/sda /dev/sdc
+mdadm --create /dev/md0 --level=1 --raid-devices=2 --metadata=1.2 --assume-clean /dev/sda /dev/sdc
+cat /proc/mdstat
+
+mdadm --detail --scan > /etc/mdadm/mdadm.conf
+update-initramfs -u
+mkfs.ext4 -L RAID_RAIZ /dev/md0
+mkdir -p /srv/storage
+grep -q RAID_RAIZ /etc/fstab || echo 'LABEL=RAID_RAIZ /srv/storage ext4 defaults,noatime,nofail 0 2' >> /etc/fstab
+systemctl daemon-reload
+mount -a
+
+mkdir -p /srv/storage/proxmox /srv/storage/sedes
+install -d -m 700 /srv/storage/iac-backups
+mkdir -p /etc/systemd/system/nfs-server.service.d
+printf '[Unit]\nRequiresMountsFor=/srv/storage\n' > /etc/systemd/system/nfs-server.service.d/override.conf
+systemctl daemon-reload
+```
+
+**Validación:** `[2/2] [UU]`, `raid1`, `clean`, `/srv/storage` montado desde `md0`, `iac-backups` con permisos 700, hostname con dominio completo.
+
+**Decisiones:**
+- `--assume-clean` evita que la sincronización inicial escriba los 120 GB completos en el VDI. Es válido solo con discos nuevos y vacíos.
+- El montaje por `LABEL` y el override de systemd impiden que NFS exporte una carpeta vacía si el RAID no ha montado.
+
+**Pendiente:** snapshot `raid-listo`.
+
+## 10. NAS: NFS y QDevice [MANUAL]
+
+```
+cat > /etc/exports <<'EOF'
+/srv/storage/proxmox 10.10.15.10(rw,sync,no_subtree_check,no_root_squash) 10.10.15.11(rw,sync,no_subtree_check,no_root_squash)
+EOF
+exportfs -ra
+systemctl enable --now nfs-kernel-server corosync-qnetd
+```
+
+**Validación:** el export aparece solo para `10.10.15.10` y `10.10.15.11`, ambos servicios `active`, puertos 2049 y 5403 escuchando.
+
+**Decisión de ADR:** `no_root_squash` permite que root de Proxmox cree discos de VM. Es un riesgo aceptado de laboratorio.
+
+## 11. NAS: red definitiva [MANUAL]
+
+```
+cp /etc/network/interfaces /etc/network/interfaces.bak
+cat > /etc/network/interfaces <<'EOF'
+auto lo
+iface lo inet loopback
+
+auto enp0s3
+iface enp0s3 inet static
+    address 10.10.15.12/24
+
+auto enp0s8
+iface enp0s8 inet manual
+
+auto enp0s8.17
+iface enp0s8.17 inet static
+    address 10.10.17.12/24
+    gateway 10.10.17.1
+EOF
+echo 'nameserver 1.1.1.1' > /etc/resolv.conf
+poweroff
+```
+
+En el anfitrión, con la VM apagada:
+
+```
+VBoxManage modifyvm ben-coa-nas01 --nic3 none --memory 1536
+VBoxManage storageattach ben-coa-nas01 --storagectl SATA --port 3 --device 0 --type dvddrive --medium emptydrive
+VBoxManage snapshot ben-coa-nas01 take red-definitiva
+VBoxManage startvm ben-coa-nas01
+```
+
+**Validación:**
+- `10.10.15.12/24` en `enp0s3` y `10.10.17.12/24` en `enp0s8.17`;
+- una sola ruta default, por `10.10.17.1`;
+- ping a gw01 y a 1.1.1.1 correctos;
+- RAID `[2/2] [UU]`;
+- SSH desde el anfitrión por `10.10.15.12`.
+
+**Incidente 4: renumeración de discos.** Tras reiniciar, el disco del sistema pasó a `sda` y el RAID a `sdb` y `sdc`. El RAID siguió bien porque mdadm ensambla por UUID y fstab monta por etiqueta.
+- **Consecuencia para el script:** identificar discos por `/dev/disk/by-id/`, nunca por letra.
+
+**Incidente 5: `exportfs: orden no encontrada` y `ss` sin procesos.** No era un fallo del servicio: `usuario1` no tiene `/usr/sbin` en el PATH ni permiso para ver procesos. Se repitió como root.
+
+**Pendiente:** confirmar el snapshot `red-definitiva`.
+
+## 12. hq-xal-hv01: creación e instalación [MANUAL]
+
+```
+VM=hq-xal-hv01
+HV_RAM=4608
+D="$HOME/VirtualBox VMs/$VM"
+VBoxManage createvm --name $VM --ostype Debian_64 --register
+VBoxManage modifyvm $VM --memory $HV_RAM --cpus 4 --graphicscontroller vmsvga --vram 16 --nested-hw-virt on \
+  --nic1 hostonly --hostonlyadapter1 vboxnet0 --nictype1 82540EM \
+  --nic2 hostonly --hostonlyadapter2 vboxnet1 --nictype2 82540EM --nicpromisc2 allow-all \
+  --nic3 nat --nictype3 82540EM
+VBoxManage createmedium disk --filename "$D/$VM.vdi" --size 32768 --variant Standard
+VBoxManage storagectl $VM --name SATA --add sata --controller IntelAhci
+VBoxManage storageattach $VM --storagectl SATA --port 0 --device 0 --type hdd --medium "$D/$VM.vdi"
+VBoxManage storageattach $VM --storagectl SATA --port 1 --device 0 --type dvddrive --medium "$HOME/isos/proxmox-ve_9.3-1.iso"
+VBoxManage startvm $VM
+```
+
+**Datos del instalador de Proxmox:**
+
+| Campo | Valor |
+|---|---|
+| Disco | el de 32 GB, ext4 |
+| Zona | `America/Mexico_City` |
+| Contraseña root | `<SECRETO>` |
+| Interfaz de gestión | la de MAC `08:00:27:A2:F0:86` (`macaddress1`) |
+| FQDN | `hq-xal-hv01.int.litoralcafe.mx` |
+| IP / gateway / DNS | `10.10.15.10/24` / `10.10.15.1` / `1.1.1.1` |
+
+**Incidente 6: ping y web fallaban tras crear la VM.** `ping 10.10.15.10` daba `Destination Host Unreachable` y la página 8006 no cargaba.
+- **Causa:** la VM seguía en el menú del instalador, donde la IP aún no existe.
+
+**Incidente 7: el ISO quedó insertado tras instalar.** La VM volvió al instalador al reiniciar.
+- **Solución:** apagar la VM, expulsar el ISO y arrancar desde el disco:
+
+```
+VBoxManage controlvm hq-xal-hv01 poweroff
+VBoxManage storageattach hq-xal-hv01 --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive
+VBoxManage startvm hq-xal-hv01
+```
+
+- **Verificación:** `VBoxManage showvminfo hq-xal-hv01 --machinereadable | grep -E '"SATA-1-0"'` devuelve `emptydrive`.
+
+**Prueba de anidación (el mayor riesgo del proyecto):**
+
+```
+hostname -f
+grep -c svm /proc/cpuinfo
+ls -l /dev/kvm
+lsmod | grep kvm
+free -m
+qm create 9999 --name prueba-kvm --memory 128 --kvm 1
+qm start 9999
+qm status 9999
+qm stop 9999 && qm destroy 9999
+```
+
+**Resultado:** `svm` = 4, `/dev/kvm` presente, `kvm_amd` cargado, `qm status` dio `running`. **La virtualización anidada funciona en el AMD del laboratorio.** RAM de hv01: 4411 MB totales, ~1.5 GB usados en reposo y ~2.8 GB disponibles.
+
+**Pendiente:** confirmar con `qm list` que la VM 9999 se borró (*sin salida pegada del `qm destroy`*).
+
+## 13. hv01: red de Proxmox [MANUAL]
+
+Verificación de MAC: `nic0` corresponde a `macaddress1`, la red admin.
+
+```
+cp /etc/network/interfaces /etc/network/interfaces.bak
+cat > /etc/network/interfaces <<'EOF'
+auto lo
+iface lo inet loopback
+
+iface nic0 inet manual
+
+auto vmbr0
+iface vmbr0 inet static
+    address 10.10.15.10/24
+    bridge-ports nic0
+    bridge-stp off
+    bridge-fd 0
+
+iface nic1 inet manual
+
+auto vmbr1
+iface vmbr1 inet manual
+    bridge-ports nic1
+    bridge-stp off
+    bridge-fd 0
+    bridge-vlan-aware yes
+    bridge-vids 2-4094
+
+# TEMPORAL, quitar al final de la fase:
+auto nic2
+iface nic2 inet dhcp
+
+source /etc/network/interfaces.d/*
+EOF
+ifreload -a
+```
+
+**Validación:**
+- `vmbr0` con `10.10.15.10/24` y `vmbr1` sin IPv4;
+- `nic2` con IP de la NAT (`10.0.4.15`);
+- una sola ruta default, por `10.0.4.2` (NAT);
+- ping a `10.10.15.12` (NAS) y a 1.1.1.1 correctos;
+- `bridge vlan show dev nic1` muestra VLAN 1 `PVID Egress Untagged` y las VLAN 2 en adelante.
+
+**Incidente 8: se cortó el SSH.** `ifreload -a` recrea los puentes y rompe la sesión TCP abierta. Es esperado: se reconectó con `ssh root@10.10.15.10` y la red estaba bien. Se retiró el `gateway` que dejó el instalador en `vmbr0`.
+
+**Pendiente:** snapshot `red-lista` (no se confirmó).
+
+## 14. hv01: hosts, repositorios y paquetes [MANUAL]
+
+```
+. /etc/os-release; echo "$VERSION_CODENAME"
+ls /etc/apt/sources.list.d/
+ls /usr/share/keyrings/proxmox-archive-keyring.gpg
+cat /etc/hosts
+
+grep -q ben-coa-nas01 /etc/hosts || cat >> /etc/hosts <<'EOF'
+10.10.15.11 hq-xal-hv02.int.litoralcafe.mx hq-xal-hv02
+10.10.15.12 ben-coa-nas01.int.litoralcafe.mx ben-coa-nas01
+EOF
+
+rm -f /etc/apt/sources.list.d/pve-enterprise.sources /etc/apt/sources.list.d/ceph.sources
+cat > /etc/apt/sources.list.d/pve-no-subscription.sources <<'EOF'
+Types: deb
+URIs: http://download.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+EOF
+
+apt update
+apt install -y corosync-qdevice libguestfs-tools
+```
+
+**Validación:** `apt update` sin errores, `corosync-qdevice` 3.0.3 y `libguestfs-tools` 1.54.1 instalados, `hq-xal-hv02` y `ben-coa-nas01` resuelven a `.11` y `.12`. Espacio en `/`: 14 GB totales, 8.3 GB libres. Hay 7 paquetes actualizables y no se tocaron.
+
+## 15. Cierre de sesión
+
+```
+VBoxManage controlvm hq-xal-hv01 acpipowerbutton
+VBoxManage controlvm ben-coa-nas01 acpipowerbutton
+VBoxManage controlvm hq-xal-gw01 acpipowerbutton
+sleep 30
+VBoxManage list runningvms
+VBoxManage snapshot hq-xal-hv01 take repos-paquetes-listos
+```
+
+**Para retomar:**
+
+```
+VBoxManage startvm hq-xal-gw01 --type headless
+VBoxManage startvm ben-coa-nas01 --type headless
+VBoxManage startvm hq-xal-hv01 --type headless
+lsmod | grep kvm || echo "kvm descargado"
+ip -br a | grep vboxnet
+```
+
+Orden de arranque: gw01, NAS, hv01. `kvm` debe seguir descargado y `vboxnet0` con `10.10.15.1`.
+
+---
+
+## Resumen de incidentes (para la defensa)
+
+| # | Incidente | Causa | Solución |
+|---|---|---|---|
+| 1 | `vboxdrv` no cargaba | Módulos sin compilar para el kernel | Cabeceras exactas y `vboxconfig` |
+| 2 | `VERR_SVM_IN_USE` | `kvm_amd` ocupaba AMD-V | Descargar KVM y bloquearlo en `modprobe.d` |
+| 3 | Disco del sistema no era `sda` | El kernel enumera los discos distinto | Identificar por tamaño y número de serie |
+| 4 | Discos renumerados tras reiniciar | Letras `sdX` inestables | Montaje por `LABEL`, RAID por UUID |
+| 5 | `exportfs` no encontrado | Usuario sin `/usr/sbin` en el PATH | Repetir como root |
+| 6 | Ping y web fallaban | VM aún en el menú del instalador | Instalar primero |
+| 7 | Volvió al instalador | ISO sin expulsar | Apagar, expulsar y arrancar |
+| 8 | SSH cortado | `ifreload` recrea los puentes | Reconectar |
+| 9 | RAM insuficiente | 15 GB frente a ~30.5 GB | Diseño reducido (ADR) |
+
+## Pendientes a confirmar antes de entregar
+
+1. Snapshots: `gw01-listo`, `raid-listo`, `red-definitiva`, `red-lista` (solo `repos-paquetes-listos` quedó indicado en el cierre).
+2. `qm list` vacío (VM 9999 eliminada).
+3. Persistencia de `vboxnet0`/`vboxnet1` tras reiniciar el anfitrión.
+4. ADR-01 con el diseño reducido y aviso al profesor.
+5. Registrar el código de función `gw` en la Ficha 6.2.
+6. Medir la RAM real con `free -m` al encender los tres nodos.
+7. Decidir si hv02 se clona o se reinstala (PVE 9 fija los nombres de NIC por MAC; un clon con MACs nuevas puede romper la red).
