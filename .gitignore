@@ -14,3 +14,10 @@ id_ed25519*
 *.env
 secrets.*
 docs/referencia/*.pdf
+# Añade estas líneas al .gitignore de la raíz del repo
+contenedores/.env
+contenedores/salida/
+aprovisionamiento/nube/.terraform/
+aprovisionamiento/nube/*.tfstate*
+aprovisionamiento/nube/terraform.tfvars
+__pycache__/
