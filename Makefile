@@ -3,7 +3,15 @@ SHELL   := /bin/bash
 IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
 PVE     := root@10.10.15.10
-.PHONY: doctor init up ha check destroy secrets-scan
+BOOT    := aprovisionamiento/bootstrap
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap
+
+# Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
+bootstrap-plan:
+> $(BOOT)/bootstrap.sh plan
+
+bootstrap:
+> $(BOOT)/bootstrap.sh ejecutar
 
 doctor:
 > @command -v tofu >/dev/null || { echo "FALTA tofu"; exit 1; }
