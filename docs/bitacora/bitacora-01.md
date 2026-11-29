@@ -592,6 +592,23 @@ CONFIRMO_RAID=1 ./nas01.sh configurar     # RAID, ext4, NFS, qnetd, red; reinici
 
 **No probado:** discos de 120 GB, red host-only real, retirar la NAT del NAS y unir el QDevice al clúster.
 
+## 19. Configuración de Proxmox como código [SCRIPT, solo comprobado] (29-nov-2026)
+
+Script `aprovisionamiento/bootstrap/pve/pve.sh`. Pasos `nodo`, `cluster`, `qdevice`, `almacenamiento`, `plantilla` y `api`; cada uno acepta `--simular` y, sin él, exige `CONFIRMO=1`. Las NIC se detectan por la MAC que informa VirtualBox.
+
+```
+./pve.sh comprobar                    # solo lectura: compara el estado deseado con el real
+./pve.sh nodo hq-xal-hv01 --simular   # muestra el diff de interfaces, hosts y repos sin cambiar nada
+```
+
+**Validación contra el laboratorio actual (solo lectura):** `comprobar` = 31 OK, `faltan=0`. Los dos nodos sin diferencias en red, `/etc/hosts`, repos y `corosync-qdevice`; clúster con 2 nodos, quórum y QDevice; NFS activo en ambos; snippet idéntico; plantilla 9000 con los 10 valores esperados; token y permiso de la API. Las simulaciones de `cluster`, `qdevice`, `almacenamiento` y `plantilla` informan que todo existe.
+
+**Protecciones probadas:** sin `CONFIRMO=1` no hace nada; `api` se niega a ejecutarse sin terminal (el token no debe pasar por un asistente).
+
+**No probado:** aplicar los pasos sobre un Proxmox recién instalado. Sin evidencia: `pvecm add --use_ssh`, `pvecm qdevice setup` desde el script e `import-from` de la imagen fijada `20261123-2671` (que Debian puede retirar).
+
+**Hallazgo:** hv01 y hv02 conservan la NAT temporal `nic2` (`nic3` en VirtualBox). `RETIRAR_NAT=1 ./pve.sh nodo <vm>` la quitaría del archivo de red; falta retirarla también en VirtualBox con la VM apagada.
+
 ---
 
 ## Resumen de incidentes (para la defensa)
