@@ -543,6 +543,26 @@ bash 03-arrancar-vigilar.sh   # arranca, corta si la RAM disponible baja de 800 
 **Incidente 12: restos tras borrar la VM.** `unregistervm --delete` dejó los archivos `Unattended-*` (incluye el preseed con el hash de la contraseña).
 - **Solución:** borrar esos archivos y la carpeta de la VM a mano.
 
+## 17. Router desatendido, VM de prueba `gw01-test` [SCRIPT] (29-nov-2026)
+
+Script `aprovisionamiento/bootstrap/gw01/gw01.sh`. Trunk en la red interna aislada `raiz-test-trunk`, SSH por NAT en `127.0.0.1:2299`. El gw01 real no se tocó.
+
+```
+./gw01.sh crear        # pide la contraseña; post-instalación con llave raiz-iac y sudo sin contraseña
+./gw01.sh instalar     # instala con 1024 MB, borra Unattended-*, conecta el trunk y baja a 512 MB
+./gw01.sh configurar   # VLANs, reenvío y MASQUERADE; interfaces detectadas por MAC
+./gw01.sh validar      # 8 comprobaciones de solo lectura
+```
+
+**Validación:**
+- instalación sin intervención en unos 17 min (14:55 → 15:12); segundo arranque con SSH en menos de 1 min;
+- primera configuración `cambios=5`; segunda `cambios=0` (idempotente);
+- `validar`: 8/8 OK (IPs .1/.17/.33/.49, reenvío, MASQUERADE persistida, ping 1.1.1.1);
+- tras reiniciar la VM (SSH de vuelta en 37 s): 8/8 OK;
+- nombres detectados: trunk `enp0s3`, NAT `enp0s8`; backend `iptables-nft`.
+
+**No probado:** clientes reales detrás del router y el modo `TRUNK=hostonly:<interfaz>` para el gw01 real.
+
 ---
 
 ## Resumen de incidentes (para la defensa)
