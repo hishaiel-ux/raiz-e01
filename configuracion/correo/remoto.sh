@@ -8,7 +8,7 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 DOM=lab.litoralcafe.mx
 SEL=raiz2026
 BASE=/opt/raiz/correo
-CUENTAS="rsolis imendoza"           # uid de la ficha (p.7): Xalapa y Coatepec
+CUENTAS="rsolis imendoza monitoreo" # uid de la ficha (p.7) y cuenta tecnica para alertas (U1)
 cambios=0
 cambio() { echo "CAMBIO: $*"; cambios=$((cambios+1)); }
 morir() { echo "ERROR: $*" >&2; exit 1; }
@@ -40,10 +40,12 @@ escribir "$BASE/.env" 644 <<<"RAIZ_IP=$RAIZ_IP" || true
 
 # ---------- 3. Secretos generados aqui (nunca en Git) ----------
 umask 077
-if [ ! -f "$BASE/cuentas.env" ]; then
-  for u in $CUENTAS; do echo "$u=$(openssl rand -base64 18 | tr -d '/+=')"; done > "$BASE/cuentas.env"
-  cambio "$BASE/cuentas.env (contrasenas nuevas, no se muestran)"
-fi
+touch "$BASE/cuentas.env"
+for u in $CUENTAS; do   # solo se anaden cuentas nuevas; las existentes conservan su contrasena
+  grep -q "^$u=" "$BASE/cuentas.env" && continue
+  echo "$u=$(openssl rand -base64 18 | tr -d '/+=')" >> "$BASE/cuentas.env"
+  cambio "contrasena nueva para $u (no se muestra)"
+done
 chmod 600 "$BASE/cuentas.env"
 cuentas=""
 while IFS='=' read -r u p; do

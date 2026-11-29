@@ -634,7 +634,28 @@ Contraseñas, clave privada DKIM y certificado autofirmado se generan en ctl01 (
 **Incidente 16: falsos negativos en `validar`.** `swaks` no acepta `--tls-verify=0`, y la búsqueda del mensaje encontraba el archivo en `tmp/` antes de que Dovecot lo moviera a `new/`.
 - **Solución:** quitar la opción y buscar solo en `new/` y `cur/`.
 
-**Límites:** el dominio de laboratorio solo resuelve en el DNS de ctl01, sin delegación pública. Tras `make destroy` + `make up` hay que repetir `desplegar`, y se generan una clave DKIM y unas contraseñas nuevas. No hay alertas del monitoreo por este correo (U1).
+**Límites (sección 20):** el dominio de laboratorio solo resuelve en el DNS de ctl01, sin delegación pública. Tras `make destroy` + `make up` hay que repetir `desplegar`, y se generan una clave DKIM y unas contraseñas nuevas. No hay alertas del monitoreo por este correo (U1).
+
+## 21. Monitoreo ligero con Gatus sobre `hq-xal-ctl01` [SCRIPT] (29-nov-2026)
+
+**Decisión:** Gatus `v5.38.0` en lugar de Zabbix. Motivo: ctl01 tiene 1 GB y ya aloja correo y DNS, y Zabbix necesita servidor, web y base de datos. El profesor acepta herramientas alternativas justificadas; esto debe quedar en el ADR de monitoreo.
+
+Código: `contenedores/monitoreo/compose.yaml`, `configuracion/monitoreo/inventario.tsv` y `configuracion/monitoreo/monitoreo.sh`. La configuración se genera desde el inventario más las VMs con `enabled = true` en `variables.tf` (registro automático). La cuenta `monitoreo@lab.litoralcafe.mx` la crea `correo.sh desplegar`; su contraseña solo existe en ctl01.
+
+```
+CONFIRMO=1 configuracion/monitoreo/monitoreo.sh desplegar
+configuracion/monitoreo/monitoreo.sh validar
+CONFIRMO=1 configuracion/monitoreo/monitoreo.sh probar-alerta
+configuracion/monitoreo/monitoreo.sh tablero         # túnel SSH a http://127.0.0.1:8080
+```
+
+**Validación:**
+- `validar`: 15/15 en verde (3 VMs desde `variables.tf`, gw01, hv01/hv02 con API, NAS con NFS y qnetd, correo 25/587/143, DNS);
+- `probar-alerta`: se detuvo `raiz-correo-dns-1` a las 17:25:13; correo "servicios/dns-lab: Alert triggered" en `rsolis` a los **43 s**. DNS arrancado de nuevo a las 17:26:23; "Alert resolved" a las 17:27:29 (**66 s** después de volver);
+- al terminar, 15/15 en verde; despliegues repetidos de correo y monitoreo con `cambios=0`; correo 13/13;
+- memoria: Gatus 7–11 MB. ctl01 disponible: unos 516 MB de 967.
+
+**Límites:** el monitoreo está en el mismo ctl01 que el correo, así que si ctl01 cae nadie avisa. Las comprobaciones son de disponibilidad (ping o puerto), sin métricas de CPU ni RAM. Windows y nube están pendientes: se añaden solos al habilitar la VM en `variables.tf` o al definir `NUBE_URL`.
 
 ---
 
