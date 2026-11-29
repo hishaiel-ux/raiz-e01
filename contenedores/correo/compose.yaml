@@ -1,0 +1,33 @@
+# Correo (U3) y DNS interno en contenedores sobre hq-xal-ctl01.
+# Dominio de laboratorio lab.litoralcafe.mx (ficha p.7), selector DKIM raiz2026.
+# Los archivos generados (claves, cuentas, zona) viven en /opt/raiz/correo del servidor, nunca en Git.
+name: raiz-correo
+
+services:
+  dns:
+    image: coredns/coredns:1.12.1
+    command: ["-conf", "/etc/coredns/Corefile"]
+    volumes:
+      - /opt/raiz/correo/coredns:/etc/coredns:ro
+    network_mode: host            # escucha solo en la IP del servidor (ver Corefile)
+    restart: unless-stopped
+    mem_limit: 64m
+
+  mail:
+    image: ghcr.io/docker-mailserver/docker-mailserver:15
+    hostname: mail.lab.litoralcafe.mx
+    env_file: mail.conf
+    dns: ["${RAIZ_IP:?}"]         # resuelve SPF/DKIM/DMARC con el DNS de arriba
+    ports:
+      - "${RAIZ_IP:?}:25:25"
+      - "${RAIZ_IP:?}:587:587"
+      - "${RAIZ_IP:?}:143:143"
+    volumes:
+      - /opt/raiz/correo/dms/config:/tmp/docker-mailserver
+      - /opt/raiz/correo/dms/mail-data:/var/mail
+      - /opt/raiz/correo/dms/mail-state:/var/mail-state
+      - /opt/raiz/correo/dms/ssl:/etc/raiz-ssl:ro
+    depends_on: [dns]
+    restart: unless-stopped
+    mem_limit: 450m
+    stop_grace_period: 1m
