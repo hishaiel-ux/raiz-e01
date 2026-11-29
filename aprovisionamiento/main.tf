@@ -13,6 +13,10 @@ resource "proxmox_virtual_environment_vm" "vm" {
   stop_on_destroy = true
   on_boot         = false
 
+  lifecycle {
+    ignore_changes = [node_name]
+  }
+
   clone {
     vm_id        = local.tpl[each.value.os]
     node_name    = "hq-xal-hv01"
