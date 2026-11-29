@@ -1,0 +1,29 @@
+Nov 29 05:44:38 hq-xal-hv02 pve-ha-crm[1268]: successfully acquired lock 'ha_manager_lock'
+Nov 29 05:44:38 hq-xal-hv02 pve-ha-crm[1268]: watchdog active
+Nov 29 05:44:38 hq-xal-hv02 pve-ha-crm[1268]: status change wait_for_quorum => master
+Nov 29 05:44:38 hq-xal-hv02 pve-ha-crm[1268]: node 'hq-xal-hv01': state changed from 'unknown' => 'online'
+Nov 29 05:44:38 hq-xal-hv02 pve-ha-crm[1268]: node 'hq-xal-hv02': state changed from 'unknown' => 'online'
+Nov 29 05:44:38 hq-xal-hv02 pve-ha-crm[1268]: adding new service 'vm:101' on node 'hq-xal-hv01'
+Nov 29 05:44:38 hq-xal-hv02 pve-ha-crm[1268]: adding new service 'vm:102' on node 'hq-xal-hv02'
+Nov 29 05:44:38 hq-xal-hv02 pve-ha-crm[1268]: service 'vm:101': state changed from 'request_start' to 'started'  (node = hq-xal-hv01)
+Nov 29 05:44:38 hq-xal-hv02 pve-ha-crm[1268]: service 'vm:102': state changed from 'request_start' to 'started'  (node = hq-xal-hv02)
+Nov 29 05:44:41 hq-xal-hv02 pve-ha-lrm[1283]: successfully acquired lock 'ha_agent_hq-xal-hv02_lock'
+Nov 29 05:44:41 hq-xal-hv02 pve-ha-lrm[1283]: watchdog active
+Nov 29 05:44:41 hq-xal-hv02 pve-ha-lrm[1283]: status change wait_for_agent_lock => active
+Nov 29 05:46:23 hq-xal-hv02 pve-ha-crm[1268]: node 'hq-xal-hv01': state changed from 'online' => 'unknown'
+Nov 29 05:47:13 hq-xal-hv02 pve-ha-crm[1268]: service 'vm:101': state changed from 'started' to 'fence'
+Nov 29 05:47:13 hq-xal-hv02 pve-ha-crm[1268]: node 'hq-xal-hv01': state changed from 'unknown' => 'fence'
+Nov 29 05:47:13 hq-xal-hv02 perl[1268]: submitted notification 41e91dd3-b048-4575-af03-3779bb2ccde3 to notification queue
+Nov 29 05:48:13 hq-xal-hv02 pve-ha-crm[1268]: successfully acquired lock 'ha_agent_hq-xal-hv01_lock'
+Nov 29 05:48:13 hq-xal-hv02 pve-ha-crm[1268]: fencing: acknowledged - got agent lock for node 'hq-xal-hv01'
+Nov 29 05:48:13 hq-xal-hv02 pve-ha-crm[1268]: node 'hq-xal-hv01': state changed from 'fence' => 'unknown'
+Nov 29 05:48:14 hq-xal-hv02 perl[1268]: submitted notification 1df07228-e901-454f-bd42-b8b80bf922f5 to notification queue
+Nov 29 05:48:14 hq-xal-hv02 pve-ha-crm[1268]: service 'vm:101': state changed from 'fence' to 'recovery'
+Nov 29 05:48:14 hq-xal-hv02 pve-ha-crm[1268]: recover service 'vm:101' from fenced node 'hq-xal-hv01' to node 'hq-xal-hv02'
+Nov 29 05:48:14 hq-xal-hv02 pve-ha-crm[1268]: service 'vm:101': state changed from 'recovery' to 'started'  (node = hq-xal-hv02)
+Nov 29 05:48:23 hq-xal-hv02 pve-ha-lrm[6178]: starting service vm:101
+Nov 29 05:48:23 hq-xal-hv02 pve-ha-lrm[6180]: start VM 101: UPID:hq-xal-hv02:00001824:000231D6:6B0C1107:qmstart:101:root@pam:
+Nov 29 05:48:23 hq-xal-hv02 pve-ha-lrm[6178]: <root@pam> starting task UPID:hq-xal-hv02:00001824:000231D6:6B0C1107:qmstart:101:root@pam:
+Nov 29 05:48:25 hq-xal-hv02 pve-ha-lrm[6180]: VM 101 started with PID 6211 using pve-qemu-kvm_11.1.3-4.
+Nov 29 05:48:25 hq-xal-hv02 pve-ha-lrm[6178]: <root@pam> end task UPID:hq-xal-hv02:00001824:000231D6:6B0C1107:qmstart:101:root@pam: OK
+Nov 29 05:48:25 hq-xal-hv02 pve-ha-lrm[6178]: service status vm:101 started
