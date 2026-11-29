@@ -11,6 +11,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
   tags      = ["proyecto-raiz", each.value.os, "iac"]
 
   stop_on_destroy = true
+  on_boot         = false
 
   clone {
     vm_id        = local.tpl[each.value.os]
@@ -21,7 +22,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   cpu {
     cores = each.value.cores
-    type  = "host"
+    type  = "kvm64"
   }
 
   memory {
@@ -30,7 +31,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   agent {
     enabled = true
-    timeout = "10m"
+    timeout = "3m"
   }
 
   scsi_hardware = "virtio-scsi-single"
