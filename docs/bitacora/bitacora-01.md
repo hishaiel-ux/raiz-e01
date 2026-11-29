@@ -515,6 +515,36 @@ Orden de arranque: gw01, NAS, hv01. `kvm` debe seguir descargado y `vboxnet0` co
 
 ---
 
+## 16. Prueba de Debian desatendido, VM desechable `prueba-gw` [SCRIPT] (29-nov-2026)
+
+Scripts en `aprovisionamiento/bootstrap/prueba-unattended/`. La contraseña llega por la variable `PRUEBA_GW_PASS` y se pasa por stdin.
+
+```
+bash 01-crear.sh              # createvm, 1 CPU, 1024 MB, disco 10 GB, NAT con 127.0.0.1:2299 -> 22
+bash 02-desatendido.sh        # VBoxManage unattended install (oculta la contraseña en la salida)
+bash 03-arrancar-vigilar.sh   # arranca, corta si la RAM disponible baja de 800 MB, espera SSH
+```
+
+**Validación (por SSH y capturas de pantalla):**
+- `hostname -f` = `prueba-gw.int.litoralcafe.mx`; `enp0s3` con `10.0.2.15/24`;
+- 302 paquetes con `--package-selection-adjustment=minimal`; `ssh` activo;
+- `--post-install-command="chroot /target touch /etc/raiz-postinstall-ok"` creó el archivo;
+- `sudo` instalado y `usuario1` en el grupo `sudo`;
+- unos 30 min desde el arranque hasta SSH; sin diálogos en las capturas con 1024 MB.
+
+**No probado:** cambio de red a trunk (NIC1) + NAT (NIC2).
+
+**Incidente 10: contraseña impresa en claro.** `VBoxManage unattended install` muestra `password` y `user-password` aunque se pasen por stdin.
+- **Solución:** se cambió la contraseña desechable y se filtra la salida con `sed`.
+
+**Incidente 11: instalador interactivo con 768 MB.** Se detuvo en "Low memory mode".
+- **Solución:** instalar con 1024 MB (reducir después si el equipo lo permite).
+
+**Incidente 12: restos tras borrar la VM.** `unregistervm --delete` dejó los archivos `Unattended-*` (incluye el preseed con el hash de la contraseña).
+- **Solución:** borrar esos archivos y la carpeta de la VM a mano.
+
+---
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -528,6 +558,9 @@ Orden de arranque: gw01, NAS, hv01. `kvm` debe seguir descargado y `vboxnet0` co
 | 7 | Volvió al instalador | ISO sin expulsar | Apagar, expulsar y arrancar |
 | 8 | SSH cortado | `ifreload` recrea los puentes | Reconectar |
 | 9 | RAM insuficiente | 15 GB frente a ~30.5 GB | Diseño reducido (ADR) |
+| 10 | Contraseña impresa en claro | `unattended install` la muestra | Cambiarla y filtrar la salida |
+| 11 | Instalador pedía interacción | 768 MB activa "Low memory mode" | Instalar con 1024 MB |
+| 12 | Restos tras borrar la VM | `--delete` no quita `Unattended-*` | Borrarlos a mano |
 
 ## Pendientes a confirmar antes de entregar
 
