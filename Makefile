@@ -1,0 +1,35 @@
+.RECIPEPREFIX := >
+SHELL   := /bin/bash
+IAC     := aprovisionamiento
+SECRETS ?= $(HOME)/.raiz_secrets.env
+PVE     := root@10.10.15.10
+.PHONY: doctor init up ha check destroy secrets-scan
+
+doctor:
+> @command -v tofu >/dev/null || { echo "FALTA tofu"; exit 1; }
+> @command -v gitleaks >/dev/null || { echo "FALTA gitleaks"; exit 1; }
+> @test -f $(SECRETS) || { echo "FALTA $(SECRETS) (ver .env.example)"; exit 1; }
+> @[ "$$(stat -c %a $(SECRETS))" = "600" ] || { echo "$(SECRETS) debe tener permisos 600"; exit 1; }
+> @ssh-add -l >/dev/null 2>&1 || { echo "FALTA llave en ssh-agent (ssh-add)"; exit 1; }
+> @ping -c1 -W2 10.10.15.10 >/dev/null || { echo "hv01 no responde"; exit 1; }
+> @echo "doctor OK"
+
+init:
+> source $(SECRETS) && cd $(IAC) && tofu init -input=false
+
+up: doctor init
+> source $(SECRETS) && cd $(IAC) && tofu apply -auto-approve -input=false
+> $(MAKE) ha
+
+ha:
+> ssh $(PVE) 'for id in 101 102; do ha-manager status | grep -q "vm:$$id " || ha-manager add vm:$$id --state started --max_restart 2 --max_relocate 2; done'
+
+check:
+> source $(SECRETS) && cd $(IAC) && tofu plan -detailed-exitcode -input=false
+
+destroy: doctor
+> -ssh $(PVE) 'ha-manager remove vm:101; ha-manager remove vm:102'
+> source $(SECRETS) && cd $(IAC) && tofu destroy -auto-approve -input=false
+
+secrets-scan:
+> gitleaks detect --source . --redact
