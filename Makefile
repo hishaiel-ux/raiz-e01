@@ -39,14 +39,16 @@ destroy: doctor
 > -ssh $(PVE) 'ha-manager remove vm:101; ha-manager remove vm:102'
 > source $(SECRETS) && cd $(IAC) && tofu destroy -auto-approve -input=false
 
-# Servicios en contenedores sobre ctl01 (despues de 'make up'): correo, DNS y monitoreo.
+# Servicios (despues de 'make up'): correo, DNS y monitoreo en ctl01; directorio LDAP en ldap01.
 # 'servicios' exige CONFIRMO=1; 'validar' solo comprueba (envia un correo de prueba).
 servicios:
 > configuracion/correo/correo.sh desplegar
+> configuracion/directorio/ldap.sh desplegar
 > configuracion/monitoreo/monitoreo.sh desplegar
 
 validar:
 > configuracion/correo/correo.sh validar
+> configuracion/directorio/ldap.sh validar
 > configuracion/monitoreo/monitoreo.sh validar
 
 secrets-scan:

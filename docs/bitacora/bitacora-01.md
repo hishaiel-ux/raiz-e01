@@ -708,6 +708,25 @@ configuracion/almacenamiento/compartido.sh respaldo               # respalda y r
 
 **Ruido:** docker-mailserver envió "Mailserver update available! [15.1.0 → 17.0.0]" a `postmaster` (redirigido a rsolis). Se puede desactivar con `ENABLE_UPDATE_CHECK=0`.
 
+## 24. Directorio OpenLDAP en `hq-xal-ldap01` [SCRIPT] (29-nov-2026)
+
+**Decisión:** `slapd` instalado directamente en la VM (la ficha permite contenedor o VM, F p.9). Ya hay tres servicios en contenedores y así se ahorra la RAM de Docker en ldap01. Acceso: `ssh -J root@10.10.15.10,raizadmin@10.10.15.20 raizadmin@10.10.1.10`.
+
+```
+CONFIRMO=1 configuracion/directorio/ldap.sh desplegar   # también dentro de make servicios
+configuracion/directorio/ldap.sh validar                # 11 pruebas desde ctl01 por red
+```
+
+- **Árbol (F p.7):** `ou=personas` con `xalapa` (rsolis), `coatepec` (imendoza), `huatusco` (preyes), `cordoba` (turibe), `itinerantes` (calidad) y `temporales` (`tmp-cosecha01`, `shadowExpire` = 28-02-2027); `ou=grupos` con `ti`, `calidad-exportacion` y `planta-*`; `ou=servicios` con `keycloak` y `nas` de solo lectura. 23 entradas.
+- **Seguridad:** sin `olcRootPW` (administración solo como root por `ldapi:///`); sin lectura anónima; las cuentas de servicio y los usuarios autenticados leen; `userPassword` solo sirve para autenticar. Contraseñas generadas en ldap01 (`/root/raiz-ldap.env`, 600); a ctl01 solo se copian `svc-keycloak` e `imendoza` para las pruebas.
+
+**Validación:** 11/11. Anónimo sin acceso, servicio lee 6 personas y 6 OU pero no contraseñas, `imendoza` se autentica, contraseña incorrecta rechazada, un usuario no modifica a otro (`ldapmodify` código 50), grupos correctos, temporal con expiración. Despliegue repetido: `entradas=23 cambios=0`. Gatus 16/16 con `tcp://10.10.1.10:389`. `slapd` usa unos 25 MB; ldap01 con 730 MB disponibles.
+
+**Incidente 19: falso negativo en `validar`.** La prueba "no modifica a otro usuario" usaba `a | ! b`, que es un error de sintaxis en bash. La modificación real sí estaba denegada (código 50, `sn` intacto).
+- **Solución:** `! (a | b)`.
+
+**Límites:** LDAP sin TLS dentro de la VLAN 1 (deuda: LDAPS). Samba del NAS aún usa cuentas locales, no el LDAP. La contraseña de `keycloak` debe pasarse al responsable de Keycloak por un canal privado, nunca por Git ni por chat.
+
 ---
 
 ## Resumen de incidentes (para la defensa)
@@ -732,6 +751,7 @@ configuracion/almacenamiento/compartido.sh respaldo               # respalda y r
 | 16 | Falsos negativos al validar el correo | opción inválida; archivo en `tmp/` | Corregir la validación |
 | 17 | Script de Samba abortaba | `grep` sin coincidencias con `set -e` | `\|\| true` |
 | 18 | E/S muy lenta en las VMs | NFS `sync` sobre VDI en HDD | Pendiente: caché de E/S o SSD |
+| 19 | Falso negativo al validar LDAP | `a \| ! b` no es válido en bash | `! (a \| b)` |
 
 ## Pendientes a confirmar antes de entregar
 
