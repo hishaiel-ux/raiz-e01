@@ -1,0 +1,16 @@
+{
+  "fecha": "2026-11-30T00:22:02",
+  "url": "http://localhost:8000",
+  "criterio": "p95 <= 500.0 ms y errores <= 1.0 %",
+  "linea_base": {
+    "usuarios": 40,
+    "peticiones": 2827,
+    "rps": 188.5,
+    "p50_ms": 56.2,
+    "p95_ms": 126.5,
+    "p99_ms": 192.8,
+    "errores_pct": 0.0
+  },
+  "umbral_usuarios_concurrentes": 80,
+  "saturacion_en": 120
+}

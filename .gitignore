@@ -21,3 +21,4 @@ aprovisionamiento/nube/.terraform/
 aprovisionamiento/nube/*.tfstate*
 aprovisionamiento/nube/terraform.tfvars
 __pycache__/
+.venv/
