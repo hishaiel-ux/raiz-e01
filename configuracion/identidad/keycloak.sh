@@ -32,7 +32,7 @@ desplegar() {
   echo "== cliente ctl01 (credencial de rsolis para probar el MFA)"
   # shellcheck disable=SC2016  # se expande en ctl01
   en_ldap 'sudo -n sed -n "s/^rsolis=//p" /root/raiz-ldap.env' | en_cliente 'sudo -n bash -c "
-    umask 077; cat > /root/raiz-ldap/rsolis.nuevo
+    umask 077; tr -d \"\\n\" > /root/raiz-ldap/rsolis.nuevo     # sin salto de linea final (como imendoza)
     cmp -s /root/raiz-ldap/rsolis.nuevo /root/raiz-ldap/rsolis && rm /root/raiz-ldap/rsolis.nuevo \
       || { mv /root/raiz-ldap/rsolis.nuevo /root/raiz-ldap/rsolis; echo \"CAMBIO: credencial rsolis\"; }"'
 }

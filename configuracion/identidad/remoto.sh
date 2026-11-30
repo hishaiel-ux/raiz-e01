@@ -70,7 +70,7 @@ j() { python3 -c "import json,sys; d=json.load(sys.stdin); $1"; }
 # ---------- 4. Realm ----------
 if ! "${KC[@]}" get "realms/$REALM" >/dev/null 2>&1; then
   "${KC[@]}" create realms -s realm=$REALM -s enabled=true -s "displayName=Grupo Litoral Cafe" \
-    -s sslRequired=external -s otpPolicyType=totp -s otpPolicyDigits=6 -s otpPolicyPeriod=30
+    -s sslRequired=external        # OTP por defecto: TOTP, 6 digitos, 30 s (pasar solo parte de la politica causa NPE en 26.8)
   cambio "realm $REALM"
 fi
 
@@ -117,7 +117,8 @@ cliente() {   # id redirect publico(true/false) directo(true/false)
     cid=$("${KC[@]}" get clients -r $REALM -q "clientId=$id" | j 'print(d[0]["id"])')
     cambio "cliente OIDC $id"
   fi
-  if ! "${KC[@]}" get "clients/$cid/protocol-mappers/models" -r $REALM | grep -q '"name" : "grupos"'; then
+  local mappers; mappers=$("${KC[@]}" get "clients/$cid/protocol-mappers/models" -r $REALM)   # sin tuberia: grep -q + pipefail da SIGPIPE
+  if ! grep -q '"name" : "grupos"' <<<"$mappers"; then
     "${KC[@]}" create "clients/$cid/protocol-mappers/models" -r $REALM -s name=grupos -s protocol=openid-connect \
       -s protocolMapper=oidc-group-membership-mapper -s 'config."claim.name"=groups' -s 'config."full.path"=false' \
       -s 'config."id.token.claim"=true' -s 'config."access.token.claim"=true' -s 'config."userinfo.token.claim"=true' >/dev/null
