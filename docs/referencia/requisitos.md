@@ -104,8 +104,8 @@
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
 | E1 | README para un tercero: requisitos, variables, crear, destruir y tiempos | P p.6 | Pendiente |
-| E2 | Diagrama lógico y de red: sedes, autenticación, respaldos, monitoreo y nube | P p.6 | Pendiente |
-| E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Pendiente |
+| E2 | Diagrama lógico y de red: sedes, autenticación, respaldos, monitoreo y nube | P p.6 | Parcial: `docs/diagramas/arquitectura.md` (Mermaid) con lo desplegado; identidad y nube como planificado |
+| E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Parcial: `docs/adr/` ADR-01 a ADR-06; falta firmar, y ADR-05 (nube) es un borrador para el compañero |
 | E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Pendiente |
 | E5 | Informe de rendimiento (ver T2) | P p.6 | Pendiente |
 | E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 10 componentes; RTO medido solo en 4 |
@@ -113,7 +113,7 @@
 | E8 | Evidencia de costos y destrucción de la nube | P p.7 | Pendiente |
 | E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Pendiente |
 | E10 | Coevaluación individual y confidencial | P p.7 | Pendiente |
-| E11 | H1: diagrama, ADR y repositorio inicial (15 min) | P p.6 | Parcial: repositorio en GitHub; faltan diagrama y ADR |
+| E11 | H1: diagrama, ADR y repositorio inicial (15 min) | P p.6 | Parcial: repositorio, diagrama y ADR existen; falta la presentación |
 | E12 | Defensa de 35 min; cualquiera explica cualquier parte del código | P p.5, p.7 | Pendiente |
 
 **Rúbrica** (P p.7-8): diseño 20 %, automatización 20 %, integración U1-U7 20 %, rendimiento y simulacro 15 %, documentación 10 %, defensa 15 %. Un secreto expuesto, nube sin destruir o IA no declarada anulan el criterio afectado (P p.8).
