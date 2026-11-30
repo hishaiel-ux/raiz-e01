@@ -9,7 +9,7 @@ Para el simulacro del auditor (P p.7): **detectar** la falla, **reconstruir solo
 - **estimado:** suma de tiempos medidos de sus pasos, sin probar de punta a punta.
 - **sin medir:** no hay datos suficientes. No prometerlo en la defensa.
 
-El almacenamiento es lento (VDI sobre HDD, incidente 18): instalar paquetes o descargar imágenes en las VMs puede tardar varios minutos más que en otro equipo.
+El almacenamiento es lento (VDI sobre HDD, incidente 18). Desde §25 el NAS usa la caché de E/S del anfitrión (215× más rápido en el NAS, 7,5× en ctl01), pero instalar paquetes en las VMs sigue tardando minutos.
 
 ---
 
@@ -196,5 +196,5 @@ make up && CONFIRMO=1 make servicios && make validar
 - Monitoreo, correo y DNS en el mismo ctl01: sin alertas si cae ctl01, y sin alerta por correo si cae el propio contenedor de correo (medido, §23).
 - El NAS es punto único de falla para todos los discos y los respaldos (falta la copia fuera del NAS).
 - La restauración de `/opt/raiz` incluye pasos dentro del servidor (§3.6).
-- E/S lenta por VDI en HDD (incidente 18): los RTO reales pueden superar las estimaciones.
+- E/S lenta por VDI en HDD (incidente 18, mitigado en §25): los RTO reales pueden superar las estimaciones. Con la caché del anfitrión, un corte de luz puede perder escrituras recientes del NAS.
 - Sin medir: ctl01 completo, gw01 real, NAS real y nodo Proxmox.
