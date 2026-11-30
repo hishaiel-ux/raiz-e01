@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Router Debian (gw01) sobre VirtualBox: crear, instalar, configurar, validar y borrar.
-# Uso: gw01.sh crear|instalar|configurar|validar|borrar
+# Uso: gw01.sh crear|instalar|configurar|validar|vpn|borrar
+#   vpn: lado del laboratorio de la VPN (NUBE_ENDPOINT=ip:puerto NUBE_PUBKEY=... opcionales)
 # Por defecto trabaja sobre la VM de prueba "gw01-test" en una red interna aislada.
 set -euo pipefail
 set +x
@@ -152,6 +153,11 @@ validar() {
   en_vm "bash -s -- $(mac 1) $(mac 2)" < "$AQUI/validar-router.sh"
 }
 
+vpn() {
+  [ "$(info VMState)" = running ] || morir "la VM debe estar encendida"
+  en_vm "sudo -n env NUBE_ENDPOINT=${NUBE_ENDPOINT:-} NUBE_PUBKEY=${NUBE_PUBKEY:-} bash -s" < "$AQUI/configurar-vpn.sh"
+}
+
 borrar() {
   case $VM in *-test) ;; *) morir "borrar solo admite VMs terminadas en -test" ;; esac
   existe || morir "no existe $VM"
@@ -166,6 +172,6 @@ borrar() {
 }
 
 case ${1:-} in
-  crear|instalar|configurar|validar|borrar) "$1" ;;
-  *) echo "Uso: $0 crear|instalar|configurar|validar|borrar" >&2; exit 2 ;;
+  crear|instalar|configurar|validar|vpn|borrar) "$1" ;;
+  *) echo "Uso: $0 crear|instalar|configurar|validar|vpn|borrar" >&2; exit 2 ;;
 esac
