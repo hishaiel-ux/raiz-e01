@@ -52,7 +52,7 @@ Clúster `raiz-cluster` (2 nodos + QDevice en el NAS, 3 votos). Almacenamiento c
 - Proxmox: `pvecm status`, `pvesm status`, `ha-manager status`, `qm list` (en cada nodo).
 - NAS: `cat /proc/mdstat`, `findmnt /srv/storage`, `sudo exportfs -v`.
 - IaC: `make doctor`, `make check`, `make bootstrap-plan`, `aprovisionamiento/bootstrap/pve/pve.sh comprobar`.
-- Servicios en ctl01: `make validar` (correo 13 + monitoreo 15). Acceso: `ssh -J root@10.10.15.10 raizadmin@10.10.15.20`.
+- Servicios: `make validar` (correo 13 + LDAP 13 + monitoreo 17). Acceso: `ssh -J root@10.10.15.10 raizadmin@10.10.15.20`.
 
 ## Estado (corte 29-nov-2026, 21:00; detalle en `docs/referencia/requisitos.md`, `docs/runbook.md` y bitácora §16-§27)
 **Validado:** anfitrión, redes, gw01, NAS (RAID1/NFS/qnetd/SMB), clúster con QDevice, NFS compartido, plantilla 9000,
@@ -75,7 +75,7 @@ Incidente sin resolver: hv01 y hv02 se reiniciaron a la vez; sin OOM, sin panic 
 - Hay otra persona disponible: trabaja en el repositorio y en su propio equipo y cuenta de nube (portal, Azure, LDAP/Keycloak). Nadie más ejecuta `make`, `tofu` ni `qm` en el laboratorio.
 
 ## Cómo trabajar
-- Un paso por vez. Muestra el comando, di qué hace y qué salida esperas, y compara con lo obtenido antes de seguir.
+- Trabaja por bloques (escribir, desplegar, validar, documentar, commit local) y reporta al final; muestra lo esencial de cada salida y compáralo con lo esperado.
 - Si el laboratorio no coincide con este resumen, confía en lo que midas ahora.
 - Salidas largas (planes de OpenTofu, logs): recórtalas con `tail` o `grep` para ahorrar contexto.
 - Mantén `docs/bitacora/` al día cuando un paso se valide, y anota cada incidente con causa y solución.
