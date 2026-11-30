@@ -122,7 +122,7 @@ EOF
 
 # ---------- 5. Levantar ----------
 cd "$BASE"
-"${DC[@]}" pull -q
+# Sin "pull": "up -d" descarga solo las imagenes que falten (no consulta el registro si ya estan).
 if [ "$cambios" -gt 0 ]; then
   "${DC[@]}" up -d --force-recreate
 else

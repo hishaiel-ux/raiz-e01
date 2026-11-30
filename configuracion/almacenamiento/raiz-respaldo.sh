@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instalado en hq-xal-ctl01 como /usr/local/sbin/raiz-respaldo. Respalda /opt/raiz (correo, DNS,
 # monitoreo) en el recurso SMB "respaldos" del NAS y conserva los ultimos $GUARDAR.
-# Uso: raiz-respaldo respaldar | restaurar-prueba
+# Uso: raiz-respaldo respaldar | restaurar-prueba | restaurar [nombre.tar.gz]
 # Credenciales en /root/raiz-respaldo.cred (formato smbclient -A, permisos 600).
 set -euo pipefail
 NAS=${NAS:-10.10.17.12}
@@ -10,6 +10,9 @@ CRED=/root/raiz-respaldo.cred
 ORIGEN=/opt/raiz
 GUARDAR=7
 smb() { smbclient "$RECURSO" -A "$CRED" -m SMB3 -c "$1"; }
+PILAS="monitoreo correo"   # orden de parada; el arranque va al reves
+if docker compose version >/dev/null 2>&1; then DC=(docker compose); else DC=(docker-compose); fi
+ultimo_respaldo() { smb "cd ctl01; ls ctl01-raiz-*.tar.gz" | awk '{print $1}' | grep '^ctl01-raiz-' | sort | tail -n1; }
 
 respaldar() {
   local nombre tmp
@@ -27,7 +30,7 @@ respaldar() {
 
 restaurar_prueba() {   # descarga el ultimo, verifica su suma y compara con los archivos actuales
   local ultimo tmp distintos
-  ultimo=$(smb "cd ctl01; ls ctl01-raiz-*.tar.gz" | awk '{print $1}' | grep '^ctl01-raiz-' | sort | tail -n1)
+  ultimo=$(ultimo_respaldo)
   [ -n "$ultimo" ] || { echo "no hay respaldos"; exit 1; }
   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' RETURN
   smb "cd ctl01; lcd $tmp; get $ultimo; get $ultimo.sha256" >/dev/null
@@ -41,8 +44,25 @@ restaurar_prueba() {   # descarga el ultimo, verifica su suma y compara con los 
   [ "$distintos" -eq 0 ]
 }
 
+restaurar() {   # sustituye /opt/raiz por un respaldo; la version actual queda en /opt/raiz.antes-<fecha>
+  local nombre=${1:-} tmp p antes
+  [ -n "$nombre" ] || nombre=$(ultimo_respaldo)
+  [ -n "$nombre" ] || { echo "no hay respaldos"; exit 1; }
+  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' RETURN
+  smb "cd ctl01; lcd $tmp; get $nombre; get $nombre.sha256" >/dev/null
+  (cd "$tmp" && sha256sum -c --quiet "$nombre.sha256") || { echo "SHA256 incorrecta: no se restaura"; exit 1; }
+  echo "suma SHA256 correcta: $nombre"
+  for p in $PILAS; do [ -f "$ORIGEN/$p/compose.yaml" ] && (cd "$ORIGEN/$p" && "${DC[@]}" down >/dev/null 2>&1) && echo "detenido: $p"; done
+  antes="$ORIGEN.antes-$(date +%Y%m%d-%H%M%S)"
+  [ -d "$ORIGEN" ] && mv "$ORIGEN" "$antes" && echo "copia de seguridad local: $antes"
+  tar -C / -xzf "$tmp/$nombre"
+  for p in correo monitoreo; do [ -f "$ORIGEN/$p/compose.yaml" ] && (cd "$ORIGEN/$p" && "${DC[@]}" up -d >/dev/null 2>&1) && echo "arrancado: $p"; done
+  echo "restaurado: $nombre (los correos recibidos despues de ese respaldo quedan en $antes)"
+}
+
 case ${1:-} in
   respaldar) respaldar ;;
   restaurar-prueba) restaurar_prueba ;;
-  *) echo "Uso: $0 respaldar | restaurar-prueba" >&2; exit 2 ;;
+  restaurar) restaurar "${2:-}" ;;
+  *) echo "Uso: $0 respaldar | restaurar-prueba | restaurar [nombre.tar.gz]" >&2; exit 2 ;;
 esac

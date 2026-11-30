@@ -103,7 +103,7 @@ else mv "$B/smtp.env.nuevo" "$B/smtp.env"; echo "CAMBIO: $B/smtp.env (no se mues
 unset p
 cd "$B"
 if docker compose version >/dev/null 2>&1; then DC=(docker compose); else DC=(docker-compose); fi
-"${DC[@]}" pull -q
+# Sin "pull": "up -d" descarga solo las imagenes que falten (no consulta el registro si ya estan).
 if [ $cambios -gt 0 ]; then "${DC[@]}" up -d --force-recreate; else "${DC[@]}" up -d; fi
 echo "cambios=$cambios"
 REMOTO

@@ -51,7 +51,7 @@ umask 022
 
 # ---------- 3. Levantar Keycloak y esperar ----------
 cd "$B"
-"${DC[@]}" pull -q
+# Sin "pull": "up -d" descarga solo las imagenes que falten (no consulta el registro si ya estan).
 "${DC[@]}" up -d db keycloak
 echo "esperando a Keycloak (el primer arranque compila; puede tardar varios minutos)..."
 for _ in $(seq 120); do
