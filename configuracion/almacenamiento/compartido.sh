@@ -3,6 +3,7 @@
 # Uso: compartido.sh desplegar   NAS (Samba) + cliente ctl01 (smbclient, respaldo diario) - CONFIRMO=1
 #      compartido.sh validar     matriz de permisos desde ctl01 (cliente Linux, via gw01) - solo prueba
 #      compartido.sh respaldo    respalda ahora y restaura en una carpeta temporal para comprobarlo
+#      compartido.sh restaurar   RESTAURA de verdad /opt/raiz de ctl01 desde el ultimo respaldo (CONFIRMO=1)
 # Requisito: llave SSH y sudo sin contrasena para usuario1 en el NAS (igual que deja nas01.sh).
 set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
@@ -109,7 +110,12 @@ respaldo() {
   en_nas 'sudo -n ls -l /srv/storage/respaldos/ctl01/ | tail -n +2'
 }
 
+restaurar() {
+  [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1 (detiene correo, DNS y monitoreo mientras restaura)"
+  en_cliente "sudo -n /usr/local/sbin/raiz-respaldo restaurar ${RESPALDO:-}"
+}
+
 case ${1:-} in
-  desplegar|validar|respaldo) "$1" ;;
-  *) sed -n '3,6p' "$0" >&2; exit 2 ;;
+  desplegar|validar|respaldo|restaurar) "$1" ;;
+  *) sed -n '3,7p' "$0" >&2; exit 2 ;;
 esac
