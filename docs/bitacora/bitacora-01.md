@@ -777,6 +777,8 @@ Las tres sin intervención manual. Al terminar: correo 13/13, LDAP 11/11 y monit
 
 Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01-ldaps`). `make validar` sin fallos.
 
+**RTO del servicio LDAP:** `systemctl stop slapd` a las 20:57:12; Gatus lo marcó en FALLA a los 31 s; `ldap.sh desplegar` lo levantó (`cambios=0`) y `ldap.sh validar` dio 13/13 a los **37 s** del corte (recuperación de 6 s).
+
 **Keycloak (sin desplegar):** su código pasa a `ldaps://10.10.1.10:636`, con la CA montada en `conf/truststores` y `useTruststoreSpi=always`.
 
 **Incidente 20: un heredoc anidado.** Al editar con Python, el heredoc `EOF` se cerró en un `EOF` del texto insertado, y bash intentó ejecutar dos líneas sueltas (`cambio`, `fi`), que fallaron sin efecto. `git status` confirmó que no hubo cambios.

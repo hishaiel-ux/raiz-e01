@@ -54,22 +54,22 @@ Clúster `raiz-cluster` (2 nodos + QDevice en el NAS, 3 votos). Almacenamiento c
 - IaC: `make doctor`, `make check`, `make bootstrap-plan`, `aprovisionamiento/bootstrap/pve/pve.sh comprobar`.
 - Servicios en ctl01: `make validar` (correo 13 + monitoreo 15). Acceso: `ssh -J root@10.10.15.10 raizadmin@10.10.15.20`.
 
-## Estado (corte 29-nov-2026, 18:00; detalle en `docs/referencia/requisitos.md` y bitácora §16-§21)
-**Validado:** anfitrión, redes, gw01, NAS (RAID1/NFS/qnetd), clúster con QDevice, NFS compartido, plantilla 9000,
-`make up/check/destroy` para 100/101/102 (up 11m12s, destroy 10.1 s medido, `make check` = 0), HA con RTO 167 s (1 medición; los PDF no exigen HA).
-Bootstrap desatendido de gw01 y NAS en VMs de prueba (`*-test`, ya borradas): 8/8 y 19/19, idempotentes y tras reinicio.
-`pve.sh comprobar` = 31 OK contra el clúster real. En ctl01 (contenedores): correo con SPF/DKIM/DMARC (`lab.litoralcafe.mx`, 13/13),
-CoreDNS (`lab` e `int.litoralcafe.mx`) y Gatus (15/15; alerta por correo a los 43 s). Remoto Git privado en GitHub. README escrito.
-**Hecho sin evidencia de punta a punta:** `make bootstrap` completo desde VirtualBox vacío, pasos de `pve.sh` sobre un Proxmox nuevo, `redes.sh crear`, `hv.sh crear`.
-**Pendiente:** Windows Server 2025, LDAP/Keycloak (contenedores en ldap01/idp01), nube y C3 (compañero, Azure),
-recurso compartido Linux+Windows con permisos y respaldo restaurado, runbook con RTO, ADR, diagrama, retirar la NAT temporal de hv01/hv02 (`nic3`),
-reproducción en otra máquina.
+## Estado (corte 29-nov-2026, 21:00; detalle en `docs/referencia/requisitos.md`, `docs/runbook.md` y bitácora §16-§27)
+**Validado:** anfitrión, redes, gw01, NAS (RAID1/NFS/qnetd/SMB), clúster con QDevice, NFS compartido, plantilla 9000,
+`make up/check/destroy` para 100/101/102 (up 11m12s, destroy 10.1 s, `make check` = 0), HA RTO 167 s (1 medición; los PDF no exigen HA).
+Bootstrap desatendido de gw01 y NAS en VMs de prueba (borradas). `pve.sh comprobar` = 31 OK.
+ctl01 (Docker): correo SPF/DKIM/DMARC (13/13), CoreDNS, Gatus (17/17, alerta por correo 43 s), respaldo diario al NAS y `restaurar` automático.
+ldap01: OpenLDAP con el árbol de la ficha y TLS obligatorio (13/13). NAS: SMB por sede con ACL (11/11). Caché de E/S del anfitrión en el NAS (215×).
+RTO medidos: correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s, restauración 88 s. README, runbook, ADR 01-06 y diagramas escritos.
+**Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo, Keycloak/Grafana (código listo en `configuracion/identidad/`; despliegue detenido por Internet lento, 7-14 kB/s).
+**Pendiente:** desplegar Keycloak (cuando haya red), nube y C3 (compañero, Azure), Windows (deuda declarada por RAM), retirar NAT temporal de hv01/hv02 (`nic3`), firmar ADR, reproducción en otra máquina.
 Incidente sin resolver: hv01 y hv02 se reiniciaron a la vez; sin OOM, sin panic y sin suspensión del anfitrión en su diario.
 
 ## Prioridad actual
 - El objetivo es práctico: que funcione y se reproduzca en otra máquina con VirtualBox. La documentación (ADR, runbook) solo cuando el usuario la pida; el README ya existe porque C1 exige un punto de entrada documentado.
 - Tiempo limitado (menos de 10 horas útiles al empezar; ~5 usadas el 29-nov). Evita tareas largas que no pesen en la reproducibilidad.
-- RAM muy justa: ctl01 ~516 MB libres con correo, DNS y Gatus; hv01 ~886 MB; hv02 ~1.7 GB. Herramientas ligeras justificadas por RAM son aceptables (ADR).
+- RAM muy justa: ctl01 ~555 MB libres; ldap01 ~730 MB; idp01 ~1.7 GB (Keycloak pedirá ~1.15 GB); hv01 ~650 MB; hv02 ~1.7 GB. Herramientas ligeras justificadas por RAM son aceptables (ADR).
+- El usuario pidió menos confirmaciones: trabajar por bloques y reportar; confirmar solo la regla 2 y los push.
 - Proxmox no se puede instalar con `VBoxManage unattended` (la ISO no es reconocida): sigue manual hasta validar otro método.
 - Windows es el trabajo más caro y riesgoso por la RAM: déjalo para el final, como deuda técnica declarada si hace falta.
 - Hay otra persona disponible: trabaja en el repositorio y en su propio equipo y cuenta de nube (portal, Azure, LDAP/Keycloak). Nadie más ejecuta `make`, `tofu` ni `qm` en el laboratorio.
