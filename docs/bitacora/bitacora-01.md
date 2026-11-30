@@ -784,6 +784,16 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 **Incidente 20: un heredoc anidado.** Al editar con Python, el heredoc `EOF` se cerró en un `EOF` del texto insertado, y bash intentó ejecutar dos líneas sueltas (`cambio`, `fi`), que fallaron sin efecto. `git status` confirmó que no hubo cambios.
 - **Solución:** delimitador distinto (`PYEOF`).
 
+## 28. Idempotencia de la cadena, *as-built*, estado y declaración de IA (29-nov-2026)
+
+**Idempotencia de la cadena completa (G2):** `make check` dio `No changes` (código 0, 6 s); `make servicios` dos veces seguidas dio `cambios=0` en correo, LDAP y monitoreo (13 s y 12 s); `compartido.sh desplegar` `cambios=0`; `pve.sh comprobar` `faltan=0`; `make validar` sin fallos.
+
+**Nuevos objetivos de solo lectura:**
+- `make as-built` (`pruebas/as-built.sh`) genera `docs/as-built.md` desde `variables.tf`, los compose y el estado real (VirtualBox, Proxmox, servicios), sin `cipassword` ni llaves. Corregido un fallo: `ssh` dentro de `while read` consumía la entrada del bucle y solo salía la primera VM (`ssh -n`).
+- `make estado` (`pruebas/estado.sh`) resume el laboratorio en una pantalla en ~6 s: RAM, VMs, quórum, NFS, HA, RAID y las comprobaciones de Gatus.
+
+**Declaración de IA (E9):** borrador en `docs/declaracion-ia.md`, con lo generado, cómo se verificó, errores de la IA y fuentes. Pendiente de revisión y firma.
+
 ---
 
 ## Resumen de incidentes (para la defensa)

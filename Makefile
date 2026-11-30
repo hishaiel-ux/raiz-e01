@@ -4,7 +4,7 @@ IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
 PVE     := root@10.10.15.10
 BOOT    := aprovisionamiento/bootstrap
-.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
 bootstrap-plan:
@@ -50,6 +50,13 @@ validar:
 > configuracion/correo/correo.sh validar
 > configuracion/directorio/ldap.sh validar
 > configuracion/monitoreo/monitoreo.sh validar
+
+# Solo lectura: resumen en una pantalla y ficha as-built generada desde el codigo.
+estado:
+> @pruebas/estado.sh
+
+as-built:
+> pruebas/as-built.sh
 
 secrets-scan:
 > gitleaks detect --source . --redact

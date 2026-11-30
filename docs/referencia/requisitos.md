@@ -73,7 +73,7 @@
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
 | G1 | Todo en un repositorio Git, un punto de entrada para crear y otro para destruir | P p.4-5 | Parcial: remoto privado en GitHub; `make destroy` solo cubre 100/101/102 |
-| G2 | Idempotencia: ejecutar dos veces no produce cambios | P p.4-5 | Parcial: `cambios=0` en gw01, NAS, correo y monitoreo; `make check` = 0; no probado en cadena completa |
+| G2 | Idempotencia: ejecutar dos veces no produce cambios | P p.4-5 | Hecho para lo desplegado: `make check` = 0 y `make servicios` ×2 con `cambios=0` en todo (§28); la Capa 0 solo en VMs de prueba |
 | G3 | Estructura sugerida (`README.md`, `Makefile`, `docs/`, `aprovisionamiento/`, `configuracion/`, `contenedores/`, `pruebas/`) | F p.7-8 | Parcial: falta README |
 | G4 | Ningún cambio a la rama principal sin revisión de otro integrante; el historial es evidencia individual | P p.6 | Pendiente |
 | G5 | H2: el punto de entrada levanta al menos dos sedes y el portal en nube; enlace al repo y video corto | P p.6 | Pendiente |
@@ -106,12 +106,12 @@
 | E1 | README para un tercero: requisitos, variables, crear, destruir y tiempos | P p.6 | Pendiente |
 | E2 | Diagrama lógico y de red: sedes, autenticación, respaldos, monitoreo y nube | P p.6 | Parcial: `docs/diagramas/arquitectura.md` (Mermaid) con lo desplegado; identidad y nube como planificado |
 | E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Parcial: `docs/adr/` ADR-01 a ADR-06; falta firmar, y ADR-05 (nube) es un borrador para el compañero |
-| E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Pendiente |
+| E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Parcial: `make as-built` genera `docs/as-built.md` (§28); falta adaptarla a la plantilla U6, que no está en el repositorio |
 | E5 | Informe de rendimiento (ver T2) | P p.6 | Pendiente |
 | E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 11 componentes; RTO medido en 8 |
 | E7 | Video completo de la construcción desde vacío hasta el tablero con todos los hosts activos | P p.7 | Pendiente |
 | E8 | Evidencia de costos y destrucción de la nube | P p.7 | Pendiente |
-| E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Pendiente |
+| E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Parcial: borrador del laboratorio en `docs/declaracion-ia.md`; falta revisarla, firmarla y la del compañero |
 | E10 | Coevaluación individual y confidencial | P p.7 | Pendiente |
 | E11 | H1: diagrama, ADR y repositorio inicial (15 min) | P p.6 | Parcial: repositorio, diagrama y ADR existen; falta la presentación |
 | E12 | Defensa de 35 min; cualquiera explica cualquier parte del código | P p.5, p.7 | Pendiente |
