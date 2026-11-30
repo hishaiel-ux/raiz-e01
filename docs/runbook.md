@@ -33,6 +33,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Contenedor `gatus` | el tablero no carga; `docker ps` en ctl01 | `CONFIRMO=1 make servicios` | estimado ~1 min |
 | VM `ldap01` o `idp01` (caída del nodo) | Gatus `vm-hq-xal-*`; `ha-manager status` | **automática por HA** | **medido 167 s** (`docs/evidencias/ha-rto-1.log`) |
 | VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido 11 min 12 s** para las tres (`docs/evidencias/reconstruccion-1.md`); ctl01 + servicios: sin medir |
+| Directorio LDAP (ldap01) | Gatus `hq-xal-ldap01-ldap`; `ldap.sh validar` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` (si se recreó la VM: `make up` antes) | sin medir; la instalación tardó unos minutos por la E/S |
 | Recurso SMB / permisos | `compartido.sh validar` falla | `CONFIRMO=1 compartido.sh desplegar` | sin medir (~1 min si no instala paquetes) |
 | Datos de ctl01 (`/opt/raiz`) | `make validar` falla | §3.6 restaurar respaldo | **medido 14,7 s** respaldar + restaurar (§22) |
 | Router `gw01` | Gatus `hq-xal-gw01`; VLANs sin salida | §3.7 | estimado ~25 min (instalación medida ~17 min, §17) |
@@ -64,7 +65,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 
 ```bash
 CONFIRMO=1 make servicios      # vuelve a crear lo que falte; no regenera claves ni contraseñas
-make validar                   # esperado: fallos=0 en correo y monitoreo
+make validar                   # esperado: fallos=0 en correo, LDAP y monitoreo
 ```
 
 Medido con `docker rm -f raiz-correo-mail-1` (§23): Gatus marca `correo-*` en rojo a los 10 s, `make servicios` recrea el contenedor en 35 s y `make validar` vuelve a 0 fallos 62 s después. **RTO 107 s.** En esa prueba Gatus intentó enviar la alerta y falló (`connection refused` al 587): para el contenedor de correo, la detección es el tablero.
