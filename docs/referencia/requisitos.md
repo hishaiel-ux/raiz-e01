@@ -28,7 +28,7 @@
 | S8 | Realm `litoralcafe`, un cliente OIDC por aplicación | F p.7 | Pendiente |
 | S9 | Correo con SPF, DKIM y DMARC por código; envío y recepción con DKIM válido | P p.4; F p.7 | Hecho en `lab.litoralcafe.mx`, selector `raiz2026`: 13/13 (§20) |
 | S10 | Portal de trazabilidad (web + base de datos) en nube pública, URL con HTTPS | P p.3-4 | Pendiente (compañero) |
-| S11 | Conexión segura nube-laboratorio (VPN u otra justificada), diagrama y reglas mínimas | P p.4 | Pendiente |
+| S11 | Conexión segura nube-laboratorio (VPN u otra justificada), diagrama y reglas mínimas | P p.4 | Parcial: lado del laboratorio escrito (WireGuard en gw01, reglas mínimas probadas) y guía en `docs/vpn-nube.md`; sin desplegar ni extremo en Azure |
 | S12 | Monitoreo que registra automáticamente todos los nodos (incluidos Windows y nube), tablero en verde | P p.4 | Parcial: Gatus, 17/17 en verde (incluye LDAP y LDAPS), VMs registradas desde `variables.tf` (§21); faltan Windows y nube |
 | S13 | Alertas por el correo propio al detener un servicio | P p.4 | Hecho: alerta a los 43 s y aviso de recuperación (§21) |
 | S14 | Ubicación de referencia de servicios (`mon01`, `mail01`, `dc01`, `app01`, `db01`, etc.); se puede cambiar si se justifica | F p.9 | Parcial: correo, DNS y monitoreo en ctl01 por RAM (justificar en ADR) |
@@ -39,7 +39,7 @@
 |---|---|---|---|
 | R1 | Plan sobre `10.10.0.0/16`, un `/20` por sitio y nube en `10.20.0.0/16` | P p.6; F p.4, p.6 | Parcial: sin la parte de nube |
 | R2 | Subredes de servidores `.1`, `.17`, `.33`, `.49` | F p.6 | Parcial: gw01 con las cuatro y NAS en la 17 salen a Internet (§18); falta probar tráfico entre sedes |
-| R3 | Subredes de usuarios (`.2`, `.18`, `.34`, `.50`) | F p.6 | Pendiente |
+| R3 | Subredes de usuarios (`.2`, `.18`, `.34`, `.50`) | F p.6 | Parcial: en `configurar-router.sh` con DHCP (§29); sin desplegar en el gw01 real |
 | R4 | Subredes de gestión (`.15`, `.31`, `.47`, `.63`) y laboratorio IaC `10.10.240.0/20` | F p.6 | Parcial: solo `10.10.15.0/24` |
 | R5 | En cada `/24`: `.1` puerta, `.10-.49` servidores fijos, `.100-.250` DHCP | F p.6 | Parcial: puertas y servidores cumplen; sin DHCP |
 | R6 | Nombres `<sitio>-<función><nn>.int.litoralcafe.mx`; registrar códigos nuevos en la ficha | F p.3, p.6 | Parcial: `gw` no está en la tabla de funciones |
@@ -67,6 +67,7 @@
 | H3 | RTO objetivo y medido por componente | P p.7 | Parcial: medidos HA 167 s, `make up` 11m12s, correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s y restauración de ctl01 88 s (§23, §26, §27); el resto estimado o sin medir en `docs/runbook.md` |
 | H4 | Detectar la falla en el monitoreo durante el simulacro | P p.7 | Hecho para servicios con comprobación: alerta en 43 s (§21) |
 | H5 | (Opcional) Nube privada, p. ej. Proxmox en clúster, con el mismo código | P p.9 | Parcial: clúster montado a mano; `pve.sh` coincide con él (§19) |
+| H6 | (Opcional) Integración continua que valide el código de infraestructura | P p.9 | Parcial: `.github/workflows/validar.yml` (Gitleaks, ShellCheck, OpenTofu); pasa en local, falta verlo en GitHub (§29) |
 
 ## Automatización / repositorio
 
@@ -75,7 +76,7 @@
 | G1 | Todo en un repositorio Git, un punto de entrada para crear y otro para destruir | P p.4-5 | Parcial: remoto privado en GitHub; `make destroy` solo cubre 100/101/102 |
 | G2 | Idempotencia: ejecutar dos veces no produce cambios | P p.4-5 | Hecho para lo desplegado: `make check` = 0 y `make servicios` ×2 con `cambios=0` en todo (§28); la Capa 0 solo en VMs de prueba |
 | G3 | Estructura sugerida (`README.md`, `Makefile`, `docs/`, `aprovisionamiento/`, `configuracion/`, `contenedores/`, `pruebas/`) | F p.7-8 | Parcial: falta README |
-| G4 | Ningún cambio a la rama principal sin revisión de otro integrante; el historial es evidencia individual | P p.6 | Pendiente |
+| G4 | Ningún cambio a la rama principal sin revisión de otro integrante; el historial es evidencia individual | P p.6 | Parcial: plantilla de PR, `CODEOWNERS` y CI (§29); falta activar la protección de rama en GitHub |
 | G5 | H2: el punto de entrada levanta al menos dos sedes y el portal en nube; enlace al repo y video corto | P p.6 | Pendiente |
 | G6 | Nombres `raiz-<equipo>-<sitio>-<recurso>` y etiquetas `proyecto`, `equipo`, `sitio`, `responsable`, `expira` en nube | F p.7 | Pendiente |
 
@@ -89,7 +90,7 @@
 | X4 | Cuentas temporales `tmp-` con expiración (fin de febrero) y cuentas de servicio de solo lectura | F p.7 | Hecho en LDAP: `tmp-cosecha01` con `shadowExpire` al 28-02-2027; `keycloak` y `nas` de solo lectura (§24) |
 | X5 | No exponer el laboratorio a internet salvo lo justificado | P p.9 | Parcial: correo, DNS y tablero escuchan solo en `10.10.1.20`; falta justificarlo por escrito |
 | X6 | Solo cuentas educativas propias y control del gasto en la nube | P p.4, p.9 | Pendiente (probablemente Azure for Students) |
-| X7 | Respetar licencias y citar código o plantillas de terceros | P p.9 | Pendiente |
+| X7 | Respetar licencias y citar código o plantillas de terceros | P p.9 | Parcial: licencias de imágenes y plantillas citadas en `docs/declaracion-ia.md` §3; falta la parte del compañero |
 
 ## Pruebas
 
@@ -103,7 +104,7 @@
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
-| E1 | README para un tercero: requisitos, variables, crear, destruir y tiempos | P p.6 | Pendiente |
+| E1 | README para un tercero: requisitos, variables, crear, destruir y tiempos | P p.6 | Parcial: `README.md` con requisitos, variables, 7 pasos con tiempos medidos, destrucción y deudas; falta la parte de la nube |
 | E2 | Diagrama lógico y de red: sedes, autenticación, respaldos, monitoreo y nube | P p.6 | Parcial: `docs/diagramas/arquitectura.md` (Mermaid) con lo desplegado; identidad y nube como planificado |
 | E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Parcial: `docs/adr/` ADR-01 a ADR-06; falta firmar, y ADR-05 (nube) es un borrador para el compañero |
 | E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Parcial: `make as-built` genera `docs/as-built.md` (§28); falta adaptarla a la plantilla U6, que no está en el repositorio |
@@ -114,7 +115,7 @@
 | E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Parcial: borrador del laboratorio en `docs/declaracion-ia.md`; falta revisarla, firmarla y la del compañero |
 | E10 | Coevaluación individual y confidencial | P p.7 | Pendiente |
 | E11 | H1: diagrama, ADR y repositorio inicial (15 min) | P p.6 | Parcial: repositorio, diagrama y ADR existen; falta la presentación |
-| E12 | Defensa de 35 min; cualquiera explica cualquier parte del código | P p.5, p.7 | Pendiente |
+| E12 | Defensa de 35 min; cualquiera explica cualquier parte del código | P p.5, p.7 | Parcial: guía en `docs/defensa.md`; falta la parte de la nube y ensayarla |
 
 **Rúbrica** (P p.7-8): diseño 20 %, automatización 20 %, integración U1-U7 20 %, rendimiento y simulacro 15 %, documentación 10 %, defensa 15 %. Un secreto expuesto, nube sin destruir o IA no declarada anulan el criterio afectado (P p.8).
 

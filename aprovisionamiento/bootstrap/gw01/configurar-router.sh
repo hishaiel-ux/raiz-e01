@@ -25,7 +25,7 @@ escribir() {   # escribe stdin en $1 solo si difiere; devuelve 0 si cambio
 }
 
 faltan=()
-for p in vlan iptables iptables-persistent iputils-ping; do
+for p in vlan iptables iptables-persistent iputils-ping dnsmasq; do
   dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>/dev/null | grep -q '^ii' || faltan+=("$p")
 done
 if [ ${#faltan[@]} -gt 0 ]; then
@@ -64,12 +64,49 @@ iface $T.33 inet static
 auto $T.49
 iface $T.49 inet static
     address 10.10.49.1/24
+
+# Usuarios por sede (F p.6): VLAN = tercer octeto
+auto $T.2
+iface $T.2 inet static
+    address 10.10.2.1/24
+
+auto $T.18
+iface $T.18 inet static
+    address 10.10.18.1/24
+
+auto $T.34
+iface $T.34 inet static
+    address 10.10.34.1/24
+
+auto $T.50
+iface $T.50 inet static
+    address 10.10.50.1/24
 EOF
 then
-  # Solo se reinicia el trunk; la NAT (por donde entra SSH) no se toca.
-  ifdown "$T.17" "$T.33" "$T.49" "$T" 2>/dev/null || true
-  ifup "$T" "$T.17" "$T.33" "$T.49"
+  # Sin cortes: no se baja nada; ifup solo levanta lo que aun no existe (la NAT no se toca).
+  for i in "$T" "$T.17" "$T.33" "$T.49" "$T.2" "$T.18" "$T.34" "$T.50"; do
+    ip link show "$i" >/dev/null 2>&1 || ifup "$i"
+  done
 fi
+
+# DHCP solo en las VLAN de usuarios, rango .100-.250 (F p.6); DNS del laboratorio en ctl01.
+dhcp=$(printf 'port=0
+bind-dynamic
+dhcp-authoritative
+')
+for v in 2:xalapa 18:coatepec 34:huatusco 50:cordoba; do
+  n=${v%%:*} s=${v#*:}
+  dhcp+=$(printf '
+interface=%s.%s
+dhcp-range=set:%s,10.10.%s.100,10.10.%s.250,255.255.255.0,12h
+dhcp-option=tag:%s,option:router,10.10.%s.1' "$T" "$n" "$s" "$n" "$n" "$s" "$n")
+done
+dhcp+=$(printf '
+dhcp-option=option:dns-server,10.10.1.20
+dhcp-option=option:domain-name,int.litoralcafe.mx
+')
+if escribir /etc/dnsmasq.d/raiz.conf <<<"$dhcp"; then systemctl restart dnsmasq; fi
+systemctl enable -q --now dnsmasq
 
 escribir /etc/sysctl.d/99-router.conf <<<'net.ipv4.ip_forward=1' || true
 sysctl -q -p /etc/sysctl.d/99-router.conf

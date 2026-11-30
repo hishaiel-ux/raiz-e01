@@ -794,6 +794,15 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 
 **Declaración de IA (E9):** borrador en `docs/declaracion-ia.md`, con lo generado, cómo se verificó, errores de la IA y fuentes. Pendiente de revisión y firma.
 
+## 29. CI, guía de defensa, VLAN de usuarios con DHCP y VPN (código, sin desplegar) (29-nov-2026)
+
+- **Integración continua (reto avanzado, P p.9):** `.github/workflows/validar.yml` ejecuta Gitleaks en todo el historial, `shellcheck -x` en todos los scripts y `tofu fmt -check` + `tofu validate` sin backend, en cada push a `main` y en cada PR. En local, el repositorio ya pasa las tres comprobaciones. Además: plantilla de PR y `CODEOWNERS` para la revisión entre integrantes (G4).
+- **Guía de defensa:** `docs/defensa.md` (guion de 5 + 5 + 15 + 10 min, tabla del simulacro con RTO y preguntas probables con respuesta). Las de la nube quedan para el compañero.
+- **VLAN de usuarios (R3) y DHCP (R5):** `configurar-router.sh` añade las VLAN 2, 18, 34 y 50 (`10.10.<v>.1/24`) y `dnsmasq` solo en ellas, con rango `.100-.250`, puerta `.1`, DNS `10.10.1.20` y dominio `int.litoralcafe.mx`. Ya no baja interfaces: solo levanta las nuevas (sin cortes). `validar-router.sh` comprueba las IPs y el DHCP.
+- **VPN sitio-a-nube (S11), lado del laboratorio:** `gw01.sh vpn` + `configurar-vpn.sh`. WireGuard iniciado desde gw01, llave privada solo en `/etc/wireguard` (600) y cadena `RAIZ-NUBE` con reglas mínimas. Probado en un *namespace* de red aislado del anfitrión: primera pasada con cambios, segunda `cambios=0`. Guía del otro extremo: `docs/vpn-nube.md`.
+
+**Bloqueo:** el gw01 real no acepta llave SSH ni tiene `sudo` (se administra con `su -`). Hace falta habilitar el acceso como en el NAS (§22) antes de desplegar R3 y la VPN. R3 cambia `/etc/network/interfaces` del gw01 real (regla dura: confirmación del responsable).
+
 ---
 
 ## Resumen de incidentes (para la defensa)

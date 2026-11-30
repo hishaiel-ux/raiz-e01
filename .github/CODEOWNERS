@@ -1,0 +1,4 @@
+# Revisores obligatorios por área (P p.6: ningún cambio a main sin revisión de otro integrante).
+# Al activar la protección de rama con "Require review from Code Owners", GitHub pide su aprobación.
+# Añadir aquí el usuario de GitHub del compañero en las áreas que debe revisar.
+*                   @hishaiel-ux
