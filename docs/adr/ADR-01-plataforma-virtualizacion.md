@@ -33,7 +33,7 @@ Hipervisor tipo 1 y clúster con HA demostrable · que funcione en el único equ
 ## Consecuencias aceptadas
 - `kvm`/`kvm_amd` quedan descargados y bloqueados en el anfitrión (`VERR_SVM_IN_USE`); no se puede usar KVM local mientras dure el proyecto.
 - Anidación AMD frágil: dos *Guru Meditation* con CPU `host` y `virt-customize`. Se usa CPU `kvm64` y cloud-init en lugar de `virt-customize`. Hubo un reinicio simultáneo de ambos nodos sin causa confirmada.
-- La RAM no alcanza para todas las VMs del diseño, para Windows y para el retorno del HA a la vez. Windows queda como la pieza más costosa.
+- La RAM no alcanza para todas las VMs del diseño, para Windows y para el retorno del HA a la vez. **Windows Server 2025 queda como deuda declarada**: 2560 MB pedidos frente a ~1700 MB libres en hv02 (README §3).
 - Proxmox no se instala con `VBoxManage unattended` (ISO no reconocida): es el único paso manual de la construcción.
 - E/S lenta por VDI sobre HDD y NFS `sync` (bitácora, incidente 18).
 - El NAS es punto único de falla del almacenamiento compartido.

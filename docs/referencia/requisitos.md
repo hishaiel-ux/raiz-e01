@@ -20,7 +20,7 @@
 |---|---|---|---|
 | S1 | VMs de las sedes creadas desde código | P p.4 | Parcial: tres VMs de Xalapa con OpenTofu; gw01 y NAS por script (§17, §18) |
 | S2 | Al menos un nodo Debian 13 | P p.4; F p.5 | Hecho |
-| S3 | Al menos un nodo Windows Server 2025 en Córdoba | P p.4; F p.4-5 | Pendiente |
+| S3 | Al menos un nodo Windows Server 2025 en Córdoba | P p.4; F p.4-5 | Pendiente: **deuda declarada por RAM** (2560 MB pedidos frente a ~1700 MB libres en hv02; README §3) |
 | S4 | Al menos tres servicios en contenedores | P p.4 | Hecho: correo, DNS y monitoreo en ctl01 (§20, §21) |
 | S5 | Directorio LDAP/AD con unidades organizativas por sede (árbol, `uid`, grupos y cuentas temporales de la ficha) | P p.4; F p.7 | Hecho: OpenLDAP en ldap01 con el árbol de la ficha, 11/11 (§24) |
 | S6 | Active Directory `ad.litoralcafe.mx`, NetBIOS `LITORAL` | F p.7, p.9 | Pendiente |
@@ -63,8 +63,8 @@
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
 | H1 | Hipervisor `hq-xal-hv01` (tipo 1, a elección) | F p.9 | Hecho |
-| H2 | Reconstruir un componente elegido al azar solo con código y runbook, sin configuración manual | P p.7 | Parcial: runbook escrito; ensayo real del contenedor de correo en 107 s sin pasos manuales (§23); Proxmox y la restauración de ctl01 tienen pasos manuales declarados |
-| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: medidos HA 167 s, `make up` 11m12s, contenedor de correo 107 s (§23), respaldo 14,7 s; el resto estimado o sin medir en `docs/runbook.md` |
+| H2 | Reconstruir un componente elegido al azar solo con código y runbook, sin configuración manual | P p.7 | Parcial: runbook escrito; ensayo real del contenedor de correo en 107 s sin pasos manuales (§23); solo la instalación de Proxmox es manual (declarada) |
+| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: medidos HA 167 s, `make up` 11m12s, correo 107 s, DNS 23 s, Gatus 20 s y restauración de ctl01 88 s (§23, §26); el resto estimado o sin medir en `docs/runbook.md` |
 | H4 | Detectar la falla en el monitoreo durante el simulacro | P p.7 | Hecho para servicios con comprobación: alerta en 43 s (§21) |
 | H5 | (Opcional) Nube privada, p. ej. Proxmox en clúster, con el mismo código | P p.9 | Parcial: clúster montado a mano; `pve.sh` coincide con él (§19) |
 
@@ -108,7 +108,7 @@
 | E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Parcial: `docs/adr/` ADR-01 a ADR-06; falta firmar, y ADR-05 (nube) es un borrador para el compañero |
 | E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Pendiente |
 | E5 | Informe de rendimiento (ver T2) | P p.6 | Pendiente |
-| E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 10 componentes; RTO medido solo en 4 |
+| E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 11 componentes; RTO medido en 7 |
 | E7 | Video completo de la construcción desde vacío hasta el tablero con todos los hosts activos | P p.7 | Pendiente |
 | E8 | Evidencia de costos y destrucción de la nube | P p.7 | Pendiente |
 | E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Pendiente |

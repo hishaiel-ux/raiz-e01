@@ -74,7 +74,8 @@ Comprobaciones de estado que no cambian nada: `pve.sh comprobar` (Proxmox, 31 pu
 - **Instalación de Proxmox:** `VBoxManage unattended` no reconoce la ISO de PVE 9.3.
 - **Retirar la NAT temporal** de hv01/hv02 (`RETIRAR_NAT=1 pve.sh nodo <vm>` y quitar la `nic3` en VirtualBox con la VM apagada).
 - **Sin prueba de punta a punta** desde un VirtualBox vacío: gw01 y NAS se validaron en VMs de prueba y `pve.sh` se comprobó contra el clúster existente.
-- **Windows Server 2025, LDAP/Keycloak y la nube** están pendientes (ver `docs/referencia/requisitos.md`).
+- **Windows Server 2025 (deuda declarada por RAM).** `variables.tf` reserva 2560 MB para `ben-cor-dc01` en hv02, que tiene unos 1700 MB disponibles (medido el 29-11-2026), y Keycloak en idp01 usará hasta ~1150 MB más. Subir hv02 por encima de 4608 MB dejaría al anfitrión (15 GiB) sin margen. El código de OpenTofu ya contempla la VM (`enabled = false`) y la plantilla 9001 no existe. En un equipo con más RAM (estimado: 24 GB o más, sin probar) faltaría crear la plantilla 9001 y habilitar la VM.
+- **Keycloak** tiene el código escrito (`configuracion/identidad/`) pero no está desplegado: se detuvo por la conexión a Internet. **La nube** es del compañero (ver `docs/referencia/requisitos.md`).
 
 ## 4. Destruir
 

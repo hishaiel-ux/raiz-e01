@@ -753,6 +753,20 @@ ha-manager set vm:101 --state started; ha-manager set vm:102 --state started; qm
 
 **Además:** el despliegue de Keycloak (§26, pendiente) se detuvo porque la conexión a Internet del anfitrión bajó a 7-14 kB/s. El `apt-get` quedó huérfano en idp01 y se terminó a mano; `dpkg --audit` sin problemas.
 
+## 26. Restauración automática y RTO de DNS y Gatus [MEDIDO] (29-nov-2026)
+
+**Cambios en el código:**
+- `raiz-respaldo restaurar [nombre]` y `compartido.sh restaurar` (`CONFIRMO=1`): verifica el SHA256, detiene las pilas, guarda la versión actual en `/opt/raiz.antes-<fecha>`, extrae y arranca. Elimina el único paso manual del runbook (§3.6).
+- Los despliegues ya no ejecutan `docker compose pull`: `up -d` descarga solo lo que falta. Con la red lenta del día (7-14 kB/s en el anfitrión), consultar el registro inflaba la recuperación.
+
+| Prueba | Falla simulada | Recuperación | RTO hasta `make validar` = 0 |
+|---|---|---|---|
+| A | restaurar `/opt/raiz` desde `ctl01-raiz-20261130-025043.tar.gz` | `compartido.sh restaurar` (26 s) | **88 s** |
+| B | `docker rm -f raiz-correo-dns-1` | `make servicios` (15 s) | **23 s** |
+| C | `docker rm -f raiz-monitoreo-gatus-1` | `make servicios` (12 s) | **20 s** |
+
+Las tres sin intervención manual. Al terminar: correo 13/13, LDAP 11/11 y monitoreo 16/16. ctl01 con ~555 MB disponibles. La copia `/opt/raiz.antes-20261130-025108` queda en ctl01 (contiene secretos, solo root).
+
 ---
 
 ## Resumen de incidentes (para la defensa)

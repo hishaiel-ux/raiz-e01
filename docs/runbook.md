@@ -29,13 +29,13 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Componente | Cómo se detecta | Reconstrucción | RTO |
 |---|---|---|---|
 | Contenedor `mail` | **tablero o API de Gatus** (`correo-*`): la alerta por correo **no puede salir** porque usa ese mismo servidor | `CONFIRMO=1 make servicios` | **medido 107 s** (detección 10 s, reconstrucción 35 s, arranque y validación 62 s; §23) |
-| Contenedor `dns` | correo de Gatus (`dns-lab`) | `CONFIRMO=1 make servicios` | estimado ~2 min (detección por correo medida: 43 s, §21) |
-| Contenedor `gatus` | el tablero no carga; `docker ps` en ctl01 | `CONFIRMO=1 make servicios` | estimado ~1 min |
+| Contenedor `dns` | correo de Gatus (`dns-lab`) | `CONFIRMO=1 make servicios` | **medido 23 s** (§26); alerta por correo medida en 43 s (§21) |
+| Contenedor `gatus` | el tablero no carga; `docker ps` en ctl01 | `CONFIRMO=1 make servicios` | **medido 20 s** (§26) |
 | VM `ldap01` o `idp01` (caída del nodo) | Gatus `vm-hq-xal-*`; `ha-manager status` | **automática por HA** | **medido 167 s** (`docs/evidencias/ha-rto-1.log`) |
 | VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido 11 min 12 s** para las tres (`docs/evidencias/reconstruccion-1.md`); ctl01 + servicios: sin medir |
 | Directorio LDAP (ldap01) | Gatus `hq-xal-ldap01-ldap`; `ldap.sh validar` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` (si se recreó la VM: `make up` antes) | sin medir; la instalación tardó unos minutos por la E/S |
 | Recurso SMB / permisos | `compartido.sh validar` falla | `CONFIRMO=1 compartido.sh desplegar` | sin medir (~1 min si no instala paquetes) |
-| Datos de ctl01 (`/opt/raiz`) | `make validar` falla | §3.6 restaurar respaldo | **medido 14,7 s** respaldar + restaurar (§22) |
+| Datos de ctl01 (`/opt/raiz`) | `make validar` falla | `CONFIRMO=1 configuracion/almacenamiento/compartido.sh restaurar` (§3.6) | **medido 88 s** hasta `make validar` = 0 (§26) |
 | Router `gw01` | Gatus `hq-xal-gw01`; VLANs sin salida | §3.7 | estimado ~25 min (instalación medida ~17 min, §17) |
 | NAS | Gatus `ben-coa-nas01*`; `pvesm status` inactivo; VMs congeladas | §3.8 **(pérdida de datos)** | sin medir (instalación medida ~29 min, §18, más la Capa 1 completa) |
 | Nodo Proxmox | Gatus `hq-xal-hv0*`; `pvecm status` | §3.9 **[MANUAL]** | sin medir |
@@ -122,26 +122,16 @@ configuracion/monitoreo/monitoreo.sh validar
 
 ### 3.6 Restaurar el respaldo de ctl01
 
-El temporizador `raiz-respaldo.timer` respalda `/opt/raiz` cada día a las 02:30 en `//10.10.17.12/respaldos/ctl01` y conserva 7 copias.
+El temporizador `raiz-respaldo.timer` respalda `/opt/raiz` (correo, DNS, monitoreo, claves y contraseñas) cada día a las 02:30 en `//10.10.17.12/respaldos/ctl01` y conserva 7 copias.
 
 ```bash
-configuracion/almacenamiento/compartido.sh respaldo    # prueba: respalda, descarga, verifica SHA256 y compara
+configuracion/almacenamiento/compartido.sh respaldo                 # prueba: respalda, descarga, verifica SHA256 y compara
+CONFIRMO=1 configuracion/almacenamiento/compartido.sh restaurar     # restauración real del último respaldo
+RESPALDO=ctl01-raiz-AAAAMMDD-HHMMSS.tar.gz CONFIRMO=1 configuracion/almacenamiento/compartido.sh restaurar   # uno concreto
+make validar
 ```
 
-Restauración real de la última copia (en ctl01, con los servicios detenidos):
-
-```bash
-ssh -J root@10.10.15.10 raizadmin@10.10.15.20
-sudo -i
-cd /opt/raiz/correo && docker compose down; cd /opt/raiz/monitoreo && docker compose down
-U=$(smbclient //10.10.17.12/respaldos -A /root/raiz-respaldo.cred -m SMB3 -c 'cd ctl01; ls ctl01-raiz-*.tar.gz' | awk '{print $1}' | grep ^ctl01 | sort | tail -1)
-cd /tmp && smbclient //10.10.17.12/respaldos -A /root/raiz-respaldo.cred -m SMB3 -c "cd ctl01; get $U; get $U.sha256"
-sha256sum -c "$U.sha256" && tar -C / -xzf "$U"
-exit; exit
-CONFIRMO=1 make servicios && make validar
-```
-
-**Sin medir** como procedimiento completo. Es el único paso que se ejecuta dentro del servidor y debe declararse; para automatizarlo faltaría un `raiz-respaldo restaurar`.
+`restaurar` verifica el SHA256 **antes** de tocar nada, detiene monitoreo y correo, mueve la versión actual a `/opt/raiz.antes-<fecha>`, extrae el respaldo y vuelve a arrancar. **Medido: 88 s** hasta `make validar` = 0, sin pasos manuales (§26). Los correos recibidos después del respaldo quedan en la copia `.antes-`.
 
 ### 3.7 Router gw01 destruido
 
@@ -195,6 +185,5 @@ make up && CONFIRMO=1 make servicios && make validar
 - Proxmox se instala a mano (§3.9).
 - Monitoreo, correo y DNS en el mismo ctl01: sin alertas si cae ctl01, y sin alerta por correo si cae el propio contenedor de correo (medido, §23).
 - El NAS es punto único de falla para todos los discos y los respaldos (falta la copia fuera del NAS).
-- La restauración de `/opt/raiz` incluye pasos dentro del servidor (§3.6).
 - E/S lenta por VDI en HDD (incidente 18, mitigado en §25): los RTO reales pueden superar las estimaciones. Con la caché del anfitrión, un corte de luz puede perder escrituras recientes del NAS.
-- Sin medir: ctl01 completo, gw01 real, NAS real y nodo Proxmox.
+- Sin medir: ctl01 completo, LDAP reconstruido, gw01 real, NAS real y nodo Proxmox.
