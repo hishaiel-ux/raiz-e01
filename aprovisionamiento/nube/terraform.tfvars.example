@@ -1,0 +1,6 @@
+# Copia a terraform.tfvars (ignorado por Git) y ajusta.
+responsable   = "<MATRICULA>"
+expira        = "2027-02-28"
+ubicacion     = "mexicocentral"        # una región permitida por tu suscripción
+ip_admin_cidr = ""                     # ej. "201.1.2.3/32" si quieres SSH
+# acme_ca     = "https://acme-staging-v02.api.letsencrypt.org/directory"   # para pruebas

@@ -1,0 +1,48 @@
+# Pila del portal en la nube (la copia cloud-init a /opt/raiz). HTTPS con Caddy + Let's Encrypt.
+name: raiz-nube
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: trazabilidad
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal -d trazabilidad"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  portal:
+    build: ./portal
+    environment:
+      DB_HOST: db
+      DB_NAME: trazabilidad
+      DB_USER: portal
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      OIDC_ENABLED: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMINIO: ${DOMINIO}
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [portal]
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  caddy-data:

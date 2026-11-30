@@ -1,0 +1,8 @@
+{
+	acme_ca {$ACME_CA}
+}
+
+{$DOMINIO} {
+	encode gzip
+	reverse_proxy portal:8000
+}

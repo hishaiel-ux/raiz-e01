@@ -1,0 +1,25 @@
+#cloud-config
+package_update: true
+packages:
+  - docker.io
+  - docker-compose
+  - ca-certificates
+write_files:
+%{ for f in portal ~}
+  - path: /opt/raiz/portal/${f.path}
+    encoding: b64
+    content: ${f.b64}
+%{ endfor ~}
+  - path: /opt/raiz/docker-compose.yml
+    encoding: b64
+    content: ${compose_b64}
+  - path: /opt/raiz/Caddyfile
+    encoding: b64
+    content: ${caddyfile_b64}
+  - path: /opt/raiz/.env
+    encoding: b64
+    permissions: "0600"
+    content: ${env_b64}
+runcmd:
+  - systemctl enable --now docker
+  - cd /opt/raiz && (docker compose up -d --build || docker-compose up -d --build)

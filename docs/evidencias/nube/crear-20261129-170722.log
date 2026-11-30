@@ -1,0 +1,99 @@
+# crear 2026-11-29T17:07:22-06:00  suscripción=Azure for Students
+
+[0m[1mInitializing the backend...[0m
+
+[0m[1mInitializing provider plugins...[0m
+- Finding hashicorp/azurerm versions matching "~> 4.0"...
+- Finding hashicorp/random versions matching "~> 3.6"...
+- Installing hashicorp/azurerm v4.81.0...
+- Installing hashicorp/random v3.9.1...
+- Installed hashicorp/random v3.9.1 (signed, key ID [0m[1m0C0AF313E5FD9F80[0m[0m)
+- Installed hashicorp/azurerm v4.81.0 (signed, key ID [0m[1m0C0AF313E5FD9F80[0m[0m)
+
+Providers are signed by their developers.
+If you'd like to know more about provider signing, you can read about it here:
+https://opentofu.org/docs/cli/plugins/signing/
+
+OpenTofu has created a lock file [1m.terraform.lock.hcl[0m to record the provider
+selections it made above. Include this file in your version control repository
+so that OpenTofu can guarantee to make the same selections by default when
+you run "tofu init" in the future.[0m
+
+[0m[1m[32mOpenTofu has been successfully initialized![0m[32m[0m
+[0m[32m
+You may now begin working with OpenTofu. Try running "tofu plan" to see
+any changes that are required for your infrastructure. All OpenTofu commands
+should now work.
+
+If you ever set or change modules or backend configuration for OpenTofu,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.[0m
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [32m+[0m create[0m
+
+OpenTofu planned the following actions, but then encountered a problem:
+
+[1m  # random_password.db[0m will be created
+[0m  [32m+[0m[0m resource "random_password" "db" {
+      [32m+[0m[0m bcrypt_hash = (sensitive value)
+      [32m+[0m[0m id          = (known after apply)
+      [32m+[0m[0m length      = 32
+      [32m+[0m[0m lower       = true
+      [32m+[0m[0m min_lower   = 0
+      [32m+[0m[0m min_numeric = 0
+      [32m+[0m[0m min_special = 0
+      [32m+[0m[0m min_upper   = 0
+      [32m+[0m[0m number      = true
+      [32m+[0m[0m numeric     = true
+      [32m+[0m[0m result      = (sensitive value)
+      [32m+[0m[0m special     = false
+      [32m+[0m[0m upper       = true
+    }
+
+[1m  # random_password.secret_key[0m will be created
+[0m  [32m+[0m[0m resource "random_password" "secret_key" {
+      [32m+[0m[0m bcrypt_hash = (sensitive value)
+      [32m+[0m[0m id          = (known after apply)
+      [32m+[0m[0m length      = 48
+      [32m+[0m[0m lower       = true
+      [32m+[0m[0m min_lower   = 0
+      [32m+[0m[0m min_numeric = 0
+      [32m+[0m[0m min_special = 0
+      [32m+[0m[0m min_upper   = 0
+      [32m+[0m[0m number      = true
+      [32m+[0m[0m numeric     = true
+      [32m+[0m[0m result      = (sensitive value)
+      [32m+[0m[0m special     = false
+      [32m+[0m[0m upper       = true
+    }
+
+[1m  # random_string.sufijo[0m will be created
+[0m  [32m+[0m[0m resource "random_string" "sufijo" {
+      [32m+[0m[0m id          = (known after apply)
+      [32m+[0m[0m length      = 5
+      [32m+[0m[0m lower       = true
+      [32m+[0m[0m min_lower   = 0
+      [32m+[0m[0m min_numeric = 0
+      [32m+[0m[0m min_special = 0
+      [32m+[0m[0m min_upper   = 0
+      [32m+[0m[0m number      = true
+      [32m+[0m[0m numeric     = true
+      [32m+[0m[0m result      = (known after apply)
+      [32m+[0m[0m special     = false
+      [32m+[0m[0m upper       = false
+    }
+
+[1mPlan:[0m 3 to add, 0 to change, 0 to destroy.
+[0m[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mbuilding account: could not acquire access token to parse claims: running Azure CLI: exit status 1: ERROR: AADSTS50076: Due to a configuration change made by your administrator, or because you moved to a new location, you must use multi-factor authentication to access '00000003-0000-0000-c000-000000000000'. Trace ID: ad014827-95ae-4cb0-815d-ab2c7c485500 Correlation ID: ffdb8082-d7fd-41ac-8785-b04b2c4071d4 Timestamp: 2026-11-29 23:07:35Z
+[31m│[0m [0mRun the command below to authenticate interactively; additional arguments may be added as needed:
+[31m│[0m [0maz logout
+[31m│[0m [0maz login --tenant "3c907651-d8c6-4ca6-a8a4-6a242430e653" --scope "https://graph.microsoft.com/.default"[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m  with provider["registry.opentofu.org/hashicorp/azurerm"],
+[31m│[0m [0m  on versions.tf line 16, in provider "azurerm":
+[31m│[0m [0m  16: provider "azurerm" [4m{[0m[0m
+[31m│[0m [0m
+[31m╵[0m[0m

@@ -1,0 +1,435 @@
+# destruir 2026-11-29T18:57:47-06:00
+[0m[1mrandom_string.sufijo: Refreshing state... [id=cppd4][0m
+[0m[1mrandom_password.secret_key: Refreshing state... [id=none][0m
+[0m[1mrandom_password.db: Refreshing state... [id=none][0m
+[0m[1mazurerm_resource_group.rg: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg][0m
+[0m[1mazurerm_public_ip.app01: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/publicIPAddresses/raiz-e01-nube-app01-ip][0m
+[0m[1mazurerm_network_security_group.app: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkSecurityGroups/raiz-e01-nube-nsg-app][0m
+[0m[1mazurerm_virtual_network.vnet: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet][0m
+[0m[1mazurerm_subnet.app: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/app][0m
+[0m[1mazurerm_subnet.gestion: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/gestion][0m
+[0m[1mazurerm_subnet.datos: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/datos][0m
+[0m[1mazurerm_subnet_network_security_group_association.app: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/app][0m
+[0m[1mazurerm_network_interface.app01: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkInterfaces/raiz-e01-nube-app01-nic][0m
+[0m[1mazurerm_linux_virtual_machine.app01: Refreshing state... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/virtualMachines/raiz-e01-nube-app01][0m
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [31m-[0m destroy[0m
+
+OpenTofu will perform the following actions:
+
+[1m  # azurerm_linux_virtual_machine.app01[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_linux_virtual_machine" "app01" {
+      [31m-[0m[0m admin_username                                         = "raiz" [90m-> null[0m[0m
+      [31m-[0m[0m allow_extension_operations                             = true [90m-> null[0m[0m
+      [31m-[0m[0m bypass_platform_safety_checks_on_user_schedule_enabled = false [90m-> null[0m[0m
+      [31m-[0m[0m computer_name                                          = "nube-app01" [90m-> null[0m[0m
+      [31m-[0m[0m custom_data                                            = (sensitive value) [90m-> null[0m[0m
+      [31m-[0m[0m disable_password_authentication                        = true [90m-> null[0m[0m
+      [31m-[0m[0m disk_controller_type                                   = "SCSI" [90m-> null[0m[0m
+      [31m-[0m[0m encryption_at_host_enabled                             = false [90m-> null[0m[0m
+      [31m-[0m[0m extensions_time_budget                                 = "PT1H30M" [90m-> null[0m[0m
+      [31m-[0m[0m id                                                     = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/virtualMachines/raiz-e01-nube-app01" [90m-> null[0m[0m
+      [31m-[0m[0m location                                               = "westus2" [90m-> null[0m[0m
+      [31m-[0m[0m max_bid_price                                          = -1 [90m-> null[0m[0m
+      [31m-[0m[0m name                                                   = "raiz-e01-nube-app01" [90m-> null[0m[0m
+      [31m-[0m[0m network_interface_ids                                  = [
+          [31m-[0m[0m "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkInterfaces/raiz-e01-nube-app01-nic",
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m os_managed_disk_id                                     = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/disks/raiz-e01-nube-app01_OsDisk_1_7c7f40a0dc9544938e5b8c24607615f0" [90m-> null[0m[0m
+      [31m-[0m[0m patch_assessment_mode                                  = "ImageDefault" [90m-> null[0m[0m
+      [31m-[0m[0m patch_mode                                             = "ImageDefault" [90m-> null[0m[0m
+      [31m-[0m[0m platform_fault_domain                                  = -1 [90m-> null[0m[0m
+      [31m-[0m[0m priority                                               = "Regular" [90m-> null[0m[0m
+      [31m-[0m[0m private_ip_address                                     = "10.20.1.4" [90m-> null[0m[0m
+      [31m-[0m[0m private_ip_addresses                                   = [
+          [31m-[0m[0m "10.20.1.4",
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m provision_vm_agent                                     = true [90m-> null[0m[0m
+      [31m-[0m[0m public_ip_address                                      = "20.3.108.184" [90m-> null[0m[0m
+      [31m-[0m[0m public_ip_addresses                                    = [
+          [31m-[0m[0m "20.3.108.184",
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m resource_group_name                                    = "raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m secure_boot_enabled                                    = false [90m-> null[0m[0m
+      [31m-[0m[0m size                                                   = "Standard_B2als_v2" [90m-> null[0m[0m
+      [31m-[0m[0m tags                                                   = {
+          [31m-[0m[0m "equipo"      = "e01"
+          [31m-[0m[0m "expira"      = "2027-02-28"
+          [31m-[0m[0m "proyecto"    = "raiz"
+          [31m-[0m[0m "responsable" = "<MATRICULA>"
+          [31m-[0m[0m "sitio"       = "nube"
+        } [90m-> null[0m[0m
+      [31m-[0m[0m virtual_machine_id                                     = "aa174e18-81ab-4bc2-a279-709734b46d29" [90m-> null[0m[0m
+      [31m-[0m[0m vm_agent_platform_updates_enabled                      = true [90m-> null[0m[0m
+      [31m-[0m[0m vtpm_enabled                                           = false [90m-> null[0m[0m
+
+      [31m-[0m[0m admin_ssh_key {
+          [31m-[0m[0m public_key = <<-EOT
+                ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILb3Jpi6nwYLJW1vWtnmKoSSS5IbogHsPLBW5Ffyt3HR dankbian@synco
+            EOT [90m-> null[0m[0m
+          [31m-[0m[0m username   = "raiz" [90m-> null[0m[0m
+        }
+
+      [31m-[0m[0m os_disk {
+          [31m-[0m[0m caching                   = "ReadWrite" [90m-> null[0m[0m
+          [31m-[0m[0m disk_size_gb              = 30 [90m-> null[0m[0m
+          [31m-[0m[0m id                        = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/disks/raiz-e01-nube-app01_OsDisk_1_7c7f40a0dc9544938e5b8c24607615f0" [90m-> null[0m[0m
+          [31m-[0m[0m name                      = "raiz-e01-nube-app01_OsDisk_1_7c7f40a0dc9544938e5b8c24607615f0" [90m-> null[0m[0m
+          [31m-[0m[0m storage_account_type      = "StandardSSD_LRS" [90m-> null[0m[0m
+          [31m-[0m[0m write_accelerator_enabled = false [90m-> null[0m[0m
+        }
+
+      [31m-[0m[0m source_image_reference {
+          [31m-[0m[0m offer     = "debian-13" [90m-> null[0m[0m
+          [31m-[0m[0m publisher = "Debian" [90m-> null[0m[0m
+          [31m-[0m[0m sku       = "13-gen2" [90m-> null[0m[0m
+          [31m-[0m[0m version   = "latest" [90m-> null[0m[0m
+        }
+    }
+
+[1m  # azurerm_network_interface.app01[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_network_interface" "app01" {
+      [31m-[0m[0m accelerated_networking_enabled = false [90m-> null[0m[0m
+      [31m-[0m[0m applied_dns_servers            = [] [90m-> null[0m[0m
+      [31m-[0m[0m dns_servers                    = [] [90m-> null[0m[0m
+      [31m-[0m[0m id                             = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkInterfaces/raiz-e01-nube-app01-nic" [90m-> null[0m[0m
+      [31m-[0m[0m internal_domain_name_suffix    = "pf0nh2ggabyufaddkqaig0vr4h.xx.internal.cloudapp.net" [90m-> null[0m[0m
+      [31m-[0m[0m ip_forwarding_enabled          = false [90m-> null[0m[0m
+      [31m-[0m[0m location                       = "westus2" [90m-> null[0m[0m
+      [31m-[0m[0m mac_address                    = "7C-ED-8D-89-BE-BC" [90m-> null[0m[0m
+      [31m-[0m[0m name                           = "raiz-e01-nube-app01-nic" [90m-> null[0m[0m
+      [31m-[0m[0m private_ip_address             = "10.20.1.4" [90m-> null[0m[0m
+      [31m-[0m[0m private_ip_addresses           = [
+          [31m-[0m[0m "10.20.1.4",
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m resource_group_name            = "raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m tags                           = {
+          [31m-[0m[0m "equipo"      = "e01"
+          [31m-[0m[0m "expira"      = "2027-02-28"
+          [31m-[0m[0m "proyecto"    = "raiz"
+          [31m-[0m[0m "responsable" = "<MATRICULA>"
+          [31m-[0m[0m "sitio"       = "nube"
+        } [90m-> null[0m[0m
+      [31m-[0m[0m virtual_machine_id             = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/virtualMachines/raiz-e01-nube-app01" [90m-> null[0m[0m
+
+      [31m-[0m[0m ip_configuration {
+          [31m-[0m[0m name                          = "ipconfig" [90m-> null[0m[0m
+          [31m-[0m[0m primary                       = true [90m-> null[0m[0m
+          [31m-[0m[0m private_ip_address            = "10.20.1.4" [90m-> null[0m[0m
+          [31m-[0m[0m private_ip_address_allocation = "Dynamic" [90m-> null[0m[0m
+          [31m-[0m[0m private_ip_address_version    = "IPv4" [90m-> null[0m[0m
+          [31m-[0m[0m public_ip_address_id          = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/publicIPAddresses/raiz-e01-nube-app01-ip" [90m-> null[0m[0m
+          [31m-[0m[0m subnet_id                     = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/app" [90m-> null[0m[0m
+        }
+    }
+
+[1m  # azurerm_network_security_group.app[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_network_security_group" "app" {
+      [31m-[0m[0m id                  = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkSecurityGroups/raiz-e01-nube-nsg-app" [90m-> null[0m[0m
+      [31m-[0m[0m location            = "westus2" [90m-> null[0m[0m
+      [31m-[0m[0m name                = "raiz-e01-nube-nsg-app" [90m-> null[0m[0m
+      [31m-[0m[0m resource_group_name = "raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m security_rule       = [
+          [31m-[0m[0m {
+              [31m-[0m[0m access                                     = "Allow"
+              [31m-[0m[0m description                                = ""
+              [31m-[0m[0m destination_address_prefix                 = "*"
+              [31m-[0m[0m destination_address_prefixes               = []
+              [31m-[0m[0m destination_application_security_group_ids = []
+              [31m-[0m[0m destination_port_range                     = ""
+              [31m-[0m[0m destination_port_ranges                    = [
+                  [31m-[0m[0m "443",
+                  [31m-[0m[0m "80",
+                ]
+              [31m-[0m[0m direction                                  = "Inbound"
+              [31m-[0m[0m name                                       = "web-http-https"
+              [31m-[0m[0m priority                                   = 100
+              [31m-[0m[0m protocol                                   = "Tcp"
+              [31m-[0m[0m source_address_prefix                      = "*"
+              [31m-[0m[0m source_address_prefixes                    = []
+              [31m-[0m[0m source_application_security_group_ids      = []
+              [31m-[0m[0m source_port_range                          = "*"
+              [31m-[0m[0m source_port_ranges                         = []
+            },
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m tags                = {
+          [31m-[0m[0m "equipo"      = "e01"
+          [31m-[0m[0m "expira"      = "2027-02-28"
+          [31m-[0m[0m "proyecto"    = "raiz"
+          [31m-[0m[0m "responsable" = "<MATRICULA>"
+          [31m-[0m[0m "sitio"       = "nube"
+        } [90m-> null[0m[0m
+    }
+
+[1m  # azurerm_public_ip.app01[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_public_ip" "app01" {
+      [31m-[0m[0m allocation_method       = "Static" [90m-> null[0m[0m
+      [31m-[0m[0m ddos_protection_mode    = "VirtualNetworkInherited" [90m-> null[0m[0m
+      [31m-[0m[0m domain_name_label       = "raiz-e01-nube-cppd4" [90m-> null[0m[0m
+      [31m-[0m[0m fqdn                    = "raiz-e01-nube-cppd4.westus2.cloudapp.azure.com" [90m-> null[0m[0m
+      [31m-[0m[0m id                      = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/publicIPAddresses/raiz-e01-nube-app01-ip" [90m-> null[0m[0m
+      [31m-[0m[0m idle_timeout_in_minutes = 4 [90m-> null[0m[0m
+      [31m-[0m[0m ip_address              = "20.3.108.184" [90m-> null[0m[0m
+      [31m-[0m[0m ip_tags                 = {} [90m-> null[0m[0m
+      [31m-[0m[0m ip_version              = "IPv4" [90m-> null[0m[0m
+      [31m-[0m[0m location                = "westus2" [90m-> null[0m[0m
+      [31m-[0m[0m name                    = "raiz-e01-nube-app01-ip" [90m-> null[0m[0m
+      [31m-[0m[0m resource_group_name     = "raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m sku                     = "Standard" [90m-> null[0m[0m
+      [31m-[0m[0m sku_tier                = "Regional" [90m-> null[0m[0m
+      [31m-[0m[0m tags                    = {
+          [31m-[0m[0m "equipo"      = "e01"
+          [31m-[0m[0m "expira"      = "2027-02-28"
+          [31m-[0m[0m "proyecto"    = "raiz"
+          [31m-[0m[0m "responsable" = "<MATRICULA>"
+          [31m-[0m[0m "sitio"       = "nube"
+        } [90m-> null[0m[0m
+      [31m-[0m[0m zones                   = [] [90m-> null[0m[0m
+    }
+
+[1m  # azurerm_resource_group.rg[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_resource_group" "rg" {
+      [31m-[0m[0m id       = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m location = "westus2" [90m-> null[0m[0m
+      [31m-[0m[0m name     = "raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m tags     = {
+          [31m-[0m[0m "equipo"      = "e01"
+          [31m-[0m[0m "expira"      = "2027-02-28"
+          [31m-[0m[0m "proyecto"    = "raiz"
+          [31m-[0m[0m "responsable" = "<MATRICULA>"
+          [31m-[0m[0m "sitio"       = "nube"
+        } [90m-> null[0m[0m
+    }
+
+[1m  # azurerm_subnet.app[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_subnet" "app" {
+      [31m-[0m[0m address_prefixes                              = [
+          [31m-[0m[0m "10.20.1.0/24",
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m default_outbound_access_enabled               = true [90m-> null[0m[0m
+      [31m-[0m[0m id                                            = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/app" [90m-> null[0m[0m
+      [31m-[0m[0m name                                          = "app" [90m-> null[0m[0m
+      [31m-[0m[0m private_endpoint_network_policies             = "Disabled" [90m-> null[0m[0m
+      [31m-[0m[0m private_link_service_network_policies_enabled = true [90m-> null[0m[0m
+      [31m-[0m[0m resource_group_name                           = "raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m service_endpoint_policy_ids                   = [] [90m-> null[0m[0m
+      [31m-[0m[0m service_endpoints                             = [] [90m-> null[0m[0m
+      [31m-[0m[0m virtual_network_name                          = "raiz-e01-nube-vnet" [90m-> null[0m[0m
+    }
+
+[1m  # azurerm_subnet.datos[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_subnet" "datos" {
+      [31m-[0m[0m address_prefixes                              = [
+          [31m-[0m[0m "10.20.2.0/24",
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m default_outbound_access_enabled               = true [90m-> null[0m[0m
+      [31m-[0m[0m id                                            = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/datos" [90m-> null[0m[0m
+      [31m-[0m[0m name                                          = "datos" [90m-> null[0m[0m
+      [31m-[0m[0m private_endpoint_network_policies             = "Disabled" [90m-> null[0m[0m
+      [31m-[0m[0m private_link_service_network_policies_enabled = true [90m-> null[0m[0m
+      [31m-[0m[0m resource_group_name                           = "raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m service_endpoint_policy_ids                   = [] [90m-> null[0m[0m
+      [31m-[0m[0m service_endpoints                             = [] [90m-> null[0m[0m
+      [31m-[0m[0m virtual_network_name                          = "raiz-e01-nube-vnet" [90m-> null[0m[0m
+    }
+
+[1m  # azurerm_subnet.gestion[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_subnet" "gestion" {
+      [31m-[0m[0m address_prefixes                              = [
+          [31m-[0m[0m "10.20.15.0/24",
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m default_outbound_access_enabled               = true [90m-> null[0m[0m
+      [31m-[0m[0m id                                            = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/gestion" [90m-> null[0m[0m
+      [31m-[0m[0m name                                          = "gestion" [90m-> null[0m[0m
+      [31m-[0m[0m private_endpoint_network_policies             = "Disabled" [90m-> null[0m[0m
+      [31m-[0m[0m private_link_service_network_policies_enabled = true [90m-> null[0m[0m
+      [31m-[0m[0m resource_group_name                           = "raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m service_endpoint_policy_ids                   = [] [90m-> null[0m[0m
+      [31m-[0m[0m service_endpoints                             = [] [90m-> null[0m[0m
+      [31m-[0m[0m virtual_network_name                          = "raiz-e01-nube-vnet" [90m-> null[0m[0m
+    }
+
+[1m  # azurerm_subnet_network_security_group_association.app[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_subnet_network_security_group_association" "app" {
+      [31m-[0m[0m id                        = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/app" [90m-> null[0m[0m
+      [31m-[0m[0m network_security_group_id = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkSecurityGroups/raiz-e01-nube-nsg-app" [90m-> null[0m[0m
+      [31m-[0m[0m subnet_id                 = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/app" [90m-> null[0m[0m
+    }
+
+[1m  # azurerm_virtual_network.vnet[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "azurerm_virtual_network" "vnet" {
+      [31m-[0m[0m address_space                  = [
+          [31m-[0m[0m "10.20.0.0/16",
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m dns_servers                    = [] [90m-> null[0m[0m
+      [31m-[0m[0m flow_timeout_in_minutes        = 0 [90m-> null[0m[0m
+      [31m-[0m[0m guid                           = "f0d37479-00c6-4271-8063-5400836ab1f7" [90m-> null[0m[0m
+      [31m-[0m[0m id                             = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet" [90m-> null[0m[0m
+      [31m-[0m[0m location                       = "westus2" [90m-> null[0m[0m
+      [31m-[0m[0m name                           = "raiz-e01-nube-vnet" [90m-> null[0m[0m
+      [31m-[0m[0m private_endpoint_vnet_policies = "Disabled" [90m-> null[0m[0m
+      [31m-[0m[0m resource_group_name            = "raiz-e01-nube-rg" [90m-> null[0m[0m
+      [31m-[0m[0m subnet                         = [
+          [31m-[0m[0m {
+              [31m-[0m[0m address_prefixes                              = [
+                  [31m-[0m[0m "10.20.1.0/24",
+                ]
+              [31m-[0m[0m default_outbound_access_enabled               = true
+              [31m-[0m[0m delegation                                    = []
+              [31m-[0m[0m id                                            = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/app"
+              [31m-[0m[0m name                                          = "app"
+              [31m-[0m[0m private_endpoint_network_policies             = "Disabled"
+              [31m-[0m[0m private_link_service_network_policies_enabled = true
+              [31m-[0m[0m route_table_id                                = ""
+              [31m-[0m[0m security_group                                = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkSecurityGroups/raiz-e01-nube-nsg-app"
+              [31m-[0m[0m service_endpoint_policy_ids                   = []
+              [31m-[0m[0m service_endpoints                             = []
+            },
+          [31m-[0m[0m {
+              [31m-[0m[0m address_prefixes                              = [
+                  [31m-[0m[0m "10.20.15.0/24",
+                ]
+              [31m-[0m[0m default_outbound_access_enabled               = true
+              [31m-[0m[0m delegation                                    = []
+              [31m-[0m[0m id                                            = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/gestion"
+              [31m-[0m[0m name                                          = "gestion"
+              [31m-[0m[0m private_endpoint_network_policies             = "Disabled"
+              [31m-[0m[0m private_link_service_network_policies_enabled = true
+              [31m-[0m[0m route_table_id                                = ""
+              [31m-[0m[0m security_group                                = ""
+              [31m-[0m[0m service_endpoint_policy_ids                   = []
+              [31m-[0m[0m service_endpoints                             = []
+            },
+          [31m-[0m[0m {
+              [31m-[0m[0m address_prefixes                              = [
+                  [31m-[0m[0m "10.20.2.0/24",
+                ]
+              [31m-[0m[0m default_outbound_access_enabled               = true
+              [31m-[0m[0m delegation                                    = []
+              [31m-[0m[0m id                                            = "/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/datos"
+              [31m-[0m[0m name                                          = "datos"
+              [31m-[0m[0m private_endpoint_network_policies             = "Disabled"
+              [31m-[0m[0m private_link_service_network_policies_enabled = true
+              [31m-[0m[0m route_table_id                                = ""
+              [31m-[0m[0m security_group                                = ""
+              [31m-[0m[0m service_endpoint_policy_ids                   = []
+              [31m-[0m[0m service_endpoints                             = []
+            },
+        ] [90m-> null[0m[0m
+      [31m-[0m[0m tags                           = {
+          [31m-[0m[0m "equipo"      = "e01"
+          [31m-[0m[0m "expira"      = "2027-02-28"
+          [31m-[0m[0m "proyecto"    = "raiz"
+          [31m-[0m[0m "responsable" = "<MATRICULA>"
+          [31m-[0m[0m "sitio"       = "nube"
+        } [90m-> null[0m[0m
+    }
+
+[1m  # random_password.db[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "random_password" "db" {
+      [31m-[0m[0m bcrypt_hash = (sensitive value) [90m-> null[0m[0m
+      [31m-[0m[0m id          = "none" [90m-> null[0m[0m
+      [31m-[0m[0m length      = 32 [90m-> null[0m[0m
+      [31m-[0m[0m lower       = true [90m-> null[0m[0m
+      [31m-[0m[0m min_lower   = 0 [90m-> null[0m[0m
+      [31m-[0m[0m min_numeric = 0 [90m-> null[0m[0m
+      [31m-[0m[0m min_special = 0 [90m-> null[0m[0m
+      [31m-[0m[0m min_upper   = 0 [90m-> null[0m[0m
+      [31m-[0m[0m number      = true [90m-> null[0m[0m
+      [31m-[0m[0m numeric     = true [90m-> null[0m[0m
+      [31m-[0m[0m result      = (sensitive value) [90m-> null[0m[0m
+      [31m-[0m[0m special     = false [90m-> null[0m[0m
+      [31m-[0m[0m upper       = true [90m-> null[0m[0m
+    }
+
+[1m  # random_password.secret_key[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "random_password" "secret_key" {
+      [31m-[0m[0m bcrypt_hash = (sensitive value) [90m-> null[0m[0m
+      [31m-[0m[0m id          = "none" [90m-> null[0m[0m
+      [31m-[0m[0m length      = 48 [90m-> null[0m[0m
+      [31m-[0m[0m lower       = true [90m-> null[0m[0m
+      [31m-[0m[0m min_lower   = 0 [90m-> null[0m[0m
+      [31m-[0m[0m min_numeric = 0 [90m-> null[0m[0m
+      [31m-[0m[0m min_special = 0 [90m-> null[0m[0m
+      [31m-[0m[0m min_upper   = 0 [90m-> null[0m[0m
+      [31m-[0m[0m number      = true [90m-> null[0m[0m
+      [31m-[0m[0m numeric     = true [90m-> null[0m[0m
+      [31m-[0m[0m result      = (sensitive value) [90m-> null[0m[0m
+      [31m-[0m[0m special     = false [90m-> null[0m[0m
+      [31m-[0m[0m upper       = true [90m-> null[0m[0m
+    }
+
+[1m  # random_string.sufijo[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "random_string" "sufijo" {
+      [31m-[0m[0m id          = "cppd4" [90m-> null[0m[0m
+      [31m-[0m[0m length      = 5 [90m-> null[0m[0m
+      [31m-[0m[0m lower       = true [90m-> null[0m[0m
+      [31m-[0m[0m min_lower   = 0 [90m-> null[0m[0m
+      [31m-[0m[0m min_numeric = 0 [90m-> null[0m[0m
+      [31m-[0m[0m min_special = 0 [90m-> null[0m[0m
+      [31m-[0m[0m min_upper   = 0 [90m-> null[0m[0m
+      [31m-[0m[0m number      = true [90m-> null[0m[0m
+      [31m-[0m[0m numeric     = true [90m-> null[0m[0m
+      [31m-[0m[0m result      = "cppd4" [90m-> null[0m[0m
+      [31m-[0m[0m special     = false [90m-> null[0m[0m
+      [31m-[0m[0m upper       = false [90m-> null[0m[0m
+    }
+
+[1mPlan:[0m 0 to add, 0 to change, 13 to destroy.
+[0m
+Changes to Outputs:
+  [31m-[0m[0m fqdn              = "raiz-e01-nube-cppd4.westus2.cloudapp.azure.com" [90m-> null[0m[0m
+  [31m-[0m[0m grupo_de_recursos = "raiz-e01-nube-rg" [90m-> null[0m[0m
+  [31m-[0m[0m ip_publica        = "20.3.108.184" [90m-> null[0m[0m
+  [31m-[0m[0m ssh               = "SSH cerrado (define ip_admin_cidr)" [90m-> null[0m[0m
+  [31m-[0m[0m url               = "https://raiz-e01-nube-cppd4.westus2.cloudapp.azure.com" [90m-> null[0m[0m
+[0m[1mazurerm_subnet_network_security_group_association.app: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/app][0m[0m
+[0m[1mazurerm_subnet.datos: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/datos][0m[0m
+[0m[1mazurerm_subnet.gestion: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/gestion][0m[0m
+[0m[1mazurerm_linux_virtual_machine.app01: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/virtualMachines/raiz-e01-nube-app01][0m[0m
+[0m[1mazurerm_subnet.datos: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...works/raiz-e01-nube-vnet/subnets/datos, 10s elapsed][0m[0m
+[0m[1mazurerm_subnet_network_security_group_association.app: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...etworks/raiz-e01-nube-vnet/subnets/app, 10s elapsed][0m[0m
+[0m[1mazurerm_subnet.gestion: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...rks/raiz-e01-nube-vnet/subnets/gestion, 10s elapsed][0m[0m
+[0m[1mazurerm_linux_virtual_machine.app01: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...te/virtualMachines/raiz-e01-nube-app01, 10s elapsed][0m[0m
+[0m[1mazurerm_subnet.datos: Destruction complete after 11s[0m
+[0m[1mazurerm_linux_virtual_machine.app01: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...te/virtualMachines/raiz-e01-nube-app01, 20s elapsed][0m[0m
+[0m[1mazurerm_subnet.gestion: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...rks/raiz-e01-nube-vnet/subnets/gestion, 20s elapsed][0m[0m
+[0m[1mazurerm_subnet_network_security_group_association.app: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...etworks/raiz-e01-nube-vnet/subnets/app, 20s elapsed][0m[0m
+[0m[1mazurerm_subnet.gestion: Destruction complete after 23s[0m
+[0m[1mazurerm_subnet_network_security_group_association.app: Destruction complete after 28s[0m
+[0m[1mazurerm_network_security_group.app: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkSecurityGroups/raiz-e01-nube-nsg-app][0m[0m
+[0m[1mazurerm_linux_virtual_machine.app01: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...te/virtualMachines/raiz-e01-nube-app01, 30s elapsed][0m[0m
+[0m[1mazurerm_linux_virtual_machine.app01: Destruction complete after 36s[0m
+[0m[1mazurerm_network_interface.app01: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkInterfaces/raiz-e01-nube-app01-nic][0m[0m
+[0m[1mrandom_password.db: Destroying... [id=none][0m[0m
+[0m[1mrandom_password.secret_key: Destroying... [id=none][0m[0m
+[0m[1mrandom_password.db: Destruction complete after 0s[0m
+[0m[1mrandom_password.secret_key: Destruction complete after 0s[0m
+[0m[1mazurerm_network_security_group.app: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...rkSecurityGroups/raiz-e01-nube-nsg-app, 10s elapsed][0m[0m
+[0m[1mazurerm_network_security_group.app: Destruction complete after 12s[0m
+[0m[1mazurerm_network_interface.app01: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...workInterfaces/raiz-e01-nube-app01-nic, 10s elapsed][0m[0m
+[0m[1mazurerm_network_interface.app01: Destruction complete after 13s[0m
+[0m[1mazurerm_subnet.app: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/app][0m[0m
+[0m[1mazurerm_public_ip.app01: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/publicIPAddresses/raiz-e01-nube-app01-ip][0m[0m
+[0m[1mazurerm_public_ip.app01: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...blicIPAddresses/raiz-e01-nube-app01-ip, 10s elapsed][0m[0m
+[0m[1mazurerm_subnet.app: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...etworks/raiz-e01-nube-vnet/subnets/app, 10s elapsed][0m[0m
+[0m[1mazurerm_subnet.app: Destruction complete after 11s[0m
+[0m[1mazurerm_public_ip.app01: Destruction complete after 11s[0m
+[0m[1mrandom_string.sufijo: Destroying... [id=cppd4][0m[0m
+[0m[1mazurerm_virtual_network.vnet: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet][0m[0m
+[0m[1mrandom_string.sufijo: Destruction complete after 0s[0m
+[0m[1mazurerm_virtual_network.vnet: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...ork/virtualNetworks/raiz-e01-nube-vnet, 10s elapsed][0m[0m
+[0m[1mazurerm_virtual_network.vnet: Destruction complete after 12s[0m
+[0m[1mazurerm_resource_group.rg: Destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-668af1a4961d/resourceGroups/raiz-e01-nube-rg][0m[0m
+[0m[1mazurerm_resource_group.rg: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...a4961d/resourceGroups/raiz-e01-nube-rg, 10s elapsed][0m[0m
+[0m[1mazurerm_resource_group.rg: Still destroying... [id=/subscriptions/5316a3ab-3aba-412a-8a60-...a4961d/resourceGroups/raiz-e01-nube-rg, 20s elapsed][0m[0m
+[0m[1mazurerm_resource_group.rg: Destruction complete after 22s[0m
+[0m[1m[32m
+Destroy complete! Resources: 13 destroyed.
+[0m# destroy terminó en 131s
+# recursos en el estado (debe estar vacío):
+# ¿existe el grupo raiz-e01-nube-rg en Azure? (debe decir false):
+false
+# recursos con etiqueta proyecto=raiz restantes (debe estar vacío):
