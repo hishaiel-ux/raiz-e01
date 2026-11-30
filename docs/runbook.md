@@ -34,6 +34,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | VM `ldap01` o `idp01` (caída del nodo) | Gatus `vm-hq-xal-*`; `ha-manager status` | **automática por HA** | **medido 167 s** (`docs/evidencias/ha-rto-1.log`) |
 | VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido 11 min 12 s** para las tres (`docs/evidencias/reconstruccion-1.md`); ctl01 + servicios: sin medir |
 | Directorio LDAP (ldap01) | Gatus `hq-xal-ldap01-ldap(s)`; `ldap.sh validar` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` (si se recreó la VM: `make up` antes) | **medido 37 s** con `slapd` detenido (detección 31 s + recuperación 6 s, §27); VM recreada: sin medir |
+| Identidad: Keycloak o Grafana (idp01) | correo de Gatus (`identidad/idp01-*`); `keycloak.sh validar` | `CONFIRMO=1 make servicios` (o solo `keycloak.sh desplegar`) | **medido 199 s** con los contenedores borrados (detección 22 s, reconstrucción 139 s, validación 38 s; §31) |
 | Recurso SMB / permisos | `compartido.sh validar` falla | `CONFIRMO=1 compartido.sh desplegar` | sin medir (~1 min si no instala paquetes) |
 | Datos de ctl01 (`/opt/raiz`) | `make validar` falla | `CONFIRMO=1 configuracion/almacenamiento/compartido.sh restaurar` (§3.6) | **medido 88 s** hasta `make validar` = 0 (§26) |
 | Router `gw01` | Gatus `hq-xal-gw01`; VLANs sin salida | §3.7 | estimado ~25 min (instalación medida ~17 min, §17) |
@@ -50,7 +51,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 3. **Desde la consola, sin depender del monitoreo:**
    ```bash
    configuracion/monitoreo/monitoreo.sh validar        # qué comprobación falla
-   make validar                                        # correo 13 + monitoreo 15
+   make validar                                        # correo 13 + LDAP 13 + identidad 8 + monitoreo 20
    make check                                          # OpenTofu: si falta una VM, código 2 y "to add"
    aprovisionamiento/bootstrap/pve/pve.sh comprobar    # Proxmox: red, clúster, NFS, plantilla, API
    ```
@@ -65,7 +66,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 
 ```bash
 CONFIRMO=1 make servicios      # vuelve a crear lo que falte; no regenera claves ni contraseñas
-make validar                   # esperado: fallos=0 en correo, LDAP y monitoreo
+make validar                   # esperado: fallos=0 en correo, LDAP, identidad y monitoreo
 ```
 
 Medido con `docker rm -f raiz-correo-mail-1` (§23): Gatus marca `correo-*` en rojo a los 10 s, `make servicios` recrea el contenedor en 35 s y `make validar` vuelve a 0 fallos 62 s después. **RTO 107 s.** En esa prueba Gatus intentó enviar la alerta y falló (`connection refused` al 587): para el contenedor de correo, la detección es el tablero.
@@ -172,6 +173,18 @@ make up && CONFIRMO=1 make servicios && make validar
 **Sin medir.** Unir un nodo nuevo con `pvecm add --use_ssh` desde el script no se ha probado (§19).
 
 ---
+
+### 3.10 Keycloak o Grafana caídos o borrados (idp01)
+
+```bash
+CONFIRMO=1 configuracion/identidad/keycloak.sh desplegar   # recrea contenedores; realm, LDAP y clientes idempotentes
+configuracion/identidad/keycloak.sh validar                # esperado: 8 OK, fallos=0
+```
+
+Los datos (realm en PostgreSQL y Grafana) viven en `/opt/raiz/identidad` de idp01, fuera de los contenedores. Si se perdió
+la VM, `make up` primero (idp01 está en HA y suele volver sola, §3.2). Simulacro repetible: `CONFIRMO=1 pruebas/rto-identidad.sh`
+(medido 199 s; Keycloak tarda ~2 min en arrancar por la CPU `x86-64-v2-AES` anidada). Si el despliegue para en
+"idp01 solo tiene N MB disponibles", revisar `free -m` en idp01: el mínimo exigido en el primer despliegue es 1300 MB.
 
 ## 4. Después de cualquier recuperación
 

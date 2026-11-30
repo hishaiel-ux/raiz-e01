@@ -823,6 +823,22 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 
 ---
 
+## 31. Identidad dentro de la cadena, monitoreo y RTO [MEDIDO] (29-nov-2026)
+
+- **Un solo punto de entrada (C1):** `make servicios` ahora despliega también Keycloak + Grafana (`keycloak.sh desplegar`) y
+  `make validar` corre sus 8 pruebas. Pasada completa sobre lo ya desplegado: **85 s**, código 0, solo cambió la
+  configuración de Gatus. `make validar`: **54 OK** (correo 13 + LDAP 13 + identidad 8 + monitoreo 20) en 13 s.
+- **Monitoreo (S12):** Gatus acepta destinos `http://` (condición HTTP 200) y vigila `idp01-keycloak` (`:9000/health/ready`),
+  `idp01-keycloak-oidc` (descubrimiento OIDC del realm) e `idp01-grafana` (`:3000/api/health`). 20/20 en verde.
+- **Reintentos (incidente 26):** las lecturas de `kcadm` en `remoto.sh` pasan por `kget` (6 intentos con espera creciente).
+- **RTO medido** con `pruebas/rto-identidad.sh` (`docker rm -f` de Keycloak y Grafana; PostgreSQL intacto):
+  detección en Gatus **22 s**, `keycloak.sh desplegar` **139 s**, hasta `validar` 8/8 **38 s**: **RTO 199 s**.
+  Gatus envió 6 correos (alerta y recuperación de las 3 comprobaciones). Evidencia: `docs/evidencias/rto-identidad-1.log`.
+- **Después:** `make validar` = 0, `make check` = 0; `make as-built` ya lista las imágenes de idp01.
+- Memoria antes de empezar: ctl01 568 MB, idp01 666 MB, hv02 631 MB disponibles.
+
+---
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -852,7 +868,7 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 | 23 | `invalid_grant` para rsolis | Salto de línea final en su credencial | `tr -d "\n"` al escribirla |
 | 24 | Grafana reiniciándose | OOM del cgroup con `mem_limit: 192m` | 320m (usa ~273 MiB) |
 | 25 | Redespliegue fallaba con "mapper exists" | `kcadm \| grep -q` + `pipefail` → SIGPIPE | Guardar la salida en variable y luego `grep` |
-| 26 | `JSONDecodeError` en un redespliegue (1 vez) | Probable respuesta vacía de `kcadm` al reiniciar Keycloak | Reintento correcto; sin corregir en código |
+| 26 | `JSONDecodeError` en un redespliegue (1 vez) | Probable respuesta vacía de `kcadm` al reiniciar Keycloak | `kget`: lectura con 6 reintentos (§31) |
 
 ## Pendientes a confirmar antes de entregar
 

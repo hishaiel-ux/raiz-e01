@@ -125,7 +125,7 @@ No necesita montar el laboratorio.
 | S9 | Correo con SPF, DKIM y DMARC por código; envío y recepción con DKIM válido | P p.4; F p.7 | Hecho en `lab.litoralcafe.mx`, selector `raiz2026`: 13/13 (§20) |
 | S10 | Portal de trazabilidad (web + base de datos) en nube pública, URL con HTTPS | P p.3-4 | Pendiente (compañero) |
 | S11 | Conexión segura nube-laboratorio (VPN u otra justificada), diagrama y reglas mínimas | P p.4 | Parcial: lado del laboratorio desplegado en gw01 (llave y reglas mínimas `RAIZ-NUBE`, §29) y guía en `docs/vpn-nube.md`; falta el extremo en Azure |
-| S12 | Monitoreo que registra automáticamente todos los nodos (incluidos Windows y nube), tablero en verde | P p.4 | Parcial: Gatus, 17/17 en verde (incluye LDAP y LDAPS), VMs registradas desde `variables.tf` (§21); faltan Windows y nube |
+| S12 | Monitoreo que registra automáticamente todos los nodos (incluidos Windows y nube), tablero en verde | P p.4 | Parcial: Gatus, 20/20 en verde (incluye LDAP, LDAPS, Keycloak y Grafana, §31), VMs registradas desde `variables.tf` (§21); faltan Windows y nube |
 | S13 | Alertas por el correo propio al detener un servicio | P p.4 | Hecho: alerta a los 43 s y aviso de recuperación (§21) |
 | S14 | Ubicación de referencia de servicios (`mon01`, `mail01`, `dc01`, `app01`, `db01`, etc.); se puede cambiar si se justifica | F p.9 | Parcial: correo, DNS y monitoreo en ctl01 por RAM (justificar en ADR) |
 
@@ -160,7 +160,7 @@ No necesita montar el laboratorio.
 |---|---|---|---|
 | H1 | Hipervisor `hq-xal-hv01` (tipo 1, a elección) | F p.9 | Hecho |
 | H2 | Reconstruir un componente elegido al azar solo con código y runbook, sin configuración manual | P p.7 | Parcial: runbook escrito; ensayo real del contenedor de correo en 107 s sin pasos manuales (§23); solo la instalación de Proxmox es manual (declarada) |
-| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: medidos HA 167 s, `make up` 11m12s, correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s y restauración de ctl01 88 s (§23, §26, §27); el resto estimado o sin medir en `docs/runbook.md` |
+| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: medidos HA 167 s, `make up` 11m12s, correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s, identidad (Keycloak + Grafana) 199 s y restauración de ctl01 88 s (§23, §26, §27, §31); el resto estimado o sin medir en `docs/runbook.md` |
 | H4 | Detectar la falla en el monitoreo durante el simulacro | P p.7 | Hecho para servicios con comprobación: alerta en 43 s (§21) |
 | H5 | (Opcional) Nube privada, p. ej. Proxmox en clúster, con el mismo código | P p.9 | Parcial: clúster montado a mano; `pve.sh` coincide con él (§19) |
 | H6 | (Opcional) Integración continua que valide el código de infraestructura | P p.9 | Parcial: `.github/workflows/validar.yml` (Gitleaks, ShellCheck, OpenTofu); pasa en local, falta verlo en GitHub (§29) |
@@ -205,7 +205,7 @@ No necesita montar el laboratorio.
 | E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Parcial: `docs/adr/` ADR-01 a ADR-06; falta firmar, y ADR-05 (nube) es un borrador para el compañero |
 | E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Parcial: `make as-built` genera `docs/as-built.md` (§28); falta adaptarla a la plantilla U6, que no está en el repositorio |
 | E5 | Informe de rendimiento (ver T2) | P p.6 | Pendiente |
-| E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 11 componentes; RTO medido en 8 |
+| E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 12 componentes; RTO medido en 9 |
 | E7 | Video completo de la construcción desde vacío hasta el tablero con todos los hosts activos | P p.7 | Pendiente |
 | E8 | Evidencia de costos y destrucción de la nube | P p.7 | Pendiente |
 | E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Parcial: borrador del laboratorio en `docs/declaracion-ia.md`; falta revisarla, firmarla y la del compañero |
@@ -563,7 +563,7 @@ Cabe en ~500 MB junto al correo · configuración como código, generable desde 
 
 # Ficha técnica *as-built*: Proyecto RAÍZ
 
-Generada por `pruebas/as-built.sh` el 29-11-2026 21:06 a partir del código del repositorio (commit `ca85a84`) y del estado real del laboratorio. **No editar a mano:** vuelve a ejecutar el script.
+Generada por `pruebas/as-built.sh` el 29-11-2026 23:18 a partir del código del repositorio (commit `3ffa710`) y del estado real del laboratorio. **No editar a mano:** vuelve a ejecutar el script.
 
 ## 1. Anfitrión
 
@@ -573,7 +573,7 @@ Generada por `pruebas/as-built.sh` el 29-11-2026 21:06 a partir del código del 
 | CPU / RAM | 12 hilos / 15397 MB |
 | VirtualBox | 7.2.22r175245 |
 | OpenTofu | v1.13.10 |
-| Disco de las VMs | /dev/sdb8, 274G libres de 360G |
+| Disco de las VMs | /dev/sdb8, 268G libres de 360G |
 
 ## 2. Capa 0: VMs de VirtualBox (código: `aprovisionamiento/bootstrap/`)
 
@@ -613,12 +613,13 @@ Generada por `pruebas/as-built.sh` el 29-11-2026 21:06 a partir del código del 
 |---|---|---|---|---|
 | Correo (SPF, DKIM `raiz2026`, DMARC) | ctl01 | `ghcr.io/docker-mailserver/docker-mailserver:15` | `configuracion/correo/`, `contenedores/correo/` | `correo.sh validar` |
 | DNS (`lab` e `int.litoralcafe.mx`) | ctl01 | `coredns/coredns:1.12.1` | idem | idem |
-| Monitoreo (17 comprobaciones) | ctl01 | `twinproduction/gatus:v5.38.0` | `configuracion/monitoreo/` | `monitoreo.sh validar` |
+| Monitoreo (20 comprobaciones) | ctl01 | `twinproduction/gatus:v5.38.0` | `configuracion/monitoreo/` | `monitoreo.sh validar` |
 | Directorio LDAP (TLS obligatorio) | ldap01 | slapd 2.6.10+dfsg-1 | `configuracion/directorio/` | `ldap.sh validar` |
 | Recurso compartido SMB por sede | NAS | samba 2:4.22.11+dfsg-0+deb13u1 | `configuracion/almacenamiento/` | `compartido.sh validar` |
-| Respaldo diario de ctl01 | ctl01 → NAS | `raiz-respaldo.timer`: Tue 2026-12-01 02:35:00 UTC | idem | `compartido.sh respaldo` |
+| Respaldo diario de ctl01 | ctl01 → NAS | `raiz-respaldo.timer`: Tue 2026-12-01 02:39:46 UTC | idem | `compartido.sh respaldo` |
 | RAID1 | NAS | md0 : active raid1 sdc[1] sdb[0] 125762560 blocks super 1.2 [2/2] [UU]  | `nas01/configurar-nas.sh` | `nas01.sh validar` |
-| Identidad (Keycloak + Grafana) | idp01 | **no desplegado** | `configuracion/identidad/` | `keycloak.sh validar` |
+| Identidad (Keycloak, realm `litoralcafe`) | idp01 | `quay.io/keycloak/keycloak:26.8.2` + `postgres:17-alpine` | `configuracion/identidad/`, `contenedores/identidad/` | `keycloak.sh validar` |
+| Grafana (OIDC contra Keycloak) | idp01 | `grafana/grafana:13.3.2` | idem | idem |
 
 ## 6. Redes
 
@@ -629,7 +630,7 @@ Generada por `pruebas/as-built.sh` el 29-11-2026 21:06 a partir del código del 
 
 ## 7. Deudas declaradas
 
-Instalación manual de Proxmox · Windows Server 2025 no desplegado (RAM) · Keycloak sin desplegar · NAT temporal en hv01/hv02 · monitoreo y correo en el mismo ctl01 · NAS punto único de falla. Detalle: `docs/referencia/requisitos.md` y `docs/runbook.md`.
+Instalación manual de Proxmox · Windows Server 2025 no desplegado (RAM) · NAT temporal en hv01/hv02 · monitoreo y correo en el mismo ctl01 · NAS punto único de falla. Detalle: `docs/referencia/requisitos.md` y `docs/runbook.md`.
 
 
 ---
@@ -652,7 +653,7 @@ Para preparar la defensa entre los dos integrantes: **cualquiera debe poder expl
 
 ```bash
 make estado                                   # todo en una pantalla (~6 s)
-configuracion/monitoreo/monitoreo.sh tablero  # tablero: 17 comprobaciones en verde
+configuracion/monitoreo/monitoreo.sh tablero  # tablero: 20 comprobaciones en verde
 make validar                                  # correo 13 + LDAP 13 + monitoreo 17
 configuracion/almacenamiento/compartido.sh validar   # NAS: permisos por sede 11/11
 ```
@@ -737,6 +738,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | VM `ldap01` o `idp01` (caída del nodo) | Gatus `vm-hq-xal-*`; `ha-manager status` | **automática por HA** | **medido 167 s** (`docs/evidencias/ha-rto-1.log`) |
 | VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido 11 min 12 s** para las tres (`docs/evidencias/reconstruccion-1.md`); ctl01 + servicios: sin medir |
 | Directorio LDAP (ldap01) | Gatus `hq-xal-ldap01-ldap(s)`; `ldap.sh validar` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` (si se recreó la VM: `make up` antes) | **medido 37 s** con `slapd` detenido (detección 31 s + recuperación 6 s, §27); VM recreada: sin medir |
+| Identidad: Keycloak o Grafana (idp01) | correo de Gatus (`identidad/idp01-*`); `keycloak.sh validar` | `CONFIRMO=1 make servicios` (o solo `keycloak.sh desplegar`) | **medido 199 s** con los contenedores borrados (detección 22 s, reconstrucción 139 s, validación 38 s; §31) |
 | Recurso SMB / permisos | `compartido.sh validar` falla | `CONFIRMO=1 compartido.sh desplegar` | sin medir (~1 min si no instala paquetes) |
 | Datos de ctl01 (`/opt/raiz`) | `make validar` falla | `CONFIRMO=1 configuracion/almacenamiento/compartido.sh restaurar` (§3.6) | **medido 88 s** hasta `make validar` = 0 (§26) |
 | Router `gw01` | Gatus `hq-xal-gw01`; VLANs sin salida | §3.7 | estimado ~25 min (instalación medida ~17 min, §17) |
@@ -753,7 +755,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 3. **Desde la consola, sin depender del monitoreo:**
    ```bash
    configuracion/monitoreo/monitoreo.sh validar        # qué comprobación falla
-   make validar                                        # correo 13 + monitoreo 15
+   make validar                                        # correo 13 + LDAP 13 + identidad 8 + monitoreo 20
    make check                                          # OpenTofu: si falta una VM, código 2 y "to add"
    aprovisionamiento/bootstrap/pve/pve.sh comprobar    # Proxmox: red, clúster, NFS, plantilla, API
    ```
@@ -768,7 +770,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 
 ```bash
 CONFIRMO=1 make servicios      # vuelve a crear lo que falte; no regenera claves ni contraseñas
-make validar                   # esperado: fallos=0 en correo, LDAP y monitoreo
+make validar                   # esperado: fallos=0 en correo, LDAP, identidad y monitoreo
 ```
 
 Medido con `docker rm -f raiz-correo-mail-1` (§23): Gatus marca `correo-*` en rojo a los 10 s, `make servicios` recrea el contenedor en 35 s y `make validar` vuelve a 0 fallos 62 s después. **RTO 107 s.** En esa prueba Gatus intentó enviar la alerta y falló (`connection refused` al 587): para el contenedor de correo, la detección es el tablero.
@@ -875,6 +877,18 @@ make up && CONFIRMO=1 make servicios && make validar
 **Sin medir.** Unir un nodo nuevo con `pvecm add --use_ssh` desde el script no se ha probado (§19).
 
 ---
+
+### 3.10 Keycloak o Grafana caídos o borrados (idp01)
+
+```bash
+CONFIRMO=1 configuracion/identidad/keycloak.sh desplegar   # recrea contenedores; realm, LDAP y clientes idempotentes
+configuracion/identidad/keycloak.sh validar                # esperado: 8 OK, fallos=0
+```
+
+Los datos (realm en PostgreSQL y Grafana) viven en `/opt/raiz/identidad` de idp01, fuera de los contenedores. Si se perdió
+la VM, `make up` primero (idp01 está en HA y suele volver sola, §3.2). Simulacro repetible: `CONFIRMO=1 pruebas/rto-identidad.sh`
+(medido 199 s; Keycloak tarda ~2 min en arrancar por la CPU `x86-64-v2-AES` anidada). Si el despliegue para en
+"idp01 solo tiene N MB disponibles", revisar `free -m` en idp01: el mínimo exigido en el primer despliegue es 1300 MB.
 
 ## 4. Después de cualquier recuperación
 

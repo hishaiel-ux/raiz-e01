@@ -14,7 +14,7 @@ Para preparar la defensa entre los dos integrantes: **cualquiera debe poder expl
 
 ```bash
 make estado                                   # todo en una pantalla (~6 s)
-configuracion/monitoreo/monitoreo.sh tablero  # tablero: 17 comprobaciones en verde
+configuracion/monitoreo/monitoreo.sh tablero  # tablero: 20 comprobaciones en verde
 make validar                                  # correo 13 + LDAP 13 + monitoreo 17
 configuracion/almacenamiento/compartido.sh validar   # NAS: permisos por sede 11/11
 ```

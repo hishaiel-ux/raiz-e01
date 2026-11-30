@@ -63,8 +63,8 @@ git config core.hooksPath .githooks
 | 3 | **MANUAL:** instalar Proxmox en hv01 y hv02 | `aprovisionamiento/bootstrap/hv/hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>` | sin medir |
 | 4 | `aprovisionamiento/bootstrap/pve/pve.sh <paso>` | en orden: `nodo hq-xal-hv01`, `nodo hq-xal-hv02`, `cluster`, `qdevice`, `almacenamiento`, `plantilla`, `api` (con `--simular` primero; después `CONFIRMO=1`) | sin medir |
 | 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **11 min 12 s** |
-| 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
-| 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS) y monitoreo (17) | ~1 min |
+| 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01; Keycloak + Grafana en idp01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
+| 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS), identidad (8) y monitoreo (20) | 13 s (medido) |
 
 Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pantalla), `pve.sh comprobar` (Proxmox, 31 puntos), `make check` (OpenTofu sin cambios = código 0) y `make as-built` (genera `docs/as-built.md`).
 
@@ -75,7 +75,7 @@ Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pant
 - **Retirar la NAT temporal** de hv01/hv02 (`RETIRAR_NAT=1 pve.sh nodo <vm>` y quitar la `nic3` en VirtualBox con la VM apagada).
 - **Sin prueba de punta a punta** desde un VirtualBox vacío: gw01 y NAS se validaron en VMs de prueba y `pve.sh` se comprobó contra el clúster existente.
 - **Windows Server 2025 (deuda declarada por RAM).** `variables.tf` reserva 2560 MB para `ben-cor-dc01` en hv02, que tiene unos 1700 MB disponibles (medido el 29-11-2026), y Keycloak en idp01 usará hasta ~1150 MB más. Subir hv02 por encima de 4608 MB dejaría al anfitrión (15 GiB) sin margen. El código de OpenTofu ya contempla la VM (`enabled = false`) y la plantilla 9001 no existe. En un equipo con más RAM (estimado: 24 GB o más, sin probar) faltaría crear la plantilla 9001 y habilitar la VM.
-- **Keycloak + Grafana** están desplegados en idp01 (`configuracion/identidad/keycloak.sh desplegar` y `validar`, 8/8); falta el login interactivo y el alta de TOTP. **La nube** es del compañero (ver `docs/referencia/requisitos.md`).
+- **Keycloak + Grafana** se despliegan con `make servicios` (idp01; `make validar` incluye sus 8 pruebas); falta probar el login interactivo y el alta de TOTP. **La nube** es del compañero (ver `docs/referencia/requisitos.md`).
 
 ## 4. Destruir
 

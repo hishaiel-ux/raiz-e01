@@ -66,6 +66,15 @@ ADMIN_PW=$(sed -n 's/^KC_BOOTSTRAP_ADMIN_PASSWORD=//p' "$B/keycloak.env")
 "${KC[@]}" config credentials --server http://localhost:8080 --realm master --user admin --password "$ADMIN_PW" >/dev/null
 unset ADMIN_PW
 j() { python3 -c "import json,sys; d=json.load(sys.stdin); $1"; }
+# Lectura con reintentos: justo tras un reinicio kcadm puede devolver vacio y romper el JSON (incidente 26).
+kget() {
+  local o i
+  for i in 1 2 3 4 5 6; do
+    if o=$("${KC[@]}" get "$@" 2>/dev/null) && [ -n "$o" ]; then printf '%s\n' "$o"; return 0; fi
+    sleep $((i * 3))
+  done
+  morir "kcadm get $1 sin respuesta valida tras 6 intentos"
+}
 
 # ---------- 4. Realm ----------
 if ! "${KC[@]}" get "realms/$REALM" >/dev/null 2>&1; then
@@ -75,9 +84,9 @@ if ! "${KC[@]}" get "realms/$REALM" >/dev/null 2>&1; then
 fi
 
 # ---------- 5. Federacion LDAP (solo lectura) y grupos ----------
-LDAP_ID=$("${KC[@]}" get components -r $REALM -q name=ldap-raiz | j 'print(d[0]["id"] if d else "")')
+LDAP_ID=$(kget components -r $REALM -q name=ldap-raiz | j 'print(d[0]["id"] if d else "")')
 if [ -z "$LDAP_ID" ]; then
-  PARENT=$("${KC[@]}" get "realms/$REALM" | j 'print(d["id"])')
+  PARENT=$(kget "realms/$REALM" | j 'print(d["id"])')
   "${KC[@]}" create components -r $REALM -s name=ldap-raiz -s providerId=ldap \
     -s providerType=org.keycloak.storage.UserStorageProvider -s "parentId=$PARENT" \
     -s 'config.enabled=["true"]' -s 'config.vendor=["other"]' -s 'config.editMode=["READ_ONLY"]' \
@@ -88,11 +97,11 @@ if [ -z "$LDAP_ID" ]; then
     -s 'config.uuidLDAPAttribute=["entryUUID"]' -s 'config.userObjectClasses=["inetOrgPerson"]' \
     -s 'config.searchScope=["2"]' -s 'config.importEnabled=["true"]' -s 'config.syncRegistrations=["false"]' \
     -s 'config.pagination=["false"]' -s 'config.trustEmail=["true"]' -s 'config.useTruststoreSpi=["always"]' >/dev/null
-  LDAP_ID=$("${KC[@]}" get components -r $REALM -q name=ldap-raiz | j 'print(d[0]["id"])')
+  LDAP_ID=$(kget components -r $REALM -q name=ldap-raiz | j 'print(d[0]["id"])')
   cambio "federacion LDAP ($LDAP_URL, solo lectura)"
 fi
 unset LDAP_BIND_PW
-if [ -z "$("${KC[@]}" get components -r $REALM -q name=grupos-ldap | j 'print(d[0]["id"] if d else "")')" ]; then
+if [ -z "$(kget components -r $REALM -q name=grupos-ldap | j 'print(d[0]["id"] if d else "")')" ]; then
   "${KC[@]}" create components -r $REALM -s name=grupos-ldap -s providerId=group-ldap-mapper \
     -s providerType=org.keycloak.storage.ldap.mappers.LDAPStorageMapper -s "parentId=$LDAP_ID" \
     -s "config.\"groups.dn\"=[\"ou=grupos,$BASE\"]" -s 'config."group.name.ldap.attribute"=["cn"]' \
@@ -103,21 +112,21 @@ if [ -z "$("${KC[@]}" get components -r $REALM -q name=grupos-ldap | j 'print(d[
   cambio "mapeo de grupos LDAP (ou=grupos)"
 fi
 "${KC[@]}" create "user-storage/$LDAP_ID/sync?action=triggerFullSync" -r $REALM >/dev/null 2>&1 || true
-GM=$("${KC[@]}" get components -r $REALM -q name=grupos-ldap | j 'print(d[0]["id"])')
+GM=$(kget components -r $REALM -q name=grupos-ldap | j 'print(d[0]["id"])')
 "${KC[@]}" create "user-storage/$LDAP_ID/mappers/$GM/sync?direction=fedToKeycloak" -r $REALM >/dev/null 2>&1 || true
 
 # ---------- 6. Clientes OIDC (uno por aplicacion, F p.7) ----------
 cliente() {   # id redirect publico(true/false) directo(true/false)
   local id=$1 redir=$2 pub=$3 dir=$4 cid
-  cid=$("${KC[@]}" get clients -r $REALM -q "clientId=$id" | j 'print(d[0]["id"] if d else "")')
+  cid=$(kget clients -r $REALM -q "clientId=$id" | j 'print(d[0]["id"] if d else "")')
   if [ -z "$cid" ]; then
     "${KC[@]}" create clients -r $REALM -s "clientId=$id" -s enabled=true -s protocol=openid-connect \
       -s "publicClient=$pub" -s standardFlowEnabled=true -s "directAccessGrantsEnabled=$dir" \
       -s "redirectUris=[\"$redir\"]" -s 'webOrigins=["+"]' >/dev/null
-    cid=$("${KC[@]}" get clients -r $REALM -q "clientId=$id" | j 'print(d[0]["id"])')
+    cid=$(kget clients -r $REALM -q "clientId=$id" | j 'print(d[0]["id"])')
     cambio "cliente OIDC $id"
   fi
-  local mappers; mappers=$("${KC[@]}" get "clients/$cid/protocol-mappers/models" -r $REALM)   # sin tuberia: grep -q + pipefail da SIGPIPE
+  local mappers; mappers=$(kget "clients/$cid/protocol-mappers/models" -r $REALM)   # sin tuberia: grep -q + pipefail da SIGPIPE
   if ! grep -q '"name" : "grupos"' <<<"$mappers"; then
     "${KC[@]}" create "clients/$cid/protocol-mappers/models" -r $REALM -s name=grupos -s protocol=openid-connect \
       -s protocolMapper=oidc-group-membership-mapper -s 'config."claim.name"=groups' -s 'config."full.path"=false' \
@@ -134,11 +143,11 @@ MON=$(cliente monitoreo "http://$RAIZ_IP:3000/login/generic_oauth" false false |
 cliente validacion "http://localhost/*" true true >/dev/null
 
 # ---------- 7. MFA obligatorio para cuentas administrativas (grupo ti) ----------
-TI=$("${KC[@]}" get groups -r $REALM -q search=ti | j 'print(next((g["id"] for g in d if g["name"]=="ti"),""))')
+TI=$(kget groups -r $REALM -q search=ti | j 'print(next((g["id"] for g in d if g["name"]=="ti"),""))')
 [ -n "$TI" ] || morir "el grupo ti no se sincronizo desde LDAP"
-for uid in $("${KC[@]}" get "groups/$TI/members" -r $REALM | j 'print(" ".join(u["id"] for u in d))'); do
-  u=$("${KC[@]}" get "users/$uid" -r $REALM)
-  tiene_otp=$("${KC[@]}" get "users/$uid/credentials" -r $REALM | j 'print(any(c["type"]=="otp" for c in d))')
+for uid in $(kget "groups/$TI/members" -r $REALM | j 'print(" ".join(u["id"] for u in d))'); do
+  u=$(kget "users/$uid" -r $REALM)
+  tiene_otp=$(kget "users/$uid/credentials" -r $REALM | j 'print(any(c["type"]=="otp" for c in d))')
   pide=$(j 'print("CONFIGURE_TOTP" in d.get("requiredActions",[]))' <<<"$u")
   if [ "$tiene_otp" = False ] && [ "$pide" = False ]; then
     "${KC[@]}" update "users/$uid" -r $REALM -s 'requiredActions=["CONFIGURE_TOTP"]'
@@ -147,7 +156,7 @@ for uid in $("${KC[@]}" get "groups/$TI/members" -r $REALM | j 'print(" ".join(u
 done
 
 # ---------- 8. Grafana con el secreto del cliente monitoreo ----------
-SEC=$("${KC[@]}" get "clients/$MON/client-secret" -r $REALM | j 'print(d["value"])')
+SEC=$(kget "clients/$MON/client-secret" -r $REALM | j 'print(d["value"])')
 umask 077
 sed "s|^GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=.*|GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=$SEC|" "$B/grafana.env" > "$B/grafana.env.nuevo"
 unset SEC
@@ -155,4 +164,4 @@ umask 022
 if cmp -s "$B/grafana.env.nuevo" "$B/grafana.env"; then rm -f "$B/grafana.env.nuevo"
 else mv "$B/grafana.env.nuevo" "$B/grafana.env"; cambio "secreto OIDC de Grafana (no se muestra)"; fi
 if [ "$cambios" -gt 0 ]; then "${DC[@]}" up -d --force-recreate grafana; else "${DC[@]}" up -d grafana; fi
-echo "usuarios_sincronizados=$("${KC[@]}" get users -r $REALM -q max=100 | j 'print(len(d))') cambios=$cambios"
+echo "usuarios_sincronizados=$(kget users -r $REALM -q max=100 | j 'print(len(d))') cambios=$cambios"

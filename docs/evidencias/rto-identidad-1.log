@@ -1,0 +1,32 @@
+# RTO de identidad (Keycloak + Grafana), 29-nov-2026
+# Comando: CONFIRMO=1 pruebas/rto-identidad.sh (version previa del mismo script)
+alertas antes: 2
+== estado inicial
+idp01-grafana ok
+idp01-keycloak ok
+idp01-keycloak-oidc ok
+23:13:08 t0: docker rm -f keycloak grafana
+23:13:30 deteccion en Gatus: 22 s
+idp01-grafana falla
+idp01-keycloak falla
+idp01-keycloak-oidc falla
+== idp01
+usuarios_sincronizados=6 cambios=0
+== cliente ctl01 (credencial de rsolis para probar el MFA)
+23:15:49 desplegar codigo=0: 139 s
+OK    Keycloak listo (/health/ready)
+OK    realm litoralcafe publica su configuracion OIDC
+OK    imendoza (usuario LDAP) obtiene token
+OK    contrasena incorrecta rechazada
+OK    el token incluye el grupo planta-coatepec
+OK    rsolis (TI) bloqueado hasta configurar MFA
+OK    Grafana responde
+OK    Grafana redirige el inicio de sesion a Keycloak
+fallos=0
+23:16:27 validar 8/8 tras: 38 s
+RTO total: 199 s (deteccion 22 + reconstruccion 139 + arranque/validacion 38)
+alertas despues: 8 (antes 2)
+== estado final
+idp01-grafana ok
+idp01-keycloak ok
+idp01-keycloak-oidc ok

@@ -34,6 +34,8 @@ endpoint() {   # nombre grupo destino
       local resto=${d#dns://}
       printf '    url: "%s"\n    dns:\n      query-name: "%s"\n      query-type: "A"\n' "${resto%%/*}" "${resto#*/}"
       printf '    conditions: ["[DNS_RCODE] == NOERROR", "[BODY] == pat(*.*.*.*)"]\n' ;;
+    http://*)     # servicio interno sin TLS (p. ej. /health de Keycloak o Grafana): basta HTTP 200
+      printf '    url: "%s"\n    conditions: ["[STATUS] == 200"]\n' "$d" ;;
     https://*)
       printf '    url: "%s"\n    conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 48h"]\n' "$d" ;;
     *) morir "destino no reconocido: $d" ;;
