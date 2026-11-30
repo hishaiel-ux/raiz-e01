@@ -15,7 +15,15 @@ desplegar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
   echo "== ldap01"
   en_ldap 'sudo -n bash -s' < "$AQUI/remoto.sh"
-  echo "== cliente ctl01 (ldap-utils y credenciales de prueba)"
+  echo "== cliente ctl01 (CA del laboratorio, ldap-utils y credenciales de prueba)"
+  # El certificado de la CA es publico; se instala como autoridad de confianza del sistema.
+  # shellcheck disable=SC2016  # se expande en ctl01
+  en_ldap 'cat /etc/ldap/tls/ca.crt' | en_cliente 'sudo -n bash -c "
+    cat > /tmp/raiz-ldap-ca.crt
+    if cmp -s /tmp/raiz-ldap-ca.crt /usr/local/share/ca-certificates/raiz-ldap-ca.crt; then rm /tmp/raiz-ldap-ca.crt
+    else install -m 644 /tmp/raiz-ldap-ca.crt /usr/local/share/ca-certificates/raiz-ldap-ca.crt; rm /tmp/raiz-ldap-ca.crt
+         update-ca-certificates >/dev/null 2>&1; echo \"CAMBIO: CA del laboratorio en ctl01\"; fi"'
+
   # Solo la cuenta de servicio keycloak y un usuario de prueba; archivos 600, sin pasar por pantalla.
   # shellcheck disable=SC2016  # se expande en ctl01
   en_ldap 'sudo -n grep -E "^(svc-keycloak|imendoza)=" /root/raiz-ldap.env' | en_cliente 'sudo -n bash -c "
@@ -30,7 +38,7 @@ desplegar() {
 }
 
 validar() {
-  en_cliente "sudo -n env S=ldap://$LDAP_IP bash -s" <<'REMOTO'
+  en_cliente "sudo -n env S=ldap://$LDAP_IP S636=ldaps://$LDAP_IP bash -s" <<'REMOTO'
 set -uo pipefail
 B="dc=litoralcafe,dc=mx"
 KC="cn=keycloak,ou=servicios,$B"
@@ -43,16 +51,18 @@ kc() { q -x -D "$KC" -y /root/raiz-ldap/svc-keycloak "$@"; }
 cuenta() { kc -b "$1" "$2" dn | grep -c '^dn:'; }
 
 probar "servidor responde en $S"                    bash -c "ldapsearch -x -H $S -s base -b '' namingContexts | grep -q litoralcafe"
-probar "anonimo NO ve usuarios"                     bash -c "[ \$(ldapsearch -LLL -x -H $S -b ou=personas,$B '(uid=*)' dn 2>/dev/null | grep -c '^dn:') = 0 ]"
-probar "keycloak (servicio) lee 6 personas"         bash -c "[ \$(ldapsearch -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b ou=personas,$B '(uid=*)' dn | grep -c '^dn:') = 6 ]"
-probar "6 OU de personas (sedes, itinerantes, temporales)" bash -c "[ \$(ldapsearch -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b ou=personas,$B -s one '(objectClass=organizationalUnit)' dn | grep -c '^dn:') = 6 ]"
-probar "keycloak NO lee contrasenas"                bash -c "! ldapsearch -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b $IM -s base userPassword | grep -q userPassword"
-probar "imendoza se autentica"                      ldapwhoami -x -H "$S" -D "$IM" -y /root/raiz-ldap/imendoza
-probar "contrasena incorrecta rechazada"            no ldapwhoami -x -H "$S" -D "$IM" -w incorrecta
-probar "imendoza NO modifica a otro usuario"        bash -c "! (printf 'dn: uid=preyes,ou=huatusco,ou=personas,$B\nchangetype: modify\nreplace: sn\nsn: X\n' | ldapmodify -x -H $S -D $IM -y /root/raiz-ldap/imendoza)"
-probar "imendoza en planta-coatepec"                bash -c "ldapsearch -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b cn=planta-coatepec,ou=grupos,$B member | grep -q 'uid=imendoza'"
-probar "calidad en calidad-exportacion"             bash -c "ldapsearch -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b cn=calidad-exportacion,ou=grupos,$B member | grep -q 'uid=calidad'"
-probar "temporal expira fin de febrero"             bash -c "ldapsearch -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b ou=temporales,ou=personas,$B '(uid=tmp-*)' shadowExpire | grep -q 'shadowExpire: '"
+probar "bind en claro RECHAZADO (sin TLS)"          bash -c "! ldapwhoami -x -H $S -D $IM -y /root/raiz-ldap/imendoza"
+probar "LDAPS (636) con certificado valido"         ldapwhoami -x -H "$S636" -D "$IM" -y /root/raiz-ldap/imendoza
+probar "anonimo NO ve usuarios"                     bash -c "[ \$(ldapsearch -ZZ -LLL -x -H $S -b ou=personas,$B '(uid=*)' dn 2>/dev/null | grep -c '^dn:') = 0 ]"
+probar "keycloak (servicio) lee 6 personas"         bash -c "[ \$(ldapsearch -ZZ -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b ou=personas,$B '(uid=*)' dn | grep -c '^dn:') = 6 ]"
+probar "6 OU de personas (sedes, itinerantes, temporales)" bash -c "[ \$(ldapsearch -ZZ -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b ou=personas,$B -s one '(objectClass=organizationalUnit)' dn | grep -c '^dn:') = 6 ]"
+probar "keycloak NO lee contrasenas"                bash -c "! ldapsearch -ZZ -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b $IM -s base userPassword | grep -q userPassword"
+probar "imendoza se autentica"                      ldapwhoami -ZZ -x -H "$S" -D "$IM" -y /root/raiz-ldap/imendoza
+probar "contrasena incorrecta rechazada"            no ldapwhoami -ZZ -x -H "$S" -D "$IM" -w incorrecta
+probar "imendoza NO modifica a otro usuario"        bash -c "! (printf 'dn: uid=preyes,ou=huatusco,ou=personas,$B\nchangetype: modify\nreplace: sn\nsn: X\n' | ldapmodify -ZZ -x -H $S -D $IM -y /root/raiz-ldap/imendoza)"
+probar "imendoza en planta-coatepec"                bash -c "ldapsearch -ZZ -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b cn=planta-coatepec,ou=grupos,$B member | grep -q 'uid=imendoza'"
+probar "calidad en calidad-exportacion"             bash -c "ldapsearch -ZZ -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b cn=calidad-exportacion,ou=grupos,$B member | grep -q 'uid=calidad'"
+probar "temporal expira fin de febrero"             bash -c "ldapsearch -ZZ -LLL -x -H $S -D $KC -y /root/raiz-ldap/svc-keycloak -b ou=temporales,ou=personas,$B '(uid=tmp-*)' shadowExpire | grep -q 'shadowExpire: '"
 echo "fallos=$fallos"
 [ "$fallos" -eq 0 ]
 REMOTO

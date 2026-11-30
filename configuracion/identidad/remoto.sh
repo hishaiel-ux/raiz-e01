@@ -9,7 +9,7 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 : "${ORIGEN:?}" "${RAIZ_IP:?}"
 B=/opt/raiz/identidad
 REALM=litoralcafe
-LDAP_URL=ldap://10.10.1.10
+LDAP_URL=ldaps://10.10.1.10:636     # ldap01 rechaza binds en claro (olcSecurity ssf=56)
 BASE="dc=litoralcafe,dc=mx"
 cambios=0
 cambio() { echo "CAMBIO: $*"; cambios=$((cambios+1)); }
@@ -35,6 +35,7 @@ install -d -m 755 "$B"
 install -d -m 700 "$B/postgres"
 install -d -m 755 "$B/grafana"; chown 472:0 "$B/grafana"     # usuario de la imagen de Grafana
 cmp -s "$ORIGEN/compose.yaml" "$B/compose.yaml" || { install -m 644 "$ORIGEN/compose.yaml" "$B/compose.yaml"; cambio "compose.yaml"; }
+cmp -s "$ORIGEN/ldap-ca.pem" "$B/ldap-ca.pem" || { install -m 644 "$ORIGEN/ldap-ca.pem" "$B/ldap-ca.pem"; cambio "CA del laboratorio para LDAPS"; }
 printf 'RAIZ_IP=%s\n' "$RAIZ_IP" > "$B/.env"
 umask 077
 gen() { openssl rand -base64 24 | tr -d '/+='; }
@@ -86,7 +87,7 @@ if [ -z "$LDAP_ID" ]; then
     -s 'config.usernameLDAPAttribute=["uid"]' -s 'config.rdnLDAPAttribute=["uid"]' \
     -s 'config.uuidLDAPAttribute=["entryUUID"]' -s 'config.userObjectClasses=["inetOrgPerson"]' \
     -s 'config.searchScope=["2"]' -s 'config.importEnabled=["true"]' -s 'config.syncRegistrations=["false"]' \
-    -s 'config.pagination=["false"]' -s 'config.trustEmail=["true"]' >/dev/null
+    -s 'config.pagination=["false"]' -s 'config.trustEmail=["true"]' -s 'config.useTruststoreSpi=["always"]' >/dev/null
   LDAP_ID=$("${KC[@]}" get components -r $REALM -q name=ldap-raiz | j 'print(d[0]["id"])')
   cambio "federacion LDAP ($LDAP_URL, solo lectura)"
 fi

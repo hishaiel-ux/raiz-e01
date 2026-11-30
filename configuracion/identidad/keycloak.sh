@@ -22,6 +22,7 @@ desplegar() {
   fi
   local tmp; tmp=$(en_idp mktemp -d)
   en_idp "cat > $tmp/compose.yaml" < "$RAIZ/contenedores/identidad/compose.yaml"
+  en_ldap 'cat /etc/ldap/tls/ca.crt' | en_idp "cat > $tmp/ldap-ca.pem"     # certificado publico de la CA
   echo "== idp01"
   # La contrasena de la cuenta LDAP keycloak viaja de ldap01 a idp01 por stdin, sin mostrarse.
   # El script remoto va como archivo temporal porque stdin queda para la contrasena.

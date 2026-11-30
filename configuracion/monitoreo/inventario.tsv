@@ -14,6 +14,7 @@ correo-submission	servicios	tcp://10.10.1.20:587
 correo-imap	servicios	tcp://10.10.1.20:143
 dns-lab	servicios	dns://10.10.1.20/mail.lab.litoralcafe.mx
 hq-xal-ldap01-ldap	directorio	tcp://10.10.1.10:389
+hq-xal-ldap01-ldaps	directorio	tcp://10.10.1.10:636
 # Pendientes (se activan al existir):
 # ben-cor-dc01: llega solo desde variables.tf al habilitarla
 # portal en la nube: define NUBE_URL=https://... al desplegar el monitoreo

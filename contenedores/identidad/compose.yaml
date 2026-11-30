@@ -23,6 +23,9 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_HEALTH_ENABLED: "true"
       JAVA_OPTS_KC_HEAP: "-XX:MaxRAMPercentage=65"
+    volumes:
+      # CA del laboratorio: Keycloak carga automaticamente los certificados de conf/truststores (LDAPS).
+      - /opt/raiz/identidad/ldap-ca.pem:/opt/keycloak/conf/truststores/ldap-ca.pem:ro
     ports:
       - "${RAIZ_IP:?}:8080:8080"
       - "${RAIZ_IP:?}:9000:9000"     # /health/ready
