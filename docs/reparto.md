@@ -99,9 +99,21 @@ No necesita montar el laboratorio.
 
 ---
 
-## Prompts para el asistente de IA de cada integrante
+## Paquetes de contexto (para quien usa una IA de chat, sin Claude Code)
 
-Copiar el bloque correspondiente como primer mensaje, con el repositorio clonado y abierto.
+Cada integrante sube **un solo archivo** a un chat nuevo: `docs/paquetes/integrante-<N>.md`. Trae las instrucciones para
+la IA, los **pasos ordenados con el repositorio**, su parte de este reparto y copias literales de los documentos que
+necesita. Primer mensaje sugerido: *«Lee el archivo adjunto completo y empieza por el paso 1 de "Pasos con el
+repositorio"»*.
+
+- Los paquetes se generan con `make contexto` (`docs/paquetes/generar.sh`) a partir de los archivos de Git; el texto
+  propio de cada uno está en `docs/paquetes/encabezados/`. **No editar los paquetes a mano.**
+- Quien cambie un documento incluido o un encabezado ejecuta `make contexto` y commitea los paquetes en el mismo commit.
+- Tras cada `git pull`, si su paquete cambió, el integrante lo sube de nuevo a un chat nuevo.
+
+## Prompts para el asistente de IA de cada integrante (con el repositorio abierto en la herramienta)
+
+Solo para herramientas que leen la carpeta clonada (p. ej. Claude Code). Con un chat, usar el paquete de arriba.
 
 ### Integrante 2
 ```

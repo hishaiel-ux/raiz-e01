@@ -4,7 +4,7 @@ IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
 PVE     := root@10.10.15.10
 BOOT    := aprovisionamiento/bootstrap
-.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built contexto
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
 bootstrap-plan:
@@ -60,3 +60,7 @@ as-built:
 
 secrets-scan:
 > gitleaks detect --source . --redact
+
+# Paquetes de contexto para la IA de cada integrante (docs/paquetes/integrante-N.md); solo lee archivos de Git.
+contexto:
+> docs/paquetes/generar.sh
