@@ -51,22 +51,28 @@ Clúster `raiz-cluster` (2 nodos + QDevice en el NAS, 3 votos). Almacenamiento c
 - Anfitrión: `VBoxManage list runningvms`, `free -m`, `ip -br a | grep vboxnet`, `lsmod | grep -E 'kvm|vbox'`.
 - Proxmox: `pvecm status`, `pvesm status`, `ha-manager status`, `qm list` (en cada nodo).
 - NAS: `cat /proc/mdstat`, `findmnt /srv/storage`, `sudo exportfs -v`.
-- IaC: `make doctor`, `make check`.
+- IaC: `make doctor`, `make check`, `make bootstrap-plan`, `aprovisionamiento/bootstrap/pve/pve.sh comprobar`.
+- Servicios en ctl01: `make validar` (correo 13 + monitoreo 15). Acceso: `ssh -J root@10.10.15.10 raizadmin@10.10.15.20`.
 
-## Estado (corte 29-nov-2026)
+## Estado (corte 29-nov-2026, 18:00; detalle en `docs/referencia/requisitos.md` y bitácora §16-§21)
 **Validado:** anfitrión, redes, gw01, NAS (RAID1/NFS/qnetd), clúster con QDevice, NFS compartido, plantilla 9000,
-`make up/check/destroy` para 100/101/102 (up 11m12s, destroy 10.1 s medido, `make check` = 0), HA con RTO 167 s (1 de 3 mediciones).
-**Pendiente:** bootstrap desde VirtualBox vacío (redes, VMs base, gw01, NAS, nodos), tres servicios en contenedores,
-plantilla y VMs Windows, VLANs 17/33/49 entre sedes, failover 2 y 3, reproducción en otra máquina, remoto Git.
+`make up/check/destroy` para 100/101/102 (up 11m12s, destroy 10.1 s medido, `make check` = 0), HA con RTO 167 s (1 medición; los PDF no exigen HA).
+Bootstrap desatendido de gw01 y NAS en VMs de prueba (`*-test`, ya borradas): 8/8 y 19/19, idempotentes y tras reinicio.
+`pve.sh comprobar` = 31 OK contra el clúster real. En ctl01 (contenedores): correo con SPF/DKIM/DMARC (`lab.litoralcafe.mx`, 13/13),
+CoreDNS (`lab` e `int.litoralcafe.mx`) y Gatus (15/15; alerta por correo a los 43 s). Remoto Git privado en GitHub. README escrito.
+**Hecho sin evidencia de punta a punta:** `make bootstrap` completo desde VirtualBox vacío, pasos de `pve.sh` sobre un Proxmox nuevo, `redes.sh crear`, `hv.sh crear`.
+**Pendiente:** Windows Server 2025, LDAP/Keycloak (contenedores en ldap01/idp01), nube y C3 (compañero, Azure),
+recurso compartido Linux+Windows con permisos y respaldo restaurado, runbook con RTO, ADR, diagrama, retirar la NAT temporal de hv01/hv02 (`nic3`),
+reproducción en otra máquina.
 Incidente sin resolver: hv01 y hv02 se reiniciaron a la vez; sin OOM, sin panic y sin suspensión del anfitrión en su diario.
 
 ## Prioridad actual
-- El objetivo es práctico: que funcione y se reproduzca en otra máquina con VirtualBox. La documentación (ADR, README, runbook) solo cuando el usuario la pida.
-- Tiempo limitado (menos de 10 horas útiles). Evita tareas largas que no pesen en la reproducibilidad.
-- Siguiente paso: terminar la prueba de Debian desatendido con una VM desechable `prueba-gw` (`VBoxManage unattended install`; sus opciones `--package-selection-adjustment` y `--post-install-command` no están verificadas en 7.2). Después, scripts de gw01 y NAS en `aprovisionamiento/bootstrap/`.
+- El objetivo es práctico: que funcione y se reproduzca en otra máquina con VirtualBox. La documentación (ADR, runbook) solo cuando el usuario la pida; el README ya existe porque C1 exige un punto de entrada documentado.
+- Tiempo limitado (menos de 10 horas útiles al empezar; ~5 usadas el 29-nov). Evita tareas largas que no pesen en la reproducibilidad.
+- RAM muy justa: ctl01 ~516 MB libres con correo, DNS y Gatus; hv01 ~886 MB; hv02 ~1.7 GB. Herramientas ligeras justificadas por RAM son aceptables (ADR).
 - Proxmox no se puede instalar con `VBoxManage unattended` (la ISO no es reconocida): sigue manual hasta validar otro método.
 - Windows es el trabajo más caro y riesgoso por la RAM: déjalo para el final, como deuda técnica declarada si hace falta.
-- Hay otra persona disponible. Solo trabaja en el repositorio (docs y borradores de scripts). Nadie más ejecuta `make`, `tofu` ni `qm` en el laboratorio.
+- Hay otra persona disponible: trabaja en el repositorio y en su propio equipo y cuenta de nube (portal, Azure, LDAP/Keycloak). Nadie más ejecuta `make`, `tofu` ni `qm` en el laboratorio.
 
 ## Cómo trabajar
 - Un paso por vez. Muestra el comando, di qué hace y qué salida esperas, y compara con lo obtenido antes de seguir.

@@ -4,53 +4,53 @@
 - **P** = `ProyectoIntegradorFinal_RAIZComoCodigo_ProyectoRAIZ_Estudiante.pdf`
 - **F** = `CasoRAIZ_GrupoLitoralCafe_FichaMaestra_v2.pdf`. Si contradice a una actividad, prevalece la ficha (F p.3). Sus convenciones de la sección 6 son obligatorias en el proyecto final (F p.3).
 
-**Estado** según `docs/contexto/RAIZ_contexto_compacto_v2.md` (corte 29-11-2026): `Hecho`, `Parcial` o `Pendiente`. Sin evidencia en el contexto = `Pendiente`. No incluye trabajo posterior a ese corte.
+**Estado** al 29-11-2026, 18:00, según `docs/contexto/RAIZ_contexto_compacto_v2.md` y `docs/bitacora/bitacora-01.md` (sección indicada como §). Valores: `Hecho`, `Parcial` o `Pendiente`. Sin evidencia = `Pendiente`. "VM de prueba" significa que se validó en una copia aislada (`*-test`), no sobre la VM real.
 
 ## Condiciones de aprobación (sin ellas no se evalúa)
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
-| C1 | Punto de entrada único y documentado que construye desde un entorno vacío | P p.5 | Parcial: `make up` solo recrea 100/101/102 |
-| C2 | Ninguna contraseña, token o llave privada en el repositorio ni en su historial | P p.5 | Hecho: Gitleaks sin hallazgos (repetir antes de entregar) |
-| C3 | Destruir con código todos los recursos de nube y entregar evidencia | P p.5 | Pendiente |
+| C1 | Punto de entrada único y documentado que construye desde un entorno vacío | P p.5 | Parcial: `make bootstrap` + `pve.sh` + `make up` + `make servicios` existen; gw01 y NAS validados en VM de prueba (§17, §18); Proxmox se instala a mano (declarado); sin prueba completa desde VirtualBox vacío |
+| C2 | Ninguna contraseña, token o llave privada en el repositorio ni en su historial | P p.5 | Hecho: Gitleaks sin hallazgos en cada commit (repetir antes de entregar) |
+| C3 | Destruir con código todos los recursos de nube y entregar evidencia | P p.5 | Pendiente (nube a cargo del compañero) |
 
 ## Servicios
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
-| S1 | VMs de las sedes creadas desde código | P p.4 | Parcial: solo tres VMs de Xalapa |
+| S1 | VMs de las sedes creadas desde código | P p.4 | Parcial: tres VMs de Xalapa con OpenTofu; gw01 y NAS por script (§17, §18) |
 | S2 | Al menos un nodo Debian 13 | P p.4; F p.5 | Hecho |
 | S3 | Al menos un nodo Windows Server 2025 en Córdoba | P p.4; F p.4-5 | Pendiente |
-| S4 | Al menos tres servicios en contenedores | P p.4 | Pendiente |
+| S4 | Al menos tres servicios en contenedores | P p.4 | Hecho: correo, DNS y monitoreo en ctl01 (§20, §21) |
 | S5 | Directorio LDAP/AD con unidades organizativas por sede (árbol, `uid`, grupos y cuentas temporales de la ficha) | P p.4; F p.7 | Pendiente: solo existe la VM `ldap01` |
 | S6 | Active Directory `ad.litoralcafe.mx`, NetBIOS `LITORAL` | F p.7, p.9 | Pendiente |
 | S7 | Proveedor de identidad con SSO al portal y al menos otro servicio; usuario creado por código entra en dos servicios | P p.4 | Pendiente: solo existe la VM `idp01` |
 | S8 | Realm `litoralcafe`, un cliente OIDC por aplicación | F p.7 | Pendiente |
-| S9 | Correo con SPF, DKIM y DMARC por código; envío y recepción con DKIM válido | P p.4; F p.7 | Pendiente |
-| S10 | Portal de trazabilidad (web + base de datos) en nube pública, URL con HTTPS | P p.3-4 | Pendiente |
+| S9 | Correo con SPF, DKIM y DMARC por código; envío y recepción con DKIM válido | P p.4; F p.7 | Hecho en `lab.litoralcafe.mx`, selector `raiz2026`: 13/13 (§20) |
+| S10 | Portal de trazabilidad (web + base de datos) en nube pública, URL con HTTPS | P p.3-4 | Pendiente (compañero) |
 | S11 | Conexión segura nube-laboratorio (VPN u otra justificada), diagrama y reglas mínimas | P p.4 | Pendiente |
-| S12 | Monitoreo que registra automáticamente todos los nodos (incluidos Windows y nube), tablero en verde | P p.4 | Pendiente |
-| S13 | Alertas por el correo propio al detener un servicio | P p.4 | Pendiente |
-| S14 | Ubicación de referencia de servicios (`mon01`, `mail01`, `dc01`, `app01`, `db01`, etc.); se puede cambiar si se justifica | F p.9 | Parcial: `ctl01`, `ldap01`, `idp01`, `nas01` y `hv01` existen |
+| S12 | Monitoreo que registra automáticamente todos los nodos (incluidos Windows y nube), tablero en verde | P p.4 | Parcial: Gatus, 15/15 en verde, VMs registradas desde `variables.tf` (§21); faltan Windows y nube |
+| S13 | Alertas por el correo propio al detener un servicio | P p.4 | Hecho: alerta a los 43 s y aviso de recuperación (§21) |
+| S14 | Ubicación de referencia de servicios (`mon01`, `mail01`, `dc01`, `app01`, `db01`, etc.); se puede cambiar si se justifica | F p.9 | Parcial: correo, DNS y monitoreo en ctl01 por RAM (justificar en ADR) |
 
 ## Redes / VLANs
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
 | R1 | Plan sobre `10.10.0.0/16`, un `/20` por sitio y nube en `10.20.0.0/16` | P p.6; F p.4, p.6 | Parcial: sin la parte de nube |
-| R2 | Subredes de servidores `.1`, `.17`, `.33`, `.49` | F p.6 | Parcial: gw01 configurado; falta validar entre sedes |
+| R2 | Subredes de servidores `.1`, `.17`, `.33`, `.49` | F p.6 | Parcial: gw01 con las cuatro y NAS en la 17 salen a Internet (§18); falta probar tráfico entre sedes |
 | R3 | Subredes de usuarios (`.2`, `.18`, `.34`, `.50`) | F p.6 | Pendiente |
 | R4 | Subredes de gestión (`.15`, `.31`, `.47`, `.63`) y laboratorio IaC `10.10.240.0/20` | F p.6 | Parcial: solo `10.10.15.0/24` |
 | R5 | En cada `/24`: `.1` puerta, `.10-.49` servidores fijos, `.100-.250` DHCP | F p.6 | Parcial: puertas y servidores cumplen; sin DHCP |
 | R6 | Nombres `<sitio>-<función><nn>.int.litoralcafe.mx`; registrar códigos nuevos en la ficha | F p.3, p.6 | Parcial: `gw` no está en la tabla de funciones |
-| R7 | Zona DNS interna `int.litoralcafe.mx` | F p.6-7 | Pendiente: se usan FQDN y `/etc/hosts`, sin servicio DNS |
-| R8 | Nombres públicos (`mail`, `tienda`, `trazabilidad`, `sso`) o subdominio `lab.litoralcafe.mx` | F p.7 | Pendiente |
+| R7 | Zona DNS interna `int.litoralcafe.mx` | F p.6-7 | Parcial: CoreDNS en `10.10.1.20` la sirve (§20); las VMs aún usan 1.1.1.1 |
+| R8 | Nombres públicos (`mail`, `tienda`, `trazabilidad`, `sso`) o subdominio `lab.litoralcafe.mx` | F p.7 | Parcial: `mail.lab.litoralcafe.mx` solo en el DNS del laboratorio |
 
 ## Almacenamiento
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
-| A1 | RAID por software sobre discos virtuales; mostrar su estado | P p.4; F p.9 | Hecho: RAID1 `[UU]` |
+| A1 | RAID por software sobre discos virtuales; mostrar su estado | P p.4; F p.9 | Hecho: RAID1 `[UU]` en el NAS real y por script en VM de prueba (§18) |
 | A2 | Recurso compartido accesible desde un cliente Linux **y** uno Windows | P p.4 | Pendiente: solo NFS para Proxmox |
 | A3 | Cuotas o permisos por área (Calidad y Exportación: solo lectura) | P p.4; F p.7 | Pendiente |
 | A4 | Un respaldo restaurado con éxito | P p.4 | Pendiente |
@@ -63,18 +63,18 @@
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
 | H1 | Hipervisor `hq-xal-hv01` (tipo 1, a elección) | F p.9 | Hecho |
-| H2 | Reconstruir un componente elegido al azar solo con código y runbook, sin configuración manual | P p.7 | Parcial: ensayo de las tres VMs; sin runbook |
-| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: un RTO de HA (167 s, `ldap01`) |
-| H4 | Detectar la falla en el monitoreo durante el simulacro | P p.7 | Pendiente |
-| H5 | (Opcional) Nube privada, p. ej. Proxmox en clúster, con el mismo código | P p.9 | Parcial: clúster montado a mano |
+| H2 | Reconstruir un componente elegido al azar solo con código y runbook, sin configuración manual | P p.7 | Parcial: hay código para VMs, gw01, NAS, correo y monitoreo; sin runbook |
+| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: HA 167 s, `make up` 11m12s, instalación de gw01 ~17 min y de NAS ~29 min (§17, §18) |
+| H4 | Detectar la falla en el monitoreo durante el simulacro | P p.7 | Hecho para servicios con comprobación: alerta en 43 s (§21) |
+| H5 | (Opcional) Nube privada, p. ej. Proxmox en clúster, con el mismo código | P p.9 | Parcial: clúster montado a mano; `pve.sh` coincide con él (§19) |
 
 ## Automatización / repositorio
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
-| G1 | Todo en un repositorio Git, un punto de entrada para crear y otro para destruir | P p.4-5 | Parcial: alcance limitado a tres VMs |
-| G2 | Idempotencia: ejecutar dos veces no produce cambios | P p.4-5 | Parcial: `make check` = 0 solo para OpenTofu |
-| G3 | Estructura sugerida (`README.md`, `Makefile`, `docs/`, `aprovisionamiento/`, `configuracion/`, `contenedores/`, `pruebas/`) | F p.7-8 | Parcial: sin README confirmado |
+| G1 | Todo en un repositorio Git, un punto de entrada para crear y otro para destruir | P p.4-5 | Parcial: remoto privado en GitHub; `make destroy` solo cubre 100/101/102 |
+| G2 | Idempotencia: ejecutar dos veces no produce cambios | P p.4-5 | Parcial: `cambios=0` en gw01, NAS, correo y monitoreo; `make check` = 0; no probado en cadena completa |
+| G3 | Estructura sugerida (`README.md`, `Makefile`, `docs/`, `aprovisionamiento/`, `configuracion/`, `contenedores/`, `pruebas/`) | F p.7-8 | Parcial: falta README |
 | G4 | Ningún cambio a la rama principal sin revisión de otro integrante; el historial es evidencia individual | P p.6 | Pendiente |
 | G5 | H2: el punto de entrada levanta al menos dos sedes y el portal en nube; enlace al repo y video corto | P p.6 | Pendiente |
 | G6 | Nombres `raiz-<equipo>-<sitio>-<recurso>` y etiquetas `proyecto`, `equipo`, `sitio`, `responsable`, `expira` en nube | F p.7 | Pendiente |
@@ -83,12 +83,12 @@
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
-| X1 | Secretos fuera del repositorio con un mecanismo definido; `<SECRETO>` en documentos | P p.9; F p.7 | Hecho: archivo externo 600 y `.env.example` |
-| X2 | Rotar cualquier credencial expuesta | P p.9 | Hecho: el caso registrado se rotó |
+| X1 | Secretos fuera del repositorio con un mecanismo definido; `<SECRETO>` en documentos | P p.9; F p.7 | Hecho: archivo externo 600; las contraseñas del correo y la clave DKIM se generan en el servidor |
+| X2 | Rotar cualquier credencial expuesta | P p.9 | Hecho: dos casos, `cipassword` y la contraseña de `prueba-gw` (§16) |
 | X3 | MFA obligatorio en cuentas administrativas | F p.5, p.7 | Pendiente |
 | X4 | Cuentas temporales `tmp-` con expiración (fin de febrero) y cuentas de servicio de solo lectura | F p.7 | Pendiente |
-| X5 | No exponer el laboratorio a internet salvo lo justificado | P p.9 | Pendiente: sin evidencia ni justificación escrita |
-| X6 | Solo cuentas educativas propias y control del gasto en la nube | P p.4, p.9 | Pendiente |
+| X5 | No exponer el laboratorio a internet salvo lo justificado | P p.9 | Parcial: correo, DNS y tablero escuchan solo en `10.10.1.20`; falta justificarlo por escrito |
+| X6 | Solo cuentas educativas propias y control del gasto en la nube | P p.4, p.9 | Pendiente (probablemente Azure for Students) |
 | X7 | Respetar licencias y citar código o plantillas de terceros | P p.9 | Pendiente |
 
 ## Pruebas
@@ -97,7 +97,7 @@
 |---|---|---|---|
 | T1 | Prueba de carga automatizada contra el portal, con línea base | P p.4; F p.9 | Pendiente |
 | T2 | Informe con gráficas, umbral de capacidad y relación con el monitoreo | P p.4, p.6 | Pendiente |
-| T3 | Ensayo de destrucción y reconstrucción con tiempos | P p.6 | Parcial: tres VMs (`make up` 11m12s) |
+| T3 | Ensayo de destrucción y reconstrucción con tiempos | P p.6 | Parcial: tres VMs (`make up` 11m12s); gw01 y NAS en VMs de prueba |
 
 ## Entregables y defensa
 
@@ -113,18 +113,18 @@
 | E8 | Evidencia de costos y destrucción de la nube | P p.7 | Pendiente |
 | E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Pendiente |
 | E10 | Coevaluación individual y confidencial | P p.7 | Pendiente |
-| E11 | H1: diagrama, ADR y repositorio inicial (15 min) | P p.6 | Pendiente: solo hay repositorio inicial |
+| E11 | H1: diagrama, ADR y repositorio inicial (15 min) | P p.6 | Parcial: repositorio en GitHub; faltan diagrama y ADR |
 | E12 | Defensa de 35 min; cualquiera explica cualquier parte del código | P p.5, p.7 | Pendiente |
 
 **Rúbrica** (P p.7-8): diseño 20 %, automatización 20 %, integración U1-U7 20 %, rendimiento y simulacro 15 %, documentación 10 %, defensa 15 %. Un secreto expuesto, nube sin destruir o IA no declarada anulan el criterio afectado (P p.8).
 
-## Requisitos de los PDF que no aparecen en el contexto
+## Requisitos de los PDF que no aparecían en el contexto inicial
 
 - **Identidad:** unidades por sede, árbol LDAP y reglas de `uid`; cuentas temporales y de servicio; nombre de dominio y NetBIOS de AD (el controlador sí aparece); SSO en dos servicios; realm y clientes OIDC; MFA (S5-S8, X3, X4).
-- **Correo:** SPF, DKIM, DMARC y selector `raiz2026`; nombres DNS públicos (S9, R8).
+- **Correo:** SPF, DKIM, DMARC y selector `raiz2026`; nombres DNS públicos (S9, R8). *Atendido en §20.*
 - **Almacenamiento:** cliente Linux y Windows, cuotas o permisos por área, restauración y respaldo de la base al NAS y a la nube (A2-A5).
 - **Nube:** HTTPS, VPN, reglas de red, nombres y etiquetas, costos, destrucción con evidencia (S11, G6, C3, E8).
-- **Monitoreo y rendimiento:** registro automático, tablero, alertas por correo, prueba de carga e informe (S12, S13, H4, T1, T2).
+- **Monitoreo y rendimiento:** registro automático, tablero, alertas por correo, prueba de carga e informe (S12, S13, H4, T1, T2). *Monitoreo atendido en §21.*
 - **Redes:** subredes de usuarios y gestión de otras sedes, red de laboratorio IaC, rangos DHCP (R3-R5).
 - **Proceso y entrega:** revisión entre integrantes, roles por sede, hitos H1-H3, video, coevaluación, mínimo de cuatro ADR con su estructura, reglas de la defensa, rúbrica (G4, G5, E3, E7, E10-E12).
 - **Seguridad y ética:** no exponer el laboratorio, cuentas educativas, citar terceros (X5-X7).
@@ -132,4 +132,5 @@
 ## Observaciones
 
 - El índice de P (p.2) anuncia la sección 12, «Guía para el docente», en una página 10; el PDF tiene 9 páginas.
-- La tabla de roles (P p.5-6) asigna hipervisor, nodo Windows y monitoreo al Integrante C; directorio, identidad, DNS y base del repositorio al A. Confirmar cuál corresponde a «Integrante 1».
+- La tabla de roles (P p.5-6) reparte el trabajo entre 4 integrantes. En la práctica el trabajo lo llevan dos personas: el responsable del laboratorio y un compañero (nube y contenedores de identidad).
+- Decisiones justificadas por RAM que deben ir a los ADR: Gatus en lugar de Zabbix; correo, DNS y monitoreo en ctl01 en lugar de `mon01` y `mail01`.
