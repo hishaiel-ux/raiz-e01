@@ -688,6 +688,26 @@ configuracion/almacenamiento/compartido.sh respaldo               # respalda y r
 
 **Límites:** no hay cliente Windows (A2) mientras no exista la VM Windows. El respaldo incluye secretos de ctl01 (necesarios para restaurar), protegidos por la cuenta `respaldo`. No se respalda todavía la base de datos de trazabilidad (está en la nube).
 
+## 23. Runbook y RTO del contenedor de correo [MEDIDO] (29-nov-2026)
+
+`docs/runbook.md`: detección, reconstrucción y RTO por componente (medido, estimado o sin medir) y deudas que hay que declarar en el simulacro.
+
+**Simulacro del contenedor de correo:**
+
+| Hora | Evento |
+|---|---|
+| 18:51:17 | `docker rm -f raiz-correo-mail-1` |
+| 18:51:27 | Gatus marca `correo-imap`, `correo-smtp` y `correo-submission` en FALLA (**10 s**) |
+| 18:51:27 | `CONFIRMO=1 make servicios` |
+| 18:52:02 | contenedor recreado; correo y monitoreo `cambios=0` (**35 s**) |
+| 18:53:04 | `make validar`: `fallos=0` en correo (13) y monitoreo (15) (**62 s**) |
+
+**RTO medido: 107 s**, sin intervención manual. Datos, claves y contraseñas se conservaron (están fuera del contenedor).
+
+**Hallazgo:** Gatus intentó enviar las alertas a las 00:52:21 UTC y falló con `dial tcp 10.10.1.20:587: connect: connection refused`, porque el canal de alerta es el servicio caído. Para el contenedor de correo la detección es el tablero o la API. Posible mejora: una segunda vía de alerta fuera de ctl01.
+
+**Ruido:** docker-mailserver envió "Mailserver update available! [15.1.0 → 17.0.0]" a `postmaster` (redirigido a rsolis). Se puede desactivar con `ENABLE_UPDATE_CHECK=0`.
+
 ---
 
 ## Resumen de incidentes (para la defensa)
