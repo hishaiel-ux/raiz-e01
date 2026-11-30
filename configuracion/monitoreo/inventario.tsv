@@ -1,6 +1,6 @@
 # Inventario de comprobaciones de Gatus (separado por tabuladores).
 # Las VMs habilitadas en aprovisionamiento/variables.tf se anaden solas (ping a su IP).
-# nombre	grupo	destino (icmp://ip, tcp://ip:puerto, dns://servidor/nombre, https://url)
+# nombre	grupo	destino (icmp://ip, tcp://ip:puerto, dns://servidor/nombre, http://url, https://url)
 hq-xal-gw01	red	icmp://10.10.1.1
 hq-xal-hv01	proxmox	icmp://10.10.15.10
 hq-xal-hv01-api	proxmox	tcp://10.10.15.10:8006
@@ -15,6 +15,9 @@ correo-imap	servicios	tcp://10.10.1.20:143
 dns-lab	servicios	dns://10.10.1.20/mail.lab.litoralcafe.mx
 hq-xal-ldap01-ldap	directorio	tcp://10.10.1.10:389
 hq-xal-ldap01-ldaps	directorio	tcp://10.10.1.10:636
+idp01-keycloak	identidad	http://10.10.1.11:9000/health/ready
+idp01-keycloak-oidc	identidad	http://10.10.1.11:8080/realms/litoralcafe/.well-known/openid-configuration
+idp01-grafana	identidad	http://10.10.1.11:3000/api/health
 # Pendientes (se activan al existir):
 # ben-cor-dc01: llega solo desde variables.tf al habilitarla
 # portal en la nube: define NUBE_URL=https://... al desplegar el monitoreo

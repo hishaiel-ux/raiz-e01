@@ -179,8 +179,8 @@ git config core.hooksPath .githooks
 | 3 | **MANUAL:** instalar Proxmox en hv01 y hv02 | `aprovisionamiento/bootstrap/hv/hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>` | sin medir |
 | 4 | `aprovisionamiento/bootstrap/pve/pve.sh <paso>` | en orden: `nodo hq-xal-hv01`, `nodo hq-xal-hv02`, `cluster`, `qdevice`, `almacenamiento`, `plantilla`, `api` (con `--simular` primero; después `CONFIRMO=1`) | sin medir |
 | 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **11 min 12 s** |
-| 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
-| 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS) y monitoreo (17) | ~1 min |
+| 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01; Keycloak + Grafana en idp01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
+| 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS), identidad (8) y monitoreo (20) | 13 s (medido) |
 
 Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pantalla), `pve.sh comprobar` (Proxmox, 31 puntos), `make check` (OpenTofu sin cambios = código 0) y `make as-built` (genera `docs/as-built.md`).
 
@@ -191,7 +191,7 @@ Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pant
 - **Retirar la NAT temporal** de hv01/hv02 (`RETIRAR_NAT=1 pve.sh nodo <vm>` y quitar la `nic3` en VirtualBox con la VM apagada).
 - **Sin prueba de punta a punta** desde un VirtualBox vacío: gw01 y NAS se validaron en VMs de prueba y `pve.sh` se comprobó contra el clúster existente.
 - **Windows Server 2025 (deuda declarada por RAM).** `variables.tf` reserva 2560 MB para `ben-cor-dc01` en hv02, que tiene unos 1700 MB disponibles (medido el 29-11-2026), y Keycloak en idp01 usará hasta ~1150 MB más. Subir hv02 por encima de 4608 MB dejaría al anfitrión (15 GiB) sin margen. El código de OpenTofu ya contempla la VM (`enabled = false`) y la plantilla 9001 no existe. En un equipo con más RAM (estimado: 24 GB o más, sin probar) faltaría crear la plantilla 9001 y habilitar la VM.
-- **Keycloak + Grafana** están desplegados en idp01 (`configuracion/identidad/keycloak.sh desplegar` y `validar`, 8/8); falta el login interactivo y el alta de TOTP. **La nube** es del compañero (ver `docs/referencia/requisitos.md`).
+- **Keycloak + Grafana** se despliegan con `make servicios` (idp01; `make validar` incluye sus 8 pruebas); falta probar el login interactivo y el alta de TOTP. **La nube** es del compañero (ver `docs/referencia/requisitos.md`).
 
 ## 4. Destruir
 
@@ -271,7 +271,7 @@ docs/referencia/requisitos.md    requisitos del proyecto con fuente y estado
 | S9 | Correo con SPF, DKIM y DMARC por código; envío y recepción con DKIM válido | P p.4; F p.7 | Hecho en `lab.litoralcafe.mx`, selector `raiz2026`: 13/13 (§20) |
 | S10 | Portal de trazabilidad (web + base de datos) en nube pública, URL con HTTPS | P p.3-4 | Pendiente (compañero) |
 | S11 | Conexión segura nube-laboratorio (VPN u otra justificada), diagrama y reglas mínimas | P p.4 | Parcial: lado del laboratorio desplegado en gw01 (llave y reglas mínimas `RAIZ-NUBE`, §29) y guía en `docs/vpn-nube.md`; falta el extremo en Azure |
-| S12 | Monitoreo que registra automáticamente todos los nodos (incluidos Windows y nube), tablero en verde | P p.4 | Parcial: Gatus, 17/17 en verde (incluye LDAP y LDAPS), VMs registradas desde `variables.tf` (§21); faltan Windows y nube |
+| S12 | Monitoreo que registra automáticamente todos los nodos (incluidos Windows y nube), tablero en verde | P p.4 | Parcial: Gatus, 20/20 en verde (incluye LDAP, LDAPS, Keycloak y Grafana, §31), VMs registradas desde `variables.tf` (§21); faltan Windows y nube |
 | S13 | Alertas por el correo propio al detener un servicio | P p.4 | Hecho: alerta a los 43 s y aviso de recuperación (§21) |
 | S14 | Ubicación de referencia de servicios (`mon01`, `mail01`, `dc01`, `app01`, `db01`, etc.); se puede cambiar si se justifica | F p.9 | Parcial: correo, DNS y monitoreo en ctl01 por RAM (justificar en ADR) |
 
@@ -306,7 +306,7 @@ docs/referencia/requisitos.md    requisitos del proyecto con fuente y estado
 |---|---|---|---|
 | H1 | Hipervisor `hq-xal-hv01` (tipo 1, a elección) | F p.9 | Hecho |
 | H2 | Reconstruir un componente elegido al azar solo con código y runbook, sin configuración manual | P p.7 | Parcial: runbook escrito; ensayo real del contenedor de correo en 107 s sin pasos manuales (§23); solo la instalación de Proxmox es manual (declarada) |
-| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: medidos HA 167 s, `make up` 11m12s, correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s y restauración de ctl01 88 s (§23, §26, §27); el resto estimado o sin medir en `docs/runbook.md` |
+| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: medidos HA 167 s, `make up` 11m12s, correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s, identidad (Keycloak + Grafana) 199 s y restauración de ctl01 88 s (§23, §26, §27, §31); el resto estimado o sin medir en `docs/runbook.md` |
 | H4 | Detectar la falla en el monitoreo durante el simulacro | P p.7 | Hecho para servicios con comprobación: alerta en 43 s (§21) |
 | H5 | (Opcional) Nube privada, p. ej. Proxmox en clúster, con el mismo código | P p.9 | Parcial: clúster montado a mano; `pve.sh` coincide con él (§19) |
 | H6 | (Opcional) Integración continua que valide el código de infraestructura | P p.9 | Parcial: `.github/workflows/validar.yml` (Gitleaks, ShellCheck, OpenTofu); pasa en local, falta verlo en GitHub (§29) |
@@ -351,7 +351,7 @@ docs/referencia/requisitos.md    requisitos del proyecto con fuente y estado
 | E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Parcial: `docs/adr/` ADR-01 a ADR-06; falta firmar, y ADR-05 (nube) es un borrador para el compañero |
 | E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Parcial: `make as-built` genera `docs/as-built.md` (§28); falta adaptarla a la plantilla U6, que no está en el repositorio |
 | E5 | Informe de rendimiento (ver T2) | P p.6 | Pendiente |
-| E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 11 componentes; RTO medido en 8 |
+| E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 12 componentes; RTO medido en 9 |
 | E7 | Video completo de la construcción desde vacío hasta el tablero con todos los hosts activos | P p.7 | Pendiente |
 | E8 | Evidencia de costos y destrucción de la nube | P p.7 | Pendiente |
 | E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Parcial: borrador del laboratorio en `docs/declaracion-ia.md`; falta revisarla, firmarla y la del compañero |
@@ -511,6 +511,22 @@ El resto se descarta, incluido el acceso a gw01 por SSH desde la nube. Del labor
 - **Memoria medida en idp01:** Keycloak 650/768 MiB, Grafana 273/320 MiB, PostgreSQL 78/192 MiB; `available` 706 MB.
 
 **Sin probar:** inicio de sesión interactivo en Grafana con navegador ni el alta de TOTP de rsolis.
+
+---
+
+## 31. Identidad dentro de la cadena, monitoreo y RTO [MEDIDO] (29-nov-2026)
+
+- **Un solo punto de entrada (C1):** `make servicios` ahora despliega también Keycloak + Grafana (`keycloak.sh desplegar`) y
+  `make validar` corre sus 8 pruebas. Pasada completa sobre lo ya desplegado: **85 s**, código 0, solo cambió la
+  configuración de Gatus. `make validar`: **54 OK** (correo 13 + LDAP 13 + identidad 8 + monitoreo 20) en 13 s.
+- **Monitoreo (S12):** Gatus acepta destinos `http://` (condición HTTP 200) y vigila `idp01-keycloak` (`:9000/health/ready`),
+  `idp01-keycloak-oidc` (descubrimiento OIDC del realm) e `idp01-grafana` (`:3000/api/health`). 20/20 en verde.
+- **Reintentos (incidente 26):** las lecturas de `kcadm` en `remoto.sh` pasan por `kget` (6 intentos con espera creciente).
+- **RTO medido** con `pruebas/rto-identidad.sh` (`docker rm -f` de Keycloak y Grafana; PostgreSQL intacto):
+  detección en Gatus **22 s**, `keycloak.sh desplegar` **139 s**, hasta `validar` 8/8 **38 s**: **RTO 199 s**.
+  Gatus envió 6 correos (alerta y recuperación de las 3 comprobaciones). Evidencia: `docs/evidencias/rto-identidad-1.log`.
+- **Después:** `make validar` = 0, `make check` = 0; `make as-built` ya lista las imágenes de idp01.
+- Memoria antes de empezar: ctl01 568 MB, idp01 666 MB, hv02 631 MB disponibles.
 
 ---
 

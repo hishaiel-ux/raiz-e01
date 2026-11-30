@@ -10,6 +10,7 @@ S=(-n -o BatchMode=yes -o ConnectTimeout=8)   # -n: ssh no consume la entrada de
 pve() { ssh "${S[@]}" "root@$1" "${@:2}" 2>/dev/null; }
 ctl() { ssh "${S[@]}" -J root@10.10.15.10 raizadmin@10.10.15.20 "$@" 2>/dev/null; }
 ldap() { ssh "${S[@]}" -J root@10.10.15.10,raizadmin@10.10.15.20 raizadmin@10.10.1.10 "$@" 2>/dev/null; }
+idp() { ssh "${S[@]}" -J root@10.10.15.10,raizadmin@10.10.15.20 raizadmin@10.10.1.11 "$@" 2>/dev/null; }
 nas() { ssh "${S[@]}" usuario1@10.10.15.12 "$@" 2>/dev/null; }
 vbox() { VBoxManage showvminfo "$1" --machinereadable 2>/dev/null | sed -n "s/^$2=\"\{0,1\}\([^\"]*\)\"\{0,1\}$/\1/p"; }
 
@@ -74,7 +75,9 @@ echo "| Directorio LDAP (TLS obligatorio) | ldap01 | slapd $(ldap "dpkg-query -W
 echo "| Recurso compartido SMB por sede | NAS | samba $(nas "dpkg-query -W -f='\${Version}' samba") | \`configuracion/almacenamiento/\` | \`compartido.sh validar\` |"
 echo "| Respaldo diario de ctl01 | ctl01 → NAS | \`raiz-respaldo.timer\`: $(ctl "systemctl show raiz-respaldo.timer -p NextElapseUSecRealtime --value") | idem | \`compartido.sh respaldo\` |"
 echo "| RAID1 | NAS | $(nas "grep -A1 '^md' /proc/mdstat" | tr -s ' \n' ' ') | \`nas01/configurar-nas.sh\` | \`nas01.sh validar\` |"
-echo "| Identidad (Keycloak + Grafana) | idp01 | **no desplegado** | \`configuracion/identidad/\` | \`keycloak.sh validar\` |"
+iimg() { idp "sudo -n docker inspect -f '{{.Config.Image}}' $1" || echo "no desplegado"; }
+echo "| Identidad (Keycloak, realm \`litoralcafe\`) | idp01 | \`$(iimg raiz-identidad-keycloak-1)\` + \`$(iimg raiz-identidad-db-1)\` | \`configuracion/identidad/\`, \`contenedores/identidad/\` | \`keycloak.sh validar\` |"
+echo "| Grafana (OIDC contra Keycloak) | idp01 | \`$(iimg raiz-identidad-grafana-1)\` | idem | idem |"
 echo
 echo "## 6. Redes"
 echo
@@ -86,6 +89,6 @@ echo "| TRUNK (VLAN 1, 17, 33, 49) | ${RAIZ_TRUNK_IF:-$(vbox hq-xal-gw01 hostonl
 echo
 echo "## 7. Deudas declaradas"
 echo
-echo "Instalación manual de Proxmox · Windows Server 2025 no desplegado (RAM) · Keycloak sin desplegar · NAT temporal en hv01/hv02 · monitoreo y correo en el mismo ctl01 · NAS punto único de falla. Detalle: \`docs/referencia/requisitos.md\` y \`docs/runbook.md\`."
+echo "Instalación manual de Proxmox · Windows Server 2025 no desplegado (RAM) · NAT temporal en hv01/hv02 · monitoreo y correo en el mismo ctl01 · NAS punto único de falla. Detalle: \`docs/referencia/requisitos.md\` y \`docs/runbook.md\`."
 } > "$SALIDA"
 echo "escrito: $SALIDA"

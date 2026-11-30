@@ -59,9 +59,9 @@ Clúster `raiz-cluster` (2 nodos + QDevice en el NAS, 3 votos). Almacenamiento c
 **Validado:** anfitrión, redes, gw01, NAS (RAID1/NFS/qnetd/SMB), clúster con QDevice, NFS compartido, plantilla 9000,
 `make up/check/destroy` para 100/101/102 (up 11m12s, destroy 10.1 s, `make check` = 0), HA RTO 167 s (1 medición; los PDF no exigen HA).
 Bootstrap desatendido de gw01 y NAS en VMs de prueba (borradas). `pve.sh comprobar` = 31 OK.
-ctl01 (Docker): correo SPF/DKIM/DMARC (13/13), CoreDNS, Gatus (17/17, alerta por correo 43 s), respaldo diario al NAS y `restaurar` automático.
+ctl01 (Docker): correo SPF/DKIM/DMARC (13/13), CoreDNS, Gatus (20/20 con Keycloak y Grafana, alerta por correo 43 s), respaldo diario al NAS y `restaurar` automático.
 ldap01: OpenLDAP con el árbol de la ficha y TLS obligatorio (13/13). NAS: SMB por sede con ACL (11/11). Caché de E/S del anfitrión en el NAS (215×).
-RTO medidos: correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s, restauración 88 s. README, runbook, ADR 01-06 y diagramas escritos.
+RTO medidos: correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s, identidad 199 s, restauración 88 s. README, runbook, ADR 01-06 y diagramas escritos.
 idp01: Keycloak 26.8 + Grafana con OIDC/LDAP y MFA para TI (`keycloak.sh validar` 8/8, idempotente; bitácora §30).
 **Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo, login interactivo en Grafana y alta de TOTP.
 **Pendiente:** nube y C3 (compañero, Azure), Windows (deuda declarada por RAM), retirar NAT temporal de hv01/hv02 (`nic3`), firmar ADR, reproducción en otra máquina.

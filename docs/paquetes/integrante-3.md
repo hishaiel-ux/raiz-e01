@@ -170,8 +170,8 @@ git config core.hooksPath .githooks
 | 3 | **MANUAL:** instalar Proxmox en hv01 y hv02 | `aprovisionamiento/bootstrap/hv/hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>` | sin medir |
 | 4 | `aprovisionamiento/bootstrap/pve/pve.sh <paso>` | en orden: `nodo hq-xal-hv01`, `nodo hq-xal-hv02`, `cluster`, `qdevice`, `almacenamiento`, `plantilla`, `api` (con `--simular` primero; después `CONFIRMO=1`) | sin medir |
 | 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **11 min 12 s** |
-| 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
-| 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS) y monitoreo (17) | ~1 min |
+| 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01; Keycloak + Grafana en idp01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
+| 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS), identidad (8) y monitoreo (20) | 13 s (medido) |
 
 Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pantalla), `pve.sh comprobar` (Proxmox, 31 puntos), `make check` (OpenTofu sin cambios = código 0) y `make as-built` (genera `docs/as-built.md`).
 
@@ -182,7 +182,7 @@ Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pant
 - **Retirar la NAT temporal** de hv01/hv02 (`RETIRAR_NAT=1 pve.sh nodo <vm>` y quitar la `nic3` en VirtualBox con la VM apagada).
 - **Sin prueba de punta a punta** desde un VirtualBox vacío: gw01 y NAS se validaron en VMs de prueba y `pve.sh` se comprobó contra el clúster existente.
 - **Windows Server 2025 (deuda declarada por RAM).** `variables.tf` reserva 2560 MB para `ben-cor-dc01` en hv02, que tiene unos 1700 MB disponibles (medido el 29-11-2026), y Keycloak en idp01 usará hasta ~1150 MB más. Subir hv02 por encima de 4608 MB dejaría al anfitrión (15 GiB) sin margen. El código de OpenTofu ya contempla la VM (`enabled = false`) y la plantilla 9001 no existe. En un equipo con más RAM (estimado: 24 GB o más, sin probar) faltaría crear la plantilla 9001 y habilitar la VM.
-- **Keycloak + Grafana** están desplegados en idp01 (`configuracion/identidad/keycloak.sh desplegar` y `validar`, 8/8); falta el login interactivo y el alta de TOTP. **La nube** es del compañero (ver `docs/referencia/requisitos.md`).
+- **Keycloak + Grafana** se despliegan con `make servicios` (idp01; `make validar` incluye sus 8 pruebas); falta probar el login interactivo y el alta de TOTP. **La nube** es del compañero (ver `docs/referencia/requisitos.md`).
 
 ## 4. Destruir
 
@@ -267,6 +267,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | VM `ldap01` o `idp01` (caída del nodo) | Gatus `vm-hq-xal-*`; `ha-manager status` | **automática por HA** | **medido 167 s** (`docs/evidencias/ha-rto-1.log`) |
 | VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido 11 min 12 s** para las tres (`docs/evidencias/reconstruccion-1.md`); ctl01 + servicios: sin medir |
 | Directorio LDAP (ldap01) | Gatus `hq-xal-ldap01-ldap(s)`; `ldap.sh validar` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` (si se recreó la VM: `make up` antes) | **medido 37 s** con `slapd` detenido (detección 31 s + recuperación 6 s, §27); VM recreada: sin medir |
+| Identidad: Keycloak o Grafana (idp01) | correo de Gatus (`identidad/idp01-*`); `keycloak.sh validar` | `CONFIRMO=1 make servicios` (o solo `keycloak.sh desplegar`) | **medido 199 s** con los contenedores borrados (detección 22 s, reconstrucción 139 s, validación 38 s; §31) |
 | Recurso SMB / permisos | `compartido.sh validar` falla | `CONFIRMO=1 compartido.sh desplegar` | sin medir (~1 min si no instala paquetes) |
 | Datos de ctl01 (`/opt/raiz`) | `make validar` falla | `CONFIRMO=1 configuracion/almacenamiento/compartido.sh restaurar` (§3.6) | **medido 88 s** hasta `make validar` = 0 (§26) |
 | Router `gw01` | Gatus `hq-xal-gw01`; VLANs sin salida | §3.7 | estimado ~25 min (instalación medida ~17 min, §17) |
@@ -283,7 +284,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 3. **Desde la consola, sin depender del monitoreo:**
    ```bash
    configuracion/monitoreo/monitoreo.sh validar        # qué comprobación falla
-   make validar                                        # correo 13 + monitoreo 15
+   make validar                                        # correo 13 + LDAP 13 + identidad 8 + monitoreo 20
    make check                                          # OpenTofu: si falta una VM, código 2 y "to add"
    aprovisionamiento/bootstrap/pve/pve.sh comprobar    # Proxmox: red, clúster, NFS, plantilla, API
    ```
@@ -298,7 +299,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 
 ```bash
 CONFIRMO=1 make servicios      # vuelve a crear lo que falte; no regenera claves ni contraseñas
-make validar                   # esperado: fallos=0 en correo, LDAP y monitoreo
+make validar                   # esperado: fallos=0 en correo, LDAP, identidad y monitoreo
 ```
 
 Medido con `docker rm -f raiz-correo-mail-1` (§23): Gatus marca `correo-*` en rojo a los 10 s, `make servicios` recrea el contenedor en 35 s y `make validar` vuelve a 0 fallos 62 s después. **RTO 107 s.** En esa prueba Gatus intentó enviar la alerta y falló (`connection refused` al 587): para el contenedor de correo, la detección es el tablero.
@@ -406,6 +407,18 @@ make up && CONFIRMO=1 make servicios && make validar
 
 ---
 
+### 3.10 Keycloak o Grafana caídos o borrados (idp01)
+
+```bash
+CONFIRMO=1 configuracion/identidad/keycloak.sh desplegar   # recrea contenedores; realm, LDAP y clientes idempotentes
+configuracion/identidad/keycloak.sh validar                # esperado: 8 OK, fallos=0
+```
+
+Los datos (realm en PostgreSQL y Grafana) viven en `/opt/raiz/identidad` de idp01, fuera de los contenedores. Si se perdió
+la VM, `make up` primero (idp01 está en HA y suele volver sola, §3.2). Simulacro repetible: `CONFIRMO=1 pruebas/rto-identidad.sh`
+(medido 199 s; Keycloak tarda ~2 min en arrancar por la CPU `x86-64-v2-AES` anidada). Si el despliegue para en
+"idp01 solo tiene N MB disponibles", revisar `free -m` en idp01: el mínimo exigido en el primer despliegue es 1300 MB.
+
 ## 4. Después de cualquier recuperación
 
 1. `make check` → código 0. Si aparece `must be replaced` o `to destroy`, **no aplicar**: revisar.
@@ -467,16 +480,18 @@ destroy: doctor
 > -ssh $(PVE) 'ha-manager remove vm:101; ha-manager remove vm:102'
 > source $(SECRETS) && cd $(IAC) && tofu destroy -auto-approve -input=false
 
-# Servicios (despues de 'make up'): correo, DNS y monitoreo en ctl01; directorio LDAP en ldap01.
+# Servicios (despues de 'make up'): correo, DNS y monitoreo en ctl01; directorio LDAP en ldap01; Keycloak + Grafana en idp01.
 # 'servicios' exige CONFIRMO=1; 'validar' solo comprueba (envia un correo de prueba).
 servicios:
 > configuracion/correo/correo.sh desplegar
 > configuracion/directorio/ldap.sh desplegar
+> configuracion/identidad/keycloak.sh desplegar
 > configuracion/monitoreo/monitoreo.sh desplegar
 
 validar:
 > configuracion/correo/correo.sh validar
 > configuracion/directorio/ldap.sh validar
+> configuracion/identidad/keycloak.sh validar
 > configuracion/monitoreo/monitoreo.sh validar
 
 # Solo lectura: resumen en una pantalla y ficha as-built generada desde el codigo.
@@ -1543,6 +1558,22 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 
 ---
 
+## 31. Identidad dentro de la cadena, monitoreo y RTO [MEDIDO] (29-nov-2026)
+
+- **Un solo punto de entrada (C1):** `make servicios` ahora despliega también Keycloak + Grafana (`keycloak.sh desplegar`) y
+  `make validar` corre sus 8 pruebas. Pasada completa sobre lo ya desplegado: **85 s**, código 0, solo cambió la
+  configuración de Gatus. `make validar`: **54 OK** (correo 13 + LDAP 13 + identidad 8 + monitoreo 20) en 13 s.
+- **Monitoreo (S12):** Gatus acepta destinos `http://` (condición HTTP 200) y vigila `idp01-keycloak` (`:9000/health/ready`),
+  `idp01-keycloak-oidc` (descubrimiento OIDC del realm) e `idp01-grafana` (`:3000/api/health`). 20/20 en verde.
+- **Reintentos (incidente 26):** las lecturas de `kcadm` en `remoto.sh` pasan por `kget` (6 intentos con espera creciente).
+- **RTO medido** con `pruebas/rto-identidad.sh` (`docker rm -f` de Keycloak y Grafana; PostgreSQL intacto):
+  detección en Gatus **22 s**, `keycloak.sh desplegar` **139 s**, hasta `validar` 8/8 **38 s**: **RTO 199 s**.
+  Gatus envió 6 correos (alerta y recuperación de las 3 comprobaciones). Evidencia: `docs/evidencias/rto-identidad-1.log`.
+- **Después:** `make validar` = 0, `make check` = 0; `make as-built` ya lista las imágenes de idp01.
+- Memoria antes de empezar: ctl01 568 MB, idp01 666 MB, hv02 631 MB disponibles.
+
+---
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -1572,7 +1603,7 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 | 23 | `invalid_grant` para rsolis | Salto de línea final en su credencial | `tr -d "\n"` al escribirla |
 | 24 | Grafana reiniciándose | OOM del cgroup con `mem_limit: 192m` | 320m (usa ~273 MiB) |
 | 25 | Redespliegue fallaba con "mapper exists" | `kcadm \| grep -q` + `pipefail` → SIGPIPE | Guardar la salida en variable y luego `grep` |
-| 26 | `JSONDecodeError` en un redespliegue (1 vez) | Probable respuesta vacía de `kcadm` al reiniciar Keycloak | Reintento correcto; sin corregir en código |
+| 26 | `JSONDecodeError` en un redespliegue (1 vez) | Probable respuesta vacía de `kcadm` al reiniciar Keycloak | `kget`: lectura con 6 reintentos (§31) |
 
 ## Pendientes a confirmar antes de entregar
 
@@ -1672,6 +1703,13 @@ docs/evidencias/.gitkeep
 docs/evidencias/ha-failover-1.log
 docs/evidencias/ha-rto-1.log
 docs/evidencias/reconstruccion-1.md
+docs/paquetes/encabezados/integrante-2.md
+docs/paquetes/encabezados/integrante-3.md
+docs/paquetes/encabezados/integrante-4.md
+docs/paquetes/generar.sh
+docs/paquetes/integrante-2.md
+docs/paquetes/integrante-3.md
+docs/paquetes/integrante-4.md
 docs/referencia/requisitos.md
 docs/reparto.md
 docs/runbook.md
