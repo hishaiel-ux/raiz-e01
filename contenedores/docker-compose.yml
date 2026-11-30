@@ -51,6 +51,7 @@ services:
       LDAP_ORGANISATION: Grupo Litoral Cafe
       LDAP_DOMAIN: litoralcafe.mx            # -> dc=litoralcafe,dc=mx
       LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD:?define LDAP_ADMIN_PASSWORD}
+      LDAP_CONFIG_PASSWORD: ${LDAP_CONFIG_PASSWORD:-config}
       LDAP_TLS: "false"
     ports:
       - "127.0.0.1:1389:389"
@@ -82,6 +83,7 @@ services:
       LDAP_URL: ldap://ldap:389
       LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD}
       LDAP_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:?define LDAP_BIND_PASSWORD}
+      LDAP_CONFIG_PASSWORD: ${LDAP_CONFIG_PASSWORD:-config}
       KEYCLOAK_URL: http://keycloak:8080
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       OIDC_PORTAL_SECRET: ${OIDC_PORTAL_SECRET:?define OIDC_PORTAL_SECRET}

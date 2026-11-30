@@ -1,0 +1,13 @@
+# Fuente de verdad de personas y grupos (ficha maestra p.7). Sin contraseñas: se generan al aprovisionar.
+# Nombres reales del caso: rsolis, imendoza, preyes, turibe. Los demás son EJEMPLOS ficticios; ajústalos.
+base_dn: dc=litoralcafe,dc=mx
+sedes: [xalapa, coatepec, huatusco, cordoba, itinerantes, temporales]
+usuarios:
+  - {uid: rsolis,  nombre: Renata, apellido: Solís,  sede: xalapa,   grupos: [ti]}
+  - {uid: imendoza, nombre: Iván,  apellido: Mendoza, sede: coatepec, grupos: [planta-coatepec]}
+  - {uid: preyes,  nombre: Paola,  apellido: Reyes,  sede: huatusco, grupos: [planta-huatusco]}
+  - {uid: turibe,  nombre: Tomás,  apellido: Uribe,  sede: cordoba,  grupos: [planta-cordoba, calidad-exportacion]}
+  - {uid: mlopez,  nombre: María,  apellido: López,  sede: itinerantes, grupos: [calidad-exportacion]}
+  - {uid: tmp-jlara, nombre: Juan, apellido: Lara,   sede: temporales, grupos: [planta-coatepec], expira: "2027-02-28"}
+# Grupos que se crean (cn). Solo se crean los que tienen miembros.
+grupos_admin: [ti]        # reciben MFA obligatorio (TOTP) en Keycloak
