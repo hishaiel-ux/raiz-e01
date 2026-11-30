@@ -51,10 +51,10 @@
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
 | A1 | RAID por software sobre discos virtuales; mostrar su estado | P p.4; F p.9 | Hecho: RAID1 `[UU]` en el NAS real y por script en VM de prueba (§18) |
-| A2 | Recurso compartido accesible desde un cliente Linux **y** uno Windows | P p.4 | Pendiente: solo NFS para Proxmox |
-| A3 | Cuotas o permisos por área (Calidad y Exportación: solo lectura) | P p.4; F p.7 | Pendiente |
-| A4 | Un respaldo restaurado con éxito | P p.4 | Pendiente |
-| A5 | Respaldo automático de la base de trazabilidad al NAS y a almacenamiento de objetos en la nube | P p.4 | Pendiente |
+| A2 | Recurso compartido accesible desde un cliente Linux **y** uno Windows | P p.4 | Parcial: SMB `sedes` probado desde ctl01 (Linux) (§22); falta cliente Windows |
+| A3 | Cuotas o permisos por área (Calidad y Exportación: solo lectura) | P p.4; F p.7 | Hecho: ACL por sede y calidad solo lectura en evidencias, 11/11 (§22) |
+| A4 | Un respaldo restaurado con éxito | P p.4 | Hecho: `/opt/raiz` de ctl01 respaldado en el NAS, SHA256 correcta y 0 diferencias al restaurar (§22) |
+| A5 | Respaldo automático de la base de trazabilidad al NAS y a almacenamiento de objetos en la nube | P p.4 | Parcial: mecanismo diario al NAS listo (§22); falta la base (nube) y la copia a almacenamiento de objetos |
 
 ## HA y recuperación
 

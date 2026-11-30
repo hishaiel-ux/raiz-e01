@@ -655,7 +655,38 @@ configuracion/monitoreo/monitoreo.sh tablero         # túnel SSH a http://127.0
 - al terminar, 15/15 en verde; despliegues repetidos de correo y monitoreo con `cambios=0`; correo 13/13;
 - memoria: Gatus 7–11 MB. ctl01 disponible: unos 516 MB de 967.
 
-**Límites:** el monitoreo está en el mismo ctl01 que el correo, así que si ctl01 cae nadie avisa. Las comprobaciones son de disponibilidad (ping o puerto), sin métricas de CPU ni RAM. Windows y nube están pendientes: se añaden solos al habilitar la VM en `variables.tf` o al definir `NUBE_URL`.
+**Límites (sección 21):** el monitoreo está en el mismo ctl01 que el correo, así que si ctl01 cae nadie avisa. Las comprobaciones son de disponibilidad (ping o puerto), sin métricas de CPU ni RAM. Windows y nube están pendientes: se añaden solos al habilitar la VM en `variables.tf` o al definir `NUBE_URL`.
+
+## 22. Recurso compartido SMB por sede y respaldo automático [SCRIPT, NAS real] (29-nov-2026)
+
+**Acceso previo (lo hizo el responsable):** `ssh-copy-id usuario1@10.10.15.12` y `/etc/sudoers.d/90-raiz` con `NOPASSWD`, igual que deja `nas01.sh` en un NAS reconstruido.
+
+Código: `aprovisionamiento/bootstrap/nas01/configurar-samba.sh` (en el NAS) y `configuracion/almacenamiento/{compartido.sh,raiz-respaldo.sh}`.
+
+```
+CONFIRMO=1 configuracion/almacenamiento/compartido.sh desplegar   # Samba en el NAS; smbclient y temporizador en ctl01
+configuracion/almacenamiento/compartido.sh validar                # 11 pruebas de permisos desde ctl01
+configuracion/almacenamiento/compartido.sh respaldo               # respalda y restaura en carpeta temporal
+```
+
+- **Recurso `sedes`** (SMB2/3, sin anónimo, solo en `10.10.15.12` y `10.10.17.12`): `xalapa/` solo para `ti`; `coatepec/`, `huatusco/` y `cordoba/` para su `planta-<sede>` y `ti`. `calidad-exportacion` solo atraviesa hasta `evidencias/`, donde tiene solo lectura (ACL POSIX con herencia).
+- **Usuarios locales** hasta que exista el LDAP: `rsolis`, `imendoza`, `preyes`, `turibe` y las cuentas técnicas `calidad` y `respaldo`. Contraseñas generadas en el NAS (`/root/raiz-samba.env`, 600) y copiadas a ctl01 (`/root/raiz-smb/*.cred`, 600) sin mostrarse.
+- **Recurso `respaldos`:** solo la cuenta `respaldo`. `raiz-respaldo` en ctl01 empaqueta `/opt/raiz` con su SHA256 y conserva 7; se ejecuta con un temporizador diario a las 02:30 (`Persistent=true`).
+
+**Validación:**
+- `validar` 11/11: escrituras permitidas y denegadas por sede, calidad lee pero no escribe en evidencias ni lista otras carpetas, TI escribe en todas, `respaldos` cerrado a otros usuarios, anónimo rechazado. El cliente Linux (ctl01, VLAN 1) llega al NAS por `10.10.17.12` **a través de gw01** (enrutamiento entre VLAN 1 y 17).
+- `respaldo`: archivo de 16 KB en el NAS (`respaldo:respaldo 600`), SHA256 correcta, 51 archivos restaurados y 0 diferencias de configuración. 14,7 s en total.
+- Despliegue repetido: NAS `cambios=0`; ctl01 sin cambios en la segunda repetición.
+
+**Incidente 17: la comparación de ACL abortaba el script.** `grep` devuelve 1 si una carpeta nueva no tiene ACL de grupo, y `set -e` lo trataba como error.
+- **Solución:** `|| true` en esa comparación; se repitió el despliegue y retomó donde quedó.
+
+**Incidente 18: E/S muy lenta en las VMs con disco en NFS.** `dpkg` en ctl01 estuvo más de 10 min en estado `D` y el NAS mostró 83 % de espera de E/S, sin errores. NFS, RAID `[UU]` y VMs seguían bien.
+- **Causa probable:** la cadena NFS `sync` → ext4 → RAID1 → VDI en `/home`, que está en un **HDD de portátil** (`sdb`, Toshiba MQ04, rotacional). Las operaciones con muchos `fsync` se vuelven muy lentas.
+- **Impacto:** despliegues lentos y un RTO del simulacro más alto.
+- **Opciones, pendientes de decisión:** caché de E/S del anfitrión en el controlador del NAS (exige apagarlo) o mover los VDI a SSD (exige reparticionar una NTFS).
+
+**Límites:** no hay cliente Windows (A2) mientras no exista la VM Windows. El respaldo incluye secretos de ctl01 (necesarios para restaurar), protegidos por la cuenta `respaldo`. No se respalda todavía la base de datos de trazabilidad (está en la nube).
 
 ---
 
@@ -675,6 +706,12 @@ configuracion/monitoreo/monitoreo.sh tablero         # túnel SSH a http://127.0
 | 10 | Contraseña impresa en claro | `unattended install` la muestra | Cambiarla y filtrar la salida |
 | 11 | Instalador pedía interacción | 768 MB activa "Low memory mode" | Instalar con 1024 MB |
 | 12 | Restos tras borrar la VM | `--delete` no quita `Unattended-*` | Borrarlos a mano |
+| 13 | `resolv.conf` reescrito al reiniciar | `dhcpcd` al apagar (probable) | Repetir configuración; estable tras otro reinicio |
+| 14 | Falso negativo de la ruta por defecto | espacio final en `ip route` | Comparar con `grep` |
+| 15 | Faltaban `docker`, TLS de `swaks` | `--no-install-recommends` | Declarar los paquetes |
+| 16 | Falsos negativos al validar el correo | opción inválida; archivo en `tmp/` | Corregir la validación |
+| 17 | Script de Samba abortaba | `grep` sin coincidencias con `set -e` | `\|\| true` |
+| 18 | E/S muy lenta en las VMs | NFS `sync` sobre VDI en HDD | Pendiente: caché de E/S o SSD |
 
 ## Pendientes a confirmar antes de entregar
 
