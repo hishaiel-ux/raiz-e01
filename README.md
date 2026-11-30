@@ -64,7 +64,7 @@ git config core.hooksPath .githooks
 | 4 | `aprovisionamiento/bootstrap/pve/pve.sh <paso>` | en orden: `nodo hq-xal-hv01`, `nodo hq-xal-hv02`, `cluster`, `qdevice`, `almacenamiento`, `plantilla`, `api` (con `--simular` primero; después `CONFIRMO=1`) | sin medir |
 | 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **11 min 12 s** |
 | 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
-| 7 | `make validar` | correo (13 comprobaciones), LDAP (11) y monitoreo (16) | ~1 min |
+| 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS) y monitoreo (17) | ~1 min |
 
 Comprobaciones de estado que no cambian nada: `pve.sh comprobar` (Proxmox, 31 puntos) y `make check` (OpenTofu sin cambios = código 0).
 

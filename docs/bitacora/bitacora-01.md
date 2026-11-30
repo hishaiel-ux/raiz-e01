@@ -725,7 +725,7 @@ configuracion/directorio/ldap.sh validar                # 11 pruebas desde ctl01
 **Incidente 19: falso negativo en `validar`.** La prueba "no modifica a otro usuario" usaba `a | ! b`, que es un error de sintaxis en bash. La modificación real sí estaba denegada (código 50, `sn` intacto).
 - **Solución:** `! (a | b)`.
 
-**Límites:** LDAP sin TLS dentro de la VLAN 1 (deuda: LDAPS). Samba del NAS aún usa cuentas locales, no el LDAP. La contraseña de `keycloak` debe pasarse al responsable de Keycloak por un canal privado, nunca por Git ni por chat.
+**Límites (sección 24):** LDAP sin TLS dentro de la VLAN 1 (resuelto en §27). Samba del NAS aún usa cuentas locales, no el LDAP. La contraseña de `keycloak` debe pasarse al responsable de Keycloak por un canal privado, nunca por Git ni por chat.
 
 ## 25. Caché de E/S del anfitrión en el NAS [MEDIDO] (29-nov-2026)
 
@@ -767,6 +767,21 @@ ha-manager set vm:101 --state started; ha-manager set vm:102 --state started; qm
 
 Las tres sin intervención manual. Al terminar: correo 13/13, LDAP 11/11 y monitoreo 16/16. ctl01 con ~555 MB disponibles. La copia `/opt/raiz.antes-20261130-025108` queda en ctl01 (contiene secretos, solo root).
 
+## 27. LDAP con TLS obligatorio [SCRIPT] (29-nov-2026)
+
+`configuracion/directorio/remoto.sh` (sección 2b) crea una **CA del laboratorio** en ldap01 (`/etc/ldap/tls`, clave 600) y un certificado para `hq-xal-ldap01` con SAN `IP:10.10.1.10`. Activa `ldaps:///` (636) y StartTLS con TLS ≥ 1.2, y pone **`olcSecurity: ssf=56`** en la base: rechaza binds y búsquedas en claro, pero sigue admitiendo la administración local por `ldapi` (ssf 71). `ldap.sh desplegar` instala el certificado público de la CA en ctl01 (`update-ca-certificates`).
+
+**Validación:** `ldap.sh validar` 13/13, ahora con `-ZZ` (StartTLS obligatorio) y dos pruebas nuevas:
+- bind en claro rechazado: `ldap_bind: Confidentiality required (13)`;
+- LDAPS 636: `Protocol: TLSv1.3`, `Verify return code: 0 (ok)`.
+
+Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01-ldaps`). `make validar` sin fallos.
+
+**Keycloak (sin desplegar):** su código pasa a `ldaps://10.10.1.10:636`, con la CA montada en `conf/truststores` y `useTruststoreSpi=always`.
+
+**Incidente 20: un heredoc anidado.** Al editar con Python, el heredoc `EOF` se cerró en un `EOF` del texto insertado, y bash intentó ejecutar dos líneas sueltas (`cambio`, `fi`), que fallaron sin efecto. `git status` confirmó que no hubo cambios.
+- **Solución:** delimitador distinto (`PYEOF`).
+
 ---
 
 ## Resumen de incidentes (para la defensa)
@@ -792,6 +807,7 @@ Las tres sin intervención manual. Al terminar: correo 13/13, LDAP 11/11 y monit
 | 17 | Script de Samba abortaba | `grep` sin coincidencias con `set -e` | `\|\| true` |
 | 18 | E/S muy lenta en las VMs | NFS `sync` sobre VDI en HDD | Caché de E/S en el NAS: 215× en el NAS, 7,5× en ctl01 (§25) |
 | 19 | Falso negativo al validar LDAP | `a \| ! b` no es válido en bash | `! (a \| b)` |
+| 20 | Heredoc cerrado antes de tiempo | `EOF` dentro del texto | Delimitador único |
 
 ## Pendientes a confirmar antes de entregar
 

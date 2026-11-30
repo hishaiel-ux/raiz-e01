@@ -60,6 +60,38 @@ if [ "$actual" != "$(printf '%s\n' "${ACL[@]}")" ]; then
   cambio "ACL: sin lectura anonima; servicios y usuarios autenticados leen; contrasenas solo para autenticar"
 fi
 
+# ---------- 2b. TLS: CA propia del laboratorio, ldaps:/// y StartTLS; sin binds en claro ----------
+TLS=/etc/ldap/tls
+install -d -m 755 "$TLS"
+if [ ! -f "$TLS/ca.key" ]; then
+  openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj "/O=Grupo Litoral Cafe/CN=RAIZ CA de laboratorio" \
+    -keyout "$TLS/ca.key" -out "$TLS/ca.crt" 2>/dev/null
+  chmod 600 "$TLS/ca.key"; cambio "CA del laboratorio (10 anos)"
+fi
+if [ ! -f "$TLS/ldap01.crt" ]; then
+  openssl req -newkey rsa:2048 -nodes -subj "/CN=hq-xal-ldap01.int.litoralcafe.mx" \
+    -keyout "$TLS/ldap01.key" -out "$TLS/ldap01.csr" 2>/dev/null
+  printf 'subjectAltName=DNS:hq-xal-ldap01.int.litoralcafe.mx,DNS:hq-xal-ldap01,IP:10.10.1.10\nextendedKeyUsage=serverAuth\n' > "$TLS/ext.cnf"
+  openssl x509 -req -in "$TLS/ldap01.csr" -CA "$TLS/ca.crt" -CAkey "$TLS/ca.key" -CAcreateserial \
+    -days 825 -extfile "$TLS/ext.cnf" -out "$TLS/ldap01.crt" 2>/dev/null
+  rm -f "$TLS/ldap01.csr" "$TLS/ext.cnf"; cambio "certificado de ldap01 (SAN con 10.10.1.10)"
+fi
+chown root:openldap "$TLS/ldap01.key"; chmod 640 "$TLS/ldap01.key"
+if [ "$(L -b cn=config -s base olcTLSCertificateFile | sed -n 's/^olcTLSCertificateFile: //p')" != "$TLS/ldap01.crt" ]; then
+  printf 'dn: cn=config\nchangetype: modify\nreplace: olcTLSCACertificateFile\nolcTLSCACertificateFile: %s\n-\nreplace: olcTLSCertificateFile\nolcTLSCertificateFile: %s\n-\nreplace: olcTLSCertificateKeyFile\nolcTLSCertificateKeyFile: %s\n-\nreplace: olcTLSProtocolMin\nolcTLSProtocolMin: 3.3\n' \
+    "$TLS/ca.crt" "$TLS/ldap01.crt" "$TLS/ldap01.key" | ldapmodify -Q -Y EXTERNAL -H ldapi:/// >/dev/null
+  cambio "TLS en slapd (minimo TLS 1.2)"
+fi
+if ! grep -q '^SLAPD_SERVICES=.*ldaps:///' /etc/default/slapd; then
+  sed -i 's|^SLAPD_SERVICES=.*|SLAPD_SERVICES="ldap:/// ldaps:/// ldapi:///"|' /etc/default/slapd
+  systemctl restart slapd; cambio "slapd escucha tambien en ldaps:/// (636)"
+fi
+# ssf=56: exige cifrado en red (TLS da 128 o mas) y sigue aceptando ldapi local (71).
+if [ "$(L -b "$DB" -s base olcSecurity | sed -n 's/^olcSecurity: //p')" != "ssf=56" ]; then
+  printf 'dn: %s\nchangetype: modify\nreplace: olcSecurity\nolcSecurity: ssf=56\n' "$DB" | ldapmodify -Q -Y EXTERNAL -H ldapi:/// >/dev/null
+  cambio "olcSecurity ssf=56: sin binds ni busquedas en claro"
+fi
+
 # ---------- 3. Arbol de la ficha ----------
 secreto() {   # contrasena del usuario (la genera la primera vez) -> hash SSHA
   local u=$1 p
