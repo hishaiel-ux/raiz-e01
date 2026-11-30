@@ -4,7 +4,7 @@ IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
 PVE     := root@10.10.15.10
 BOOT    := aprovisionamiento/bootstrap
-.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
 bootstrap-plan:
@@ -38,6 +38,16 @@ check:
 destroy: doctor
 > -ssh $(PVE) 'ha-manager remove vm:101; ha-manager remove vm:102'
 > source $(SECRETS) && cd $(IAC) && tofu destroy -auto-approve -input=false
+
+# Servicios en contenedores sobre ctl01 (despues de 'make up'): correo, DNS y monitoreo.
+# 'servicios' exige CONFIRMO=1; 'validar' solo comprueba (envia un correo de prueba).
+servicios:
+> configuracion/correo/correo.sh desplegar
+> configuracion/monitoreo/monitoreo.sh desplegar
+
+validar:
+> configuracion/correo/correo.sh validar
+> configuracion/monitoreo/monitoreo.sh validar
 
 secrets-scan:
 > gitleaks detect --source . --redact
