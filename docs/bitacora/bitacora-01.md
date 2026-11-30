@@ -801,7 +801,13 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 - **VLAN de usuarios (R3) y DHCP (R5):** `configurar-router.sh` añade las VLAN 2, 18, 34 y 50 (`10.10.<v>.1/24`) y `dnsmasq` solo en ellas, con rango `.100-.250`, puerta `.1`, DNS `10.10.1.20` y dominio `int.litoralcafe.mx`. Ya no baja interfaces: solo levanta las nuevas (sin cortes). `validar-router.sh` comprueba las IPs y el DHCP.
 - **VPN sitio-a-nube (S11), lado del laboratorio:** `gw01.sh vpn` + `configurar-vpn.sh`. WireGuard iniciado desde gw01, llave privada solo en `/etc/wireguard` (600) y cadena `RAIZ-NUBE` con reglas mínimas. Probado en un *namespace* de red aislado del anfitrión: primera pasada con cambios, segunda `cambios=0`. Guía del otro extremo: `docs/vpn-nube.md`.
 
-**Bloqueo:** el gw01 real no acepta llave SSH ni tiene `sudo` (se administra con `su -`). Hace falta habilitar el acceso como en el NAS (§22) antes de desplegar R3 y la VPN. R3 cambia `/etc/network/interfaces` del gw01 real (regla dura: confirmación del responsable).
+**Acceso a gw01 (lo hizo el responsable):** `ssh-copy-id -p 2201` e instalación de `sudo` con `/etc/sudoers.d/90-raiz` (`NOPASSWD`, 440). La comprobación con `visudo` falló dentro de `su -c` porque su PATH no incluye `/usr/sbin`; se repitió como `sudo /usr/sbin/visudo -cf`: `parsed OK`.
+
+**Despliegue en el gw01 real (R3 confirmado por el responsable):** `VM=hq-xal-gw01 SSH_PORT=2201 gw01.sh configurar` → `cambios=3` (dnsmasq, `/etc/network/interfaces` con copia en `.orig`, `/etc/dnsmasq.d/raiz.conf`), sin bajar interfaces. `gw01.sh validar` **14/14**: VLAN 1/17/33/49 y de usuarios 2/18/34/50, dnsmasq activo en UDP 67, reenvío, MASQUERADE persistida y salida a Internet. Segunda pasada `cambios=0`. `make validar` y Gatus 17/17 sin cambios en el resto del laboratorio.
+
+**VPN en el gw01 real:** `gw01.sh vpn` instaló `wireguard-tools`, generó la llave (pública `Ko6lt65aCAXNoTZYnLJt2mzc8R7L8wV0fdCFHk4MGjs=`) y cargó la cadena `RAIZ-NUBE`; segunda pasada `cambios=0`. El túnel no se levanta hasta tener el extremo de Azure.
+
+**Sin probar:** que un cliente real obtenga IP por DHCP en una VLAN de usuarios (no hay VM cliente por RAM).
 
 ---
 

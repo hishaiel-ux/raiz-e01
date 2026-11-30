@@ -41,4 +41,4 @@ El resto se descarta, incluido el acceso a gw01 por SSH desde la nube. Del labor
    ```
 4. **Comprobar:** `wg show` en ambos extremos (handshake reciente); desde la VM de Azure, `curl http://10.10.1.11:8080/realms/litoralcafe` debe responder, y `ssh 10.10.1.1` **no**.
 
-**Estado:** el lado del laboratorio está escrito y sus reglas se probaron en un *namespace* aislado (idempotentes). **No está desplegado:** falta el acceso administrativo a gw01 y el extremo de Azure. Cuando la VM de Azure se destruya (condición C3), el túnel queda sin handshake, y no pasa nada más.
+**Estado:** lado del laboratorio **desplegado** en gw01 (llave y reglas; bitácora §29). Llave pública de gw01: `Ko6lt65aCAXNoTZYnLJt2mzc8R7L8wV0fdCFHk4MGjs=`. **Falta el extremo de Azure.** Cuando la VM de Azure se destruya (condición C3), el túnel queda sin handshake, y no pasa nada más.
