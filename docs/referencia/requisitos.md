@@ -63,8 +63,8 @@
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
 | H1 | Hipervisor `hq-xal-hv01` (tipo 1, a elección) | F p.9 | Hecho |
-| H2 | Reconstruir un componente elegido al azar solo con código y runbook, sin configuración manual | P p.7 | Parcial: hay código para VMs, gw01, NAS, correo y monitoreo; sin runbook |
-| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: HA 167 s, `make up` 11m12s, instalación de gw01 ~17 min y de NAS ~29 min (§17, §18) |
+| H2 | Reconstruir un componente elegido al azar solo con código y runbook, sin configuración manual | P p.7 | Parcial: runbook escrito; ensayo real del contenedor de correo en 107 s sin pasos manuales (§23); Proxmox y la restauración de ctl01 tienen pasos manuales declarados |
+| H3 | RTO objetivo y medido por componente | P p.7 | Parcial: medidos HA 167 s, `make up` 11m12s, contenedor de correo 107 s (§23), respaldo 14,7 s; el resto estimado o sin medir en `docs/runbook.md` |
 | H4 | Detectar la falla en el monitoreo durante el simulacro | P p.7 | Hecho para servicios con comprobación: alerta en 43 s (§21) |
 | H5 | (Opcional) Nube privada, p. ej. Proxmox en clúster, con el mismo código | P p.9 | Parcial: clúster montado a mano; `pve.sh` coincide con él (§19) |
 
@@ -108,7 +108,7 @@
 | E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Pendiente |
 | E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Pendiente |
 | E5 | Informe de rendimiento (ver T2) | P p.6 | Pendiente |
-| E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Pendiente |
+| E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 10 componentes; RTO medido solo en 4 |
 | E7 | Video completo de la construcción desde vacío hasta el tablero con todos los hosts activos | P p.7 | Pendiente |
 | E8 | Evidencia de costos y destrucción de la nube | P p.7 | Pendiente |
 | E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Pendiente |
