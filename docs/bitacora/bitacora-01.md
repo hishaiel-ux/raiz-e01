@@ -727,6 +727,32 @@ configuracion/directorio/ldap.sh validar                # 11 pruebas desde ctl01
 
 **Límites:** LDAP sin TLS dentro de la VLAN 1 (deuda: LDAPS). Samba del NAS aún usa cuentas locales, no el LDAP. La contraseña de `keycloak` debe pasarse al responsable de Keycloak por un canal privado, nunca por Git ni por chat.
 
+## 25. Caché de E/S del anfitrión en el NAS [MEDIDO] (29-nov-2026)
+
+**Motivo:** incidente 18. Antes del cambio, una prueba de 300 escrituras de 4 KB con `oflag=dsync` daba **38,5 kB/s en el NAS** (~9 escrituras/s) y **17,1 kB/s en ctl01**, cuyo disco va por NFS.
+
+**Procedimiento (ventana de 20:34 a 20:38):**
+```
+ha-manager set vm:101 --state stopped; ha-manager set vm:102 --state stopped; qm shutdown 100   # 57 s
+ssh usuario1@10.10.15.12 'sudo systemctl poweroff'                                              # quórum siguió: 2 de 3 votos
+VBoxManage storagectl ben-coa-nas01 --name SATA --hostiocache on
+VBoxManage startvm ben-coa-nas01 --type headless                                                # SSH en 48 s; RAID [UU]; NFS activo en ambos nodos
+ha-manager set vm:101 --state started; ha-manager set vm:102 --state started; qm start 100       # ctl01 por SSH en 51 s
+```
+
+| Prueba (`dd bs=4k count=300 oflag=dsync`) | Antes | Después |
+|---|---|---|
+| NAS, en `/srv/storage` (RAID1) | 38,5 kB/s | **8,3 MB/s** (~215×) |
+| ctl01 (qcow2 sobre NFS `sync`) | 17,1 kB/s | **128 kB/s** (~7,5×) |
+
+**Validación después:** `make validar` (correo, LDAP y monitoreo) y `compartido.sh validar`, todos `fallos=0`. El quórum volvió a 3 votos.
+
+**Riesgo aceptado:** con la caché del anfitrión, un corte de luz o un cuelgue del anfitrión puede perder escrituras recientes del NAS, aunque el NAS haya confirmado el `fsync`. Es aceptable en un laboratorio; los respaldos siguen dentro del mismo NAS (deuda).
+
+**Pendiente:** ctl01 sigue lento (128 kB/s) por la cadena qcow2 → NFS `sync`. Las opciones (export `async` o caché `writeback` en los discos de Proxmox) cambian la durabilidad y no se aplicaron. El NAS conserva una cadena de 5 instantáneas (discos diferenciales); no se tocó.
+
+**Además:** el despliegue de Keycloak (§26, pendiente) se detuvo porque la conexión a Internet del anfitrión bajó a 7-14 kB/s. El `apt-get` quedó huérfano en idp01 y se terminó a mano; `dpkg --audit` sin problemas.
+
 ---
 
 ## Resumen de incidentes (para la defensa)
@@ -750,7 +776,7 @@ configuracion/directorio/ldap.sh validar                # 11 pruebas desde ctl01
 | 15 | Faltaban `docker`, TLS de `swaks` | `--no-install-recommends` | Declarar los paquetes |
 | 16 | Falsos negativos al validar el correo | opción inválida; archivo en `tmp/` | Corregir la validación |
 | 17 | Script de Samba abortaba | `grep` sin coincidencias con `set -e` | `\|\| true` |
-| 18 | E/S muy lenta en las VMs | NFS `sync` sobre VDI en HDD | Pendiente: caché de E/S o SSD |
+| 18 | E/S muy lenta en las VMs | NFS `sync` sobre VDI en HDD | Caché de E/S en el NAS: 215× en el NAS, 7,5× en ctl01 (§25) |
 | 19 | Falso negativo al validar LDAP | `a \| ! b` no es válido en bash | `! (a \| b)` |
 
 ## Pendientes a confirmar antes de entregar
