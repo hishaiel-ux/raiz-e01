@@ -66,7 +66,7 @@ git config core.hooksPath .githooks
 | 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
 | 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS) y monitoreo (17) | ~1 min |
 
-Comprobaciones de estado que no cambian nada: `pve.sh comprobar` (Proxmox, 31 puntos) y `make check` (OpenTofu sin cambios = código 0).
+Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pantalla), `pve.sh comprobar` (Proxmox, 31 puntos), `make check` (OpenTofu sin cambios = código 0) y `make as-built` (genera `docs/as-built.md`).
 
 **Tablero de monitoreo:** `configuracion/monitoreo/monitoreo.sh tablero` muestra el túnel SSH; después abre `http://127.0.0.1:8080`.
 
