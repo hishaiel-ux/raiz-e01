@@ -1,0 +1,56 @@
+# Identidad (U5) en hq-xal-idp01: Keycloak (realm litoralcafe, federado con el OpenLDAP de ldap01)
+# y Grafana como segundo servicio con inicio de sesion unico (cliente OIDC "monitoreo").
+# Secretos en /opt/raiz/identidad/*.env del servidor (600), nunca en Git.
+name: raiz-identidad
+
+services:
+  db:
+    image: postgres:17-alpine
+    env_file: /opt/raiz/identidad/db.env
+    volumes:
+      - /opt/raiz/identidad/postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    mem_limit: 192m
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start"]
+    env_file: /opt/raiz/identidad/keycloak.env
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_HOSTNAME: "http://${RAIZ_IP:?}:8080"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: "-XX:MaxRAMPercentage=65"
+    ports:
+      - "${RAIZ_IP:?}:8080:8080"
+      - "${RAIZ_IP:?}:9000:9000"     # /health/ready
+    depends_on: [db]
+    restart: unless-stopped
+    mem_limit: 768m
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    env_file: /opt/raiz/identidad/grafana.env
+    environment:
+      GF_SERVER_ROOT_URL: "http://${RAIZ_IP:?}:3000"
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+      GF_AUTH_GENERIC_OAUTH_NAME: "Keycloak (litoralcafe)"
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: "monitoreo"
+      GF_AUTH_GENERIC_OAUTH_SCOPES: "openid profile email"
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: "http://${RAIZ_IP:?}:8080/realms/litoralcafe/protocol/openid-connect/auth"
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: "http://${RAIZ_IP:?}:8080/realms/litoralcafe/protocol/openid-connect/token"
+      GF_AUTH_GENERIC_OAUTH_API_URL: "http://${RAIZ_IP:?}:8080/realms/litoralcafe/protocol/openid-connect/userinfo"
+      GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH: "preferred_username"
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: "contains(groups[*], 'ti') && 'Admin' || 'Viewer'"
+      GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP: "true"
+      GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "${RAIZ_IP:?}:3000:3000"
+    volumes:
+      - /opt/raiz/identidad/grafana:/var/lib/grafana
+    depends_on: [keycloak]
+    restart: unless-stopped
+    mem_limit: 192m
