@@ -37,6 +37,7 @@ services:
     image: grafana/grafana:13.3.2
     env_file: /opt/raiz/identidad/grafana.env
     environment:
+      GOMEMLIMIT: "300MiB"     # el recolector de Go libera antes de tocar mem_limit
       GF_SERVER_ROOT_URL: "http://${RAIZ_IP:?}:3000"
       GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
       GF_AUTH_GENERIC_OAUTH_NAME: "Keycloak (litoralcafe)"
@@ -56,4 +57,4 @@ services:
       - /opt/raiz/identidad/grafana:/var/lib/grafana
     depends_on: [keycloak]
     restart: unless-stopped
-    mem_limit: 320m    # 192m: OOM del cgroup en el primer arranque (carga de plugins)
+    mem_limit: 448m    # 192m y 320m: OOM del cgroup (arranque y primer login OAuth); ver GOMEMLIMIT

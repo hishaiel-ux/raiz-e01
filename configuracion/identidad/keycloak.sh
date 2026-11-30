@@ -60,7 +60,8 @@ probar "realm $R publica su configuracion OIDC"         bash -c "curl -fsS $K/re
 probar "imendoza (usuario LDAP) obtiene token"          bash -c "$(declare -f token campo); token imendoza /root/raiz-ldap/imendoza | campo 'assert \"access_token\" in d'"
 probar "contrasena incorrecta rechazada"                bash -c "! curl -sS $T -d grant_type=password -d client_id=validacion -d username=imendoza -d password=incorrecta | grep -q access_token"
 probar "el token incluye el grupo planta-coatepec"      bash -c "$(declare -f token campo grupos); grupos | grep -qw planta-coatepec"
-probar "rsolis (TI) bloqueado hasta configurar MFA"     bash -c "$(declare -f token campo); token rsolis /root/raiz-ldap/rsolis | grep -q 'not fully set up'"
+# Sin TOTP registrado responde 'not fully set up'; con TOTP, 'invalid_grant'. En ambos casos: sin token.
+probar "rsolis (TI) sin token solo con contrasena (MFA)"  bash -c "$(declare -f token campo); token rsolis /root/raiz-ldap/rsolis | campo 'assert \"access_token\" not in d and d.get(\"error\")'"
 probar "Grafana responde"                               bash -c "curl -fsS $G/api/health | grep -q ok"
 probar "Grafana redirige el inicio de sesion a Keycloak" bash -c "curl -sS -o /dev/null -w '%{redirect_url}' $G/login/generic_oauth | grep -q '$K/realms/$R/protocol/openid-connect/auth'"
 echo "fallos=$fallos"

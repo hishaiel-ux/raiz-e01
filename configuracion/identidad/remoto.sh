@@ -82,6 +82,11 @@ if ! "${KC[@]}" get "realms/$REALM" >/dev/null 2>&1; then
     -s sslRequired=external        # OTP por defecto: TOTP, 6 digitos, 30 s (pasar solo parte de la politica causa NPE en 26.8)
   cambio "realm $REALM"
 fi
+# Eventos de login y de alta de OTP (evidencia de S7/X3); caducan a los 7 dias para no llenar PostgreSQL.
+if [ "$(kget "realms/$REALM" | j 'print(d.get("eventsEnabled", False), d.get("eventsExpiration"))')" != "True 604800" ]; then
+  "${KC[@]}" update "realms/$REALM" -s eventsEnabled=true -s eventsExpiration=604800
+  cambio "eventos del realm $REALM (7 dias)"
+fi
 
 # ---------- 5. Federacion LDAP (solo lectura) y grupos ----------
 LDAP_ID=$(kget components -r $REALM -q name=ldap-raiz | j 'print(d[0]["id"] if d else "")')

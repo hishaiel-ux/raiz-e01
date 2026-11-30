@@ -62,8 +62,8 @@ Bootstrap desatendido de gw01 y NAS en VMs de prueba (borradas). `pve.sh comprob
 ctl01 (Docker): correo SPF/DKIM/DMARC (13/13), CoreDNS, Gatus (20/20 con Keycloak y Grafana, alerta por correo 43 s), respaldo diario al NAS y `restaurar` automático.
 ldap01: OpenLDAP con el árbol de la ficha y TLS obligatorio (13/13). NAS: SMB por sede con ACL (11/11). Caché de E/S del anfitrión en el NAS (215×).
 RTO medidos: correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s, identidad 199 s, restauración 88 s. README, runbook, ADR 01-06 y diagramas escritos.
-idp01: Keycloak 26.8 + Grafana con OIDC/LDAP y MFA para TI (`keycloak.sh validar` 8/8, idempotente; bitácora §30).
-**Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo, login interactivo en Grafana y alta de TOTP.
+idp01: Keycloak 26.8 + Grafana con OIDC/LDAP y MFA para TI (`keycloak.sh validar` 8/8, idempotente; SSO y TOTP probados con navegador, bitácora §30 y §32).
+**Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo.
 **Pendiente:** nube y C3 (compañero, Azure), Windows (deuda declarada por RAM), retirar NAT temporal de hv01/hv02 (`nic3`), firmar ADR, reproducción en otra máquina.
 Incidente sin resolver: hv01 y hv02 se reiniciaron a la vez; sin OOM, sin panic y sin suspensión del anfitrión en su diario.
 
