@@ -56,4 +56,4 @@ services:
       - /opt/raiz/identidad/grafana:/var/lib/grafana
     depends_on: [keycloak]
     restart: unless-stopped
-    mem_limit: 192m
+    mem_limit: 320m    # 192m: OOM del cgroup en el primer arranque (carga de plugins)

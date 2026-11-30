@@ -27,11 +27,12 @@ variable "vms" {
     ha       = bool
     enabled  = bool
     admin_ip = optional(string)
+    cpu_type = optional(string, "kvm64") # kvm64 por estabilidad de la anidacion AMD (ADR-01)
   }))
   default = {
     "hq-xal-ctl01"   = { vm_id = 100, node = "hq-xal-hv01", os = "linux", cores = 2, mem = 1024, disk_gb = 20, vlan = 1, ip = "10.10.1.20/24", gw = "10.10.1.1", ha = false, enabled = true, admin_ip = "10.10.15.20/24" }
     "hq-xal-ldap01"  = { vm_id = 101, node = "hq-xal-hv01", os = "linux", cores = 2, mem = 1024, disk_gb = 20, vlan = 1, ip = "10.10.1.10/24", gw = "10.10.1.1", ha = true, enabled = true }
-    "hq-xal-idp01"   = { vm_id = 102, node = "hq-xal-hv02", os = "linux", cores = 2, mem = 2048, disk_gb = 20, vlan = 1, ip = "10.10.1.11/24", gw = "10.10.1.1", ha = true, enabled = true }
+    "hq-xal-idp01"   = { vm_id = 102, node = "hq-xal-hv02", os = "linux", cores = 2, mem = 2048, disk_gb = 20, vlan = 1, ip = "10.10.1.11/24", gw = "10.10.1.1", ha = true, enabled = true, cpu_type = "x86-64-v2-AES" } # Keycloak (UBI 9) exige x86-64-v2
     "hq-xal-mon01"   = { vm_id = 103, node = "hq-xal-hv02", os = "linux", cores = 2, mem = 2048, disk_gb = 25, vlan = 1, ip = "10.10.1.12/24", gw = "10.10.1.1", ha = false, enabled = false }
     "ben-coa-mail01" = { vm_id = 201, node = "hq-xal-hv01", os = "linux", cores = 2, mem = 1536, disk_gb = 25, vlan = 17, ip = "10.10.17.10/24", gw = "10.10.17.1", ha = true, enabled = false }
     "ben-hua-srv01"  = { vm_id = 301, node = "hq-xal-hv02", os = "linux", cores = 2, mem = 1024, disk_gb = 20, vlan = 33, ip = "10.10.33.10/24", gw = "10.10.33.1", ha = false, enabled = false }

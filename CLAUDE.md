@@ -19,6 +19,7 @@ Responde siempre en español, con pasos cortos y concretos.
 3. **Discos del NAS**: identificar por `/dev/disk/by-id/` o número de serie, jamás por letra `sdX` (ya cambió entre reinicios).
    `--assume-clean` solo en discos nuevos y vacíos confirmados.
 4. **Anidación AMD (frágil).** No usar CPU `host`, ni `virt-customize` dentro de hv01/hv02. Mantener `kvm64` y cloud-init vendor-data.
+   **Excepción aprobada (29-nov-2026):** solo idp01 usa `x86-64-v2-AES` (`cpu_type` en `variables.tf`), porque Keycloak (UBI 9) exige x86-64-v2. Si aparece un *Guru Meditation* en hv02, volver a `kvm64`.
    hv01 ya sufrió *Guru Meditation* (`VERR_SVM_UNKNOWN_EXIT`) dos veces, más un reinicio simultáneo de ambos nodos sin causa confirmada.
 5. **OpenTofu.** Tras cualquier `-target`, correr `tofu plan` completo. Mantener `lifecycle { ignore_changes = [node_name] }`.
    `make check` debe devolver código 0. Si un plan dice `must be replaced` o `to destroy`, detenerse y consultar.
@@ -61,14 +62,15 @@ Bootstrap desatendido de gw01 y NAS en VMs de prueba (borradas). `pve.sh comprob
 ctl01 (Docker): correo SPF/DKIM/DMARC (13/13), CoreDNS, Gatus (17/17, alerta por correo 43 s), respaldo diario al NAS y `restaurar` automático.
 ldap01: OpenLDAP con el árbol de la ficha y TLS obligatorio (13/13). NAS: SMB por sede con ACL (11/11). Caché de E/S del anfitrión en el NAS (215×).
 RTO medidos: correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s, restauración 88 s. README, runbook, ADR 01-06 y diagramas escritos.
-**Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo, Keycloak/Grafana (código listo en `configuracion/identidad/`; despliegue detenido por Internet lento, 7-14 kB/s).
-**Pendiente:** desplegar Keycloak (cuando haya red), nube y C3 (compañero, Azure), Windows (deuda declarada por RAM), retirar NAT temporal de hv01/hv02 (`nic3`), firmar ADR, reproducción en otra máquina.
+idp01: Keycloak 26.8 + Grafana con OIDC/LDAP y MFA para TI (`keycloak.sh validar` 8/8, idempotente; bitácora §30).
+**Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo, login interactivo en Grafana y alta de TOTP.
+**Pendiente:** nube y C3 (compañero, Azure), Windows (deuda declarada por RAM), retirar NAT temporal de hv01/hv02 (`nic3`), firmar ADR, reproducción en otra máquina.
 Incidente sin resolver: hv01 y hv02 se reiniciaron a la vez; sin OOM, sin panic y sin suspensión del anfitrión en su diario.
 
 ## Prioridad actual
 - El objetivo es práctico: que funcione y se reproduzca en otra máquina con VirtualBox. La documentación (ADR, runbook) solo cuando el usuario la pida; el README ya existe porque C1 exige un punto de entrada documentado.
 - Tiempo limitado (menos de 10 horas útiles al empezar; ~5 usadas el 29-nov). Evita tareas largas que no pesen en la reproducibilidad.
-- RAM muy justa: ctl01 ~555 MB libres; ldap01 ~730 MB; idp01 ~1.7 GB (Keycloak pedirá ~1.15 GB); hv01 ~650 MB; hv02 ~1.7 GB. Herramientas ligeras justificadas por RAM son aceptables (ADR).
+- RAM muy justa: ctl01 ~555 MB libres; ldap01 ~730 MB; idp01 ~706 MB con Keycloak+Grafana+PostgreSQL; hv01 ~650 MB; hv02 ~1.7 GB. Herramientas ligeras justificadas por RAM son aceptables (ADR).
 - El usuario pidió menos confirmaciones: trabajar por bloques y reportar; confirmar solo la regla 2 y los push.
 - Proxmox no se puede instalar con `VBoxManage unattended` (la ISO no es reconocida): sigue manual hasta validar otro método.
 - Windows es el trabajo más caro y riesgoso por la RAM: déjalo para el final, como deuda técnica declarada si hace falta.
