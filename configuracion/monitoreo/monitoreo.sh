@@ -36,6 +36,8 @@ endpoint() {   # nombre grupo destino
       printf '    conditions: ["[DNS_RCODE] == NOERROR", "[BODY] == pat(*.*.*.*)"]\n' ;;
     http://*)     # servicio interno sin TLS (p. ej. /health de Keycloak o Grafana): basta HTTP 200
       printf '    url: "%s"\n    conditions: ["[STATUS] == 200"]\n' "$d" ;;
+    https-interna://*)   # CA interna (Caddy emite certificados de 12 h): solo el codigo HTTP
+      printf '    url: "https://%s"\n    client:\n      insecure: true\n    conditions: ["[STATUS] == 200"]\n' "${d#https-interna://}" ;;
     https://*)
       printf '    url: "%s"\n    conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 48h"]\n' "$d" ;;
     *) morir "destino no reconocido: $d" ;;
@@ -75,7 +77,10 @@ EOF
     case $n in ''|\#*) continue ;; esac
     endpoint "$n" "$g" "$d"
   done < "$AQUI/inventario.tsv"
-  [ -z "${NUBE_URL:-}" ] || endpoint nube-portal nube "$NUBE_URL"
+  # La URL del portal en la nube sale del estado de OpenTofu si existe (o de NUBE_URL).
+  local nube=${NUBE_URL:-}
+  [ -n "$nube" ] || nube=$(cd "$RAIZ/aprovisionamiento/nube" 2>/dev/null && tofu output -raw url_portal 2>/dev/null) || nube=""
+  case $nube in https://*) endpoint nube-portal nube "$nube/salud" ;; esac
 }
 
 desplegar() {
