@@ -4,7 +4,7 @@
 - **P** = `ProyectoIntegradorFinal_RAIZComoCodigo_ProyectoRAIZ_Estudiante.pdf`
 - **F** = `CasoRAIZ_GrupoLitoralCafe_FichaMaestra_v2.pdf`. Si contradice a una actividad, prevalece la ficha (F p.3). Sus convenciones de la sección 6 son obligatorias en el proyecto final (F p.3).
 
-**Estado** al 29-11-2026, 22:40 (S10, S11, S12, S14, R1, R6, G6, X5, X6, A5, C3, E8, T2, H3, E3 y E9 actualizados el 07-12-2026), según `docs/contexto/RAIZ_contexto_compacto_v2.md` y `docs/bitacora/bitacora-01.md` (sección indicada como §). Valores: `Hecho`, `Parcial` o `Pendiente`. Sin evidencia = `Pendiente`. "VM de prueba" significa que se validó en una copia aislada (`*-test`), no sobre la VM real.
+**Estado** al 29-11-2026, 22:40 (S10, S11, S12, S14, R1, R6, G6, X5, X6, A5, C3, E8, T2, H3, E3, E9 y G4 actualizados el 07-12-2026), según `docs/contexto/RAIZ_contexto_compacto_v2.md` y `docs/bitacora/bitacora-01.md` (sección indicada como §). Valores: `Hecho`, `Parcial` o `Pendiente`. Sin evidencia = `Pendiente`. "VM de prueba" significa que se validó en una copia aislada (`*-test`), no sobre la VM real.
 
 ## Condiciones de aprobación (sin ellas no se evalúa)
 
@@ -76,7 +76,7 @@
 | G1 | Todo en un repositorio Git, un punto de entrada para crear y otro para destruir | P p.4-5 | Parcial: remoto privado en GitHub; `make destroy` solo cubre 100/101/102 |
 | G2 | Idempotencia: ejecutar dos veces no produce cambios | P p.4-5 | Hecho para lo desplegado: `make check` = 0 y `make servicios` ×2 con `cambios=0` en todo (§28); la Capa 0 solo en VMs de prueba |
 | G3 | Estructura sugerida (`README.md`, `Makefile`, `docs/`, `aprovisionamiento/`, `configuracion/`, `contenedores/`, `pruebas/`) | F p.7-8 | Hecho: `README.md`, `Makefile`, `docs/`, `aprovisionamiento/`, `configuracion/`, `contenedores/`, `pruebas/` |
-| G4 | Ningún cambio a la rama principal sin revisión de otro integrante; el historial es evidencia individual | P p.6 | Parcial: plantilla de PR, `CODEOWNERS` y CI (§29); falta activar la protección de rama en GitHub |
+| G4 | Ningún cambio a la rama principal sin revisión de otro integrante; el historial es evidencia individual | P p.6 | Parcial: plantilla de PR, `CODEOWNERS` y CI (§29); regla de protección de `main` creada el 07-12 (PR con 1 aprobación y checks), pero GitHub la marca *Not enforced*: en un repositorio privado de cuenta gratuita no se aplica (hace falta GitHub Pro o una organización Team). Solicitado el Student Developer Pack (Pro); mientras tanto, límite declarado de la plataforma |
 | G5 | H2: el punto de entrada levanta al menos dos sedes y el portal en nube; enlace al repo y video corto | P p.6 | Pendiente |
 | G6 | Nombres `raiz-<equipo>-<sitio>-<recurso>` y etiquetas `proyecto`, `equipo`, `sitio`, `responsable`, `expira` en nube | F p.7 | Hecho **[VALIDADO 07-12]**: 13 recursos `raiz-e01-nube-*` con las cinco etiquetas (`responsable` = matrícula, `expira` = 2026-12-31) |
 
