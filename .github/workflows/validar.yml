@@ -1,0 +1,39 @@
+# Integracion continua (reto avanzado, P p.9): valida sintaxis y buenas practicas del codigo de
+# infraestructura en cada cambio. No necesita secretos ni acceso al laboratorio.
+name: validar
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # historial completo para la busqueda de secretos
+
+      - name: Secretos en todo el historial (Gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.16.0 detect --source /repo --redact -v
+
+      - name: Scripts Bash (ShellCheck)
+        run: |
+          shellcheck --version
+          find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 shellcheck -x
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.13.10
+
+      - name: OpenTofu (formato y validacion, sin backend ni credenciales)
+        working-directory: aprovisionamiento
+        run: |
+          tofu fmt -check -recursive
+          tofu init -backend=false -input=false
+          tofu validate

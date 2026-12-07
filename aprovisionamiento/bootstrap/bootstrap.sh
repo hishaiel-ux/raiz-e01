@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Capa 0 desde VirtualBox vacio: redes -> gw01 -> NAS -> VMs de Proxmox.
+# Uso: bootstrap.sh plan            (solo lectura: muestra pasos y requisitos)
+#      CONFIRMO=1 bootstrap.sh ejecutar
+# El RAID del NAS se crea solo si ademas se define CONFIRMO_RAID=1.
+# Limite declarado: Proxmox se instala a mano (ver hv/hv.sh datos). Despues, pve/pve.sh
+# configura red, cluster, QDevice, NFS, plantilla 9000 y API (paso a paso, con CONFIRMO=1).
+set -euo pipefail
+
+AQUI=$(cd "$(dirname "$0")" && pwd)
+ESTADO=${RAIZ_REDES:-$HOME/.config/raiz/redes.env}
+GW=hq-xal-gw01
+NAS=ben-coa-nas01
+HVS="hq-xal-hv01 hq-xal-hv02"
+# Presupuesto medido (MB): gw01 512, NAS 1536, hv01 4608, hv02 4608
+RAM_TOTAL=$(( 512 + 1536 + 4608 + 4608 ))
+
+morir() { echo "ERROR: $*" >&2; exit 1; }
+existe() { VBoxManage showvminfo "$1" >/dev/null 2>&1; }
+
+plan() {
+  local total libre
+  total=$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo)
+  libre=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
+  echo "== Requisitos"
+  for c in VBoxManage ssh ssh-keygen base64 gitleaks; do
+    command -v "$c" >/dev/null && echo "OK    $c" || echo "FALTA $c"
+  done
+  lsmod | grep -qE '^kvm(_amd|_intel)? ' && echo "FALTA descargar KVM del anfitrion (VERR_SVM_IN_USE)" || echo "OK    KVM descargado"
+  echo "RAM total $total MB; las VMs de Capa 0 piden $RAM_TOTAL MB"
+  echo "Disco libre en \$HOME: ${libre} GB (estimado necesario: ~200 GB con NAS de 120 GB)"
+  for i in debian-13.8.0-amd64-netinst.iso proxmox-ve_9.3-1.iso; do
+    [ -f "$HOME/isos/$i" ] && echo "OK    ISO $i" || echo "FALTA ISO $HOME/isos/$i"
+  done
+  echo "== Redes"; "$AQUI/redes.sh" detectar
+  echo "== VMs"
+  for v in $GW $NAS $HVS; do existe "$v" && echo "EXISTE $v (se omite)" || echo "CREAR  $v"; done
+  echo "== Pasos de 'ejecutar'"
+  cat <<EOF
+  1. redes.sh crear
+  2. gw01.sh crear/instalar/configurar/validar  (VM=$GW, trunk host-only, SSH 2201)
+  3. nas01.sh crear/instalar/configurar/validar (VM=$NAS, discos 20+2x120 GB, SSH 2202)
+  4. hv.sh crear para $HVS
+  5. MANUAL: instalar Proxmox en cada nodo (hv.sh datos <vm>), expulsar la ISO y ssh-copy-id root@<ip>
+  6. pve/pve.sh nodo <vm> | cluster | qdevice | almacenamiento | plantilla | api; luego pve.sh comprobar
+EOF
+}
+
+ejecutar() {
+  [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1 para crear VMs"
+  "$AQUI/redes.sh" crear
+  # shellcheck disable=SC1090
+  . "$ESTADO"
+
+  if existe "$GW"; then echo "Se omite $GW: ya existe"; else
+    export VM=$GW TRUNK="hostonly:$RAIZ_TRUNK_IF" SSH_PORT=2201
+    for p in crear instalar configurar validar; do "$AQUI/gw01/gw01.sh" "$p"; done
+  fi
+
+  if existe "$NAS"; then echo "Se omite $NAS: ya existe"; else
+    export VM=$NAS ADMIN="hostonly:$RAIZ_ADMIN_IF" TRUNK="hostonly:$RAIZ_TRUNK_IF" \
+           SSH_PORT=2202 SYS_GB=20 RAID_GB=120 RAM_FINAL=1536
+    for p in crear instalar configurar validar; do "$AQUI/nas01/nas01.sh" "$p"; done
+  fi
+
+  for v in $HVS; do
+    if existe "$v"; then echo "Se omite $v: ya existe"; else "$AQUI/hv/hv.sh" crear "$v"; fi
+  done
+  echo "Capa 0 lista hasta la instalacion manual de Proxmox; despues: pve/pve.sh (ver plan)."
+}
+
+case ${1:-plan} in
+  plan|ejecutar) "$1" ;;
+  *) echo "Uso: $0 plan | CONFIRMO=1 $0 ejecutar" >&2; exit 2 ;;
+esac

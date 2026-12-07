@@ -3,7 +3,15 @@ SHELL   := /bin/bash
 IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
 PVE     := root@10.10.15.10
-.PHONY: doctor init up ha check destroy secrets-scan
+BOOT    := aprovisionamiento/bootstrap
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built contexto
+
+# Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
+bootstrap-plan:
+> $(BOOT)/bootstrap.sh plan
+
+bootstrap:
+> $(BOOT)/bootstrap.sh ejecutar
 
 doctor:
 > @command -v tofu >/dev/null || { echo "FALTA tofu"; exit 1; }
@@ -31,5 +39,30 @@ destroy: doctor
 > -ssh $(PVE) 'ha-manager remove vm:101; ha-manager remove vm:102'
 > source $(SECRETS) && cd $(IAC) && tofu destroy -auto-approve -input=false
 
+# Servicios (despues de 'make up'): correo, DNS y monitoreo en ctl01; directorio LDAP en ldap01; Keycloak + Grafana en idp01.
+# 'servicios' exige CONFIRMO=1; 'validar' solo comprueba (envia un correo de prueba).
+servicios:
+> configuracion/correo/correo.sh desplegar
+> configuracion/directorio/ldap.sh desplegar
+> configuracion/identidad/keycloak.sh desplegar
+> configuracion/monitoreo/monitoreo.sh desplegar
+
+validar:
+> configuracion/correo/correo.sh validar
+> configuracion/directorio/ldap.sh validar
+> configuracion/identidad/keycloak.sh validar
+> configuracion/monitoreo/monitoreo.sh validar
+
+# Solo lectura: resumen en una pantalla y ficha as-built generada desde el codigo.
+estado:
+> @pruebas/estado.sh
+
+as-built:
+> pruebas/as-built.sh
+
 secrets-scan:
 > gitleaks detect --source . --redact
+
+# Paquetes de contexto para la IA de cada integrante (docs/paquetes/integrante-N.md); solo lee archivos de Git.
+contexto:
+> docs/paquetes/generar.sh

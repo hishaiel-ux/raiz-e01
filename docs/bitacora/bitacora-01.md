@@ -563,6 +563,280 @@ Script `aprovisionamiento/bootstrap/gw01/gw01.sh`. Trunk en la red interna aisla
 
 **No probado:** clientes reales detrás del router y el modo `TRUNK=hostonly:<interfaz>` para el gw01 real.
 
+## 18. NAS desatendido, VM de prueba `nas01-test` [SCRIPT] (29-nov-2026)
+
+Script `aprovisionamiento/bootstrap/nas01/nas01.sh`. ADMIN en `raiz-test-admin`, TRUNK en `raiz-test-trunk` (la misma red que `gw01-test`), SSH por NAT en `127.0.0.1:2298`, RAID de 2×2 GB. El NAS real no se tocó.
+
+```
+./nas01.sh crear                          # pide la contraseña
+RAM_FINAL=1024 ./nas01.sh instalar        # instala; después crea los discos del RAID con serie fija
+./nas01.sh configurar                     # sin CONFIRMO_RAID: muestra los discos y para (código 3)
+CONFIRMO_RAID=1 ./nas01.sh configurar     # RAID, ext4, NFS, qnetd, red; reinicia y repite
+./nas01.sh validar                        # 19 comprobaciones
+```
+
+**Validación:**
+- instalación sin intervención: SSH a las 15:56 (unos 29 min con las dos VMs de prueba encendidas);
+- los discos del RAID se conectan después de instalar: el preseed de VirtualBox particiona `/dev/sda`;
+- serie fijada con `setextradata ... ahci/0/Config/PortN/SerialNumber`: Debian ve `ata-VBOX_HARDDISK_RAIZRAID1/2` (funciona en VirtualBox 7.2.22);
+- sin `CONFIRMO_RAID=1` no se modificó ningún disco;
+- primera pasada `cambios=9`, segunda `cambios=1` (ver incidente 13), tercera `cambios=0`;
+- `validar`: 19/19 OK, incluidos RAID `[UU]`, montaje por etiqueta, export solo para `.10` y `.11`, puertos 2049 y 5403, una sola ruta por `10.10.17.1`, ping a `gw01-test` y salida a Internet **a través del router de prueba**.
+
+**Incidente 13: `/etc/resolv.conf` reescrito al reiniciar.** La segunda pasada volvió a escribir `nameserver 1.1.1.1`.
+- **Causa probable, no confirmada:** `dhcpcd` restauró el archivo al apagarse, porque la NIC NAT aún usaba DHCP antes del reinicio. Después ya no corre DHCP y la tercera pasada dio `cambios=0`.
+- **Comprobación:** tras otro reinicio (SSH en 47 s), `resolv.conf` no cambió (mismo md5), el RAID se ensambló solo `[UU]`, `configurar` dio `cambios=0` y `validar` 19/19. Es coherente con la causa probable, pero no la demuestra.
+
+**Incidente 14: falso negativo de la ruta por defecto en `validar`.** `ip route` termina la línea con un espacio.
+- **Solución:** comparar con `grep` y contar las rutas.
+
+**No probado:** discos de 120 GB, red host-only real, retirar la NAT del NAS y unir el QDevice al clúster.
+
+## 19. Configuración de Proxmox como código [SCRIPT, solo comprobado] (29-nov-2026)
+
+Script `aprovisionamiento/bootstrap/pve/pve.sh`. Pasos `nodo`, `cluster`, `qdevice`, `almacenamiento`, `plantilla` y `api`; cada uno acepta `--simular` y, sin él, exige `CONFIRMO=1`. Las NIC se detectan por la MAC que informa VirtualBox.
+
+```
+./pve.sh comprobar                    # solo lectura: compara el estado deseado con el real
+./pve.sh nodo hq-xal-hv01 --simular   # muestra el diff de interfaces, hosts y repos sin cambiar nada
+```
+
+**Validación contra el laboratorio actual (solo lectura):** `comprobar` = 31 OK, `faltan=0`. Los dos nodos sin diferencias en red, `/etc/hosts`, repos y `corosync-qdevice`; clúster con 2 nodos, quórum y QDevice; NFS activo en ambos; snippet idéntico; plantilla 9000 con los 10 valores esperados; token y permiso de la API. Las simulaciones de `cluster`, `qdevice`, `almacenamiento` y `plantilla` informan que todo existe.
+
+**Protecciones probadas:** sin `CONFIRMO=1` no hace nada; `api` se niega a ejecutarse sin terminal (el token no debe pasar por un asistente).
+
+**No probado:** aplicar los pasos sobre un Proxmox recién instalado. Sin evidencia: `pvecm add --use_ssh`, `pvecm qdevice setup` desde el script e `import-from` de la imagen fijada `20261123-2671` (que Debian puede retirar).
+
+**Hallazgo (sección 19):** hv01 y hv02 conservan la NAT temporal `nic2` (`nic3` en VirtualBox). `RETIRAR_NAT=1 ./pve.sh nodo <vm>` la quitaría del archivo de red; falta retirarla también en VirtualBox con la VM apagada.
+
+## 20. Correo y DNS en contenedores sobre `hq-xal-ctl01` [SCRIPT] (29-nov-2026)
+
+Código en `contenedores/correo/` (compose, configuración y zona interna) y `configuracion/correo/correo.sh`. Acceso a ctl01 por `raizadmin@10.10.15.20` saltando por hv01.
+
+```
+configuracion/correo/correo.sh comprobar             # solo lectura
+CONFIRMO=1 configuracion/correo/correo.sh desplegar  # Docker + contenedores dns y mail
+configuracion/correo/correo.sh validar               # 13 comprobaciones
+```
+
+| Contenedor | Imagen | Función | Memoria medida |
+|---|---|---|---|
+| `dns` | `coredns/coredns:1.12.1` | zonas `lab.litoralcafe.mx` (MX, SPF, DKIM `raiz2026`, DMARC) e `int.litoralcafe.mx`; reenvío a 1.1.1.1 | 16 MB |
+| `mail` | `docker-mailserver:15` (v15.1.0) | Postfix, Dovecot, OpenDKIM, OpenDMARC; buzones `rsolis` e `imendoza`; sin antivirus ni antispam | 60 MB |
+
+Contraseñas, clave privada DKIM y certificado autofirmado se generan en ctl01 (`/opt/raiz/correo`, permisos 600). No están en Git y no se mostraron.
+
+**Validación:** `validar` 13/13 OK, con envío autenticado `rsolis` → `imendoza` por 587 (STARTTLS), cabecera `DKIM-Signature d=lab.litoralcafe.mx s=raiz2026` y firma verificada con `opendkim-testmsg` contra el DNS del laboratorio. Despliegue repetido: `cambios=0`, sin recrear contenedores. RAM disponible en ctl01 con todo en marcha: unos 550 MB de 967.
+
+**Incidente 15: paquetes recomendados que faltaban.** Con `--no-install-recommends` no se instalaron `docker-cli` (comando `docker`) ni el soporte TLS de `swaks`. Además, `dnsutils` es un nombre de transición en Debian 13 y rompía la idempotencia.
+- **Solución:** declarar `docker-cli`, `libnet-ssleay-perl`, `libio-socket-ssl-perl` y `bind9-dnsutils`.
+
+**Incidente 16: falsos negativos en `validar`.** `swaks` no acepta `--tls-verify=0`, y la búsqueda del mensaje encontraba el archivo en `tmp/` antes de que Dovecot lo moviera a `new/`.
+- **Solución:** quitar la opción y buscar solo en `new/` y `cur/`.
+
+**Límites (sección 20):** el dominio de laboratorio solo resuelve en el DNS de ctl01, sin delegación pública. Tras `make destroy` + `make up` hay que repetir `desplegar`, y se generan una clave DKIM y unas contraseñas nuevas. No hay alertas del monitoreo por este correo (U1).
+
+## 21. Monitoreo ligero con Gatus sobre `hq-xal-ctl01` [SCRIPT] (29-nov-2026)
+
+**Decisión:** Gatus `v5.38.0` en lugar de Zabbix. Motivo: ctl01 tiene 1 GB y ya aloja correo y DNS, y Zabbix necesita servidor, web y base de datos. El profesor acepta herramientas alternativas justificadas; esto debe quedar en el ADR de monitoreo.
+
+Código: `contenedores/monitoreo/compose.yaml`, `configuracion/monitoreo/inventario.tsv` y `configuracion/monitoreo/monitoreo.sh`. La configuración se genera desde el inventario más las VMs con `enabled = true` en `variables.tf` (registro automático). La cuenta `monitoreo@lab.litoralcafe.mx` la crea `correo.sh desplegar`; su contraseña solo existe en ctl01.
+
+```
+CONFIRMO=1 configuracion/monitoreo/monitoreo.sh desplegar
+configuracion/monitoreo/monitoreo.sh validar
+CONFIRMO=1 configuracion/monitoreo/monitoreo.sh probar-alerta
+configuracion/monitoreo/monitoreo.sh tablero         # túnel SSH a http://127.0.0.1:8080
+```
+
+**Validación:**
+- `validar`: 15/15 en verde (3 VMs desde `variables.tf`, gw01, hv01/hv02 con API, NAS con NFS y qnetd, correo 25/587/143, DNS);
+- `probar-alerta`: se detuvo `raiz-correo-dns-1` a las 17:25:13; correo "servicios/dns-lab: Alert triggered" en `rsolis` a los **43 s**. DNS arrancado de nuevo a las 17:26:23; "Alert resolved" a las 17:27:29 (**66 s** después de volver);
+- al terminar, 15/15 en verde; despliegues repetidos de correo y monitoreo con `cambios=0`; correo 13/13;
+- memoria: Gatus 7–11 MB. ctl01 disponible: unos 516 MB de 967.
+
+**Límites (sección 21):** el monitoreo está en el mismo ctl01 que el correo, así que si ctl01 cae nadie avisa. Las comprobaciones son de disponibilidad (ping o puerto), sin métricas de CPU ni RAM. Windows y nube están pendientes: se añaden solos al habilitar la VM en `variables.tf` o al definir `NUBE_URL`.
+
+## 22. Recurso compartido SMB por sede y respaldo automático [SCRIPT, NAS real] (29-nov-2026)
+
+**Acceso previo (lo hizo el responsable):** `ssh-copy-id usuario1@10.10.15.12` y `/etc/sudoers.d/90-raiz` con `NOPASSWD`, igual que deja `nas01.sh` en un NAS reconstruido.
+
+Código: `aprovisionamiento/bootstrap/nas01/configurar-samba.sh` (en el NAS) y `configuracion/almacenamiento/{compartido.sh,raiz-respaldo.sh}`.
+
+```
+CONFIRMO=1 configuracion/almacenamiento/compartido.sh desplegar   # Samba en el NAS; smbclient y temporizador en ctl01
+configuracion/almacenamiento/compartido.sh validar                # 11 pruebas de permisos desde ctl01
+configuracion/almacenamiento/compartido.sh respaldo               # respalda y restaura en carpeta temporal
+```
+
+- **Recurso `sedes`** (SMB2/3, sin anónimo, solo en `10.10.15.12` y `10.10.17.12`): `xalapa/` solo para `ti`; `coatepec/`, `huatusco/` y `cordoba/` para su `planta-<sede>` y `ti`. `calidad-exportacion` solo atraviesa hasta `evidencias/`, donde tiene solo lectura (ACL POSIX con herencia).
+- **Usuarios locales** hasta que exista el LDAP: `rsolis`, `imendoza`, `preyes`, `turibe` y las cuentas técnicas `calidad` y `respaldo`. Contraseñas generadas en el NAS (`/root/raiz-samba.env`, 600) y copiadas a ctl01 (`/root/raiz-smb/*.cred`, 600) sin mostrarse.
+- **Recurso `respaldos`:** solo la cuenta `respaldo`. `raiz-respaldo` en ctl01 empaqueta `/opt/raiz` con su SHA256 y conserva 7; se ejecuta con un temporizador diario a las 02:30 (`Persistent=true`).
+
+**Validación:**
+- `validar` 11/11: escrituras permitidas y denegadas por sede, calidad lee pero no escribe en evidencias ni lista otras carpetas, TI escribe en todas, `respaldos` cerrado a otros usuarios, anónimo rechazado. El cliente Linux (ctl01, VLAN 1) llega al NAS por `10.10.17.12` **a través de gw01** (enrutamiento entre VLAN 1 y 17).
+- `respaldo`: archivo de 16 KB en el NAS (`respaldo:respaldo 600`), SHA256 correcta, 51 archivos restaurados y 0 diferencias de configuración. 14,7 s en total.
+- Despliegue repetido: NAS `cambios=0`; ctl01 sin cambios en la segunda repetición.
+
+**Incidente 17: la comparación de ACL abortaba el script.** `grep` devuelve 1 si una carpeta nueva no tiene ACL de grupo, y `set -e` lo trataba como error.
+- **Solución:** `|| true` en esa comparación; se repitió el despliegue y retomó donde quedó.
+
+**Incidente 18: E/S muy lenta en las VMs con disco en NFS.** `dpkg` en ctl01 estuvo más de 10 min en estado `D` y el NAS mostró 83 % de espera de E/S, sin errores. NFS, RAID `[UU]` y VMs seguían bien.
+- **Causa probable:** la cadena NFS `sync` → ext4 → RAID1 → VDI en `/home`, que está en un **HDD de portátil** (`sdb`, Toshiba MQ04, rotacional). Las operaciones con muchos `fsync` se vuelven muy lentas.
+- **Impacto:** despliegues lentos y un RTO del simulacro más alto.
+- **Opciones, pendientes de decisión:** caché de E/S del anfitrión en el controlador del NAS (exige apagarlo) o mover los VDI a SSD (exige reparticionar una NTFS).
+
+**Límites:** no hay cliente Windows (A2) mientras no exista la VM Windows. El respaldo incluye secretos de ctl01 (necesarios para restaurar), protegidos por la cuenta `respaldo`. No se respalda todavía la base de datos de trazabilidad (está en la nube).
+
+## 23. Runbook y RTO del contenedor de correo [MEDIDO] (29-nov-2026)
+
+`docs/runbook.md`: detección, reconstrucción y RTO por componente (medido, estimado o sin medir) y deudas que hay que declarar en el simulacro.
+
+**Simulacro del contenedor de correo:**
+
+| Hora | Evento |
+|---|---|
+| 18:51:17 | `docker rm -f raiz-correo-mail-1` |
+| 18:51:27 | Gatus marca `correo-imap`, `correo-smtp` y `correo-submission` en FALLA (**10 s**) |
+| 18:51:27 | `CONFIRMO=1 make servicios` |
+| 18:52:02 | contenedor recreado; correo y monitoreo `cambios=0` (**35 s**) |
+| 18:53:04 | `make validar`: `fallos=0` en correo (13) y monitoreo (15) (**62 s**) |
+
+**RTO medido: 107 s**, sin intervención manual. Datos, claves y contraseñas se conservaron (están fuera del contenedor).
+
+**Hallazgo:** Gatus intentó enviar las alertas a las 00:52:21 UTC y falló con `dial tcp 10.10.1.20:587: connect: connection refused`, porque el canal de alerta es el servicio caído. Para el contenedor de correo la detección es el tablero o la API. Posible mejora: una segunda vía de alerta fuera de ctl01.
+
+**Ruido:** docker-mailserver envió "Mailserver update available! [15.1.0 → 17.0.0]" a `postmaster` (redirigido a rsolis). Se puede desactivar con `ENABLE_UPDATE_CHECK=0`.
+
+## 24. Directorio OpenLDAP en `hq-xal-ldap01` [SCRIPT] (29-nov-2026)
+
+**Decisión:** `slapd` instalado directamente en la VM (la ficha permite contenedor o VM, F p.9). Ya hay tres servicios en contenedores y así se ahorra la RAM de Docker en ldap01. Acceso: `ssh -J root@10.10.15.10,raizadmin@10.10.15.20 raizadmin@10.10.1.10`.
+
+```
+CONFIRMO=1 configuracion/directorio/ldap.sh desplegar   # también dentro de make servicios
+configuracion/directorio/ldap.sh validar                # 11 pruebas desde ctl01 por red
+```
+
+- **Árbol (F p.7):** `ou=personas` con `xalapa` (rsolis), `coatepec` (imendoza), `huatusco` (preyes), `cordoba` (turibe), `itinerantes` (calidad) y `temporales` (`tmp-cosecha01`, `shadowExpire` = 28-02-2027); `ou=grupos` con `ti`, `calidad-exportacion` y `planta-*`; `ou=servicios` con `keycloak` y `nas` de solo lectura. 23 entradas.
+- **Seguridad:** sin `olcRootPW` (administración solo como root por `ldapi:///`); sin lectura anónima; las cuentas de servicio y los usuarios autenticados leen; `userPassword` solo sirve para autenticar. Contraseñas generadas en ldap01 (`/root/raiz-ldap.env`, 600); a ctl01 solo se copian `svc-keycloak` e `imendoza` para las pruebas.
+
+**Validación:** 11/11. Anónimo sin acceso, servicio lee 6 personas y 6 OU pero no contraseñas, `imendoza` se autentica, contraseña incorrecta rechazada, un usuario no modifica a otro (`ldapmodify` código 50), grupos correctos, temporal con expiración. Despliegue repetido: `entradas=23 cambios=0`. Gatus 16/16 con `tcp://10.10.1.10:389`. `slapd` usa unos 25 MB; ldap01 con 730 MB disponibles.
+
+**Incidente 19: falso negativo en `validar`.** La prueba "no modifica a otro usuario" usaba `a | ! b`, que es un error de sintaxis en bash. La modificación real sí estaba denegada (código 50, `sn` intacto).
+- **Solución:** `! (a | b)`.
+
+**Límites (sección 24):** LDAP sin TLS dentro de la VLAN 1 (resuelto en §27). Samba del NAS aún usa cuentas locales, no el LDAP. La contraseña de `keycloak` debe pasarse al responsable de Keycloak por un canal privado, nunca por Git ni por chat.
+
+## 25. Caché de E/S del anfitrión en el NAS [MEDIDO] (29-nov-2026)
+
+**Motivo:** incidente 18. Antes del cambio, una prueba de 300 escrituras de 4 KB con `oflag=dsync` daba **38,5 kB/s en el NAS** (~9 escrituras/s) y **17,1 kB/s en ctl01**, cuyo disco va por NFS.
+
+**Procedimiento (ventana de 20:34 a 20:38):**
+```
+ha-manager set vm:101 --state stopped; ha-manager set vm:102 --state stopped; qm shutdown 100   # 57 s
+ssh usuario1@10.10.15.12 'sudo systemctl poweroff'                                              # quórum siguió: 2 de 3 votos
+VBoxManage storagectl ben-coa-nas01 --name SATA --hostiocache on
+VBoxManage startvm ben-coa-nas01 --type headless                                                # SSH en 48 s; RAID [UU]; NFS activo en ambos nodos
+ha-manager set vm:101 --state started; ha-manager set vm:102 --state started; qm start 100       # ctl01 por SSH en 51 s
+```
+
+| Prueba (`dd bs=4k count=300 oflag=dsync`) | Antes | Después |
+|---|---|---|
+| NAS, en `/srv/storage` (RAID1) | 38,5 kB/s | **8,3 MB/s** (~215×) |
+| ctl01 (qcow2 sobre NFS `sync`) | 17,1 kB/s | **128 kB/s** (~7,5×) |
+
+**Validación después:** `make validar` (correo, LDAP y monitoreo) y `compartido.sh validar`, todos `fallos=0`. El quórum volvió a 3 votos.
+
+**Riesgo aceptado:** con la caché del anfitrión, un corte de luz o un cuelgue del anfitrión puede perder escrituras recientes del NAS, aunque el NAS haya confirmado el `fsync`. Es aceptable en un laboratorio; los respaldos siguen dentro del mismo NAS (deuda).
+
+**Pendiente:** ctl01 sigue lento (128 kB/s) por la cadena qcow2 → NFS `sync`. Las opciones (export `async` o caché `writeback` en los discos de Proxmox) cambian la durabilidad y no se aplicaron. El NAS conserva una cadena de 5 instantáneas (discos diferenciales); no se tocó.
+
+**Además:** el despliegue de Keycloak (§26, pendiente) se detuvo porque la conexión a Internet del anfitrión bajó a 7-14 kB/s. El `apt-get` quedó huérfano en idp01 y se terminó a mano; `dpkg --audit` sin problemas.
+
+## 26. Restauración automática y RTO de DNS y Gatus [MEDIDO] (29-nov-2026)
+
+**Cambios en el código:**
+- `raiz-respaldo restaurar [nombre]` y `compartido.sh restaurar` (`CONFIRMO=1`): verifica el SHA256, detiene las pilas, guarda la versión actual en `/opt/raiz.antes-<fecha>`, extrae y arranca. Elimina el único paso manual del runbook (§3.6).
+- Los despliegues ya no ejecutan `docker compose pull`: `up -d` descarga solo lo que falta. Con la red lenta del día (7-14 kB/s en el anfitrión), consultar el registro inflaba la recuperación.
+
+| Prueba | Falla simulada | Recuperación | RTO hasta `make validar` = 0 |
+|---|---|---|---|
+| A | restaurar `/opt/raiz` desde `ctl01-raiz-20261130-025043.tar.gz` | `compartido.sh restaurar` (26 s) | **88 s** |
+| B | `docker rm -f raiz-correo-dns-1` | `make servicios` (15 s) | **23 s** |
+| C | `docker rm -f raiz-monitoreo-gatus-1` | `make servicios` (12 s) | **20 s** |
+
+Las tres sin intervención manual. Al terminar: correo 13/13, LDAP 11/11 y monitoreo 16/16. ctl01 con ~555 MB disponibles. La copia `/opt/raiz.antes-20261130-025108` queda en ctl01 (contiene secretos, solo root).
+
+## 27. LDAP con TLS obligatorio [SCRIPT] (29-nov-2026)
+
+`configuracion/directorio/remoto.sh` (sección 2b) crea una **CA del laboratorio** en ldap01 (`/etc/ldap/tls`, clave 600) y un certificado para `hq-xal-ldap01` con SAN `IP:10.10.1.10`. Activa `ldaps:///` (636) y StartTLS con TLS ≥ 1.2, y pone **`olcSecurity: ssf=56`** en la base: rechaza binds y búsquedas en claro, pero sigue admitiendo la administración local por `ldapi` (ssf 71). `ldap.sh desplegar` instala el certificado público de la CA en ctl01 (`update-ca-certificates`).
+
+**Validación:** `ldap.sh validar` 13/13, ahora con `-ZZ` (StartTLS obligatorio) y dos pruebas nuevas:
+- bind en claro rechazado: `ldap_bind: Confidentiality required (13)`;
+- LDAPS 636: `Protocol: TLSv1.3`, `Verify return code: 0 (ok)`.
+
+Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01-ldaps`). `make validar` sin fallos.
+
+**RTO del servicio LDAP:** `systemctl stop slapd` a las 20:57:12; Gatus lo marcó en FALLA a los 31 s; `ldap.sh desplegar` lo levantó (`cambios=0`) y `ldap.sh validar` dio 13/13 a los **37 s** del corte (recuperación de 6 s).
+
+**Keycloak (sin desplegar):** su código pasa a `ldaps://10.10.1.10:636`, con la CA montada en `conf/truststores` y `useTruststoreSpi=always`.
+
+**Incidente 20: un heredoc anidado.** Al editar con Python, el heredoc `EOF` se cerró en un `EOF` del texto insertado, y bash intentó ejecutar dos líneas sueltas (`cambio`, `fi`), que fallaron sin efecto. `git status` confirmó que no hubo cambios.
+- **Solución:** delimitador distinto (`PYEOF`).
+
+## 28. Idempotencia de la cadena, *as-built*, estado y declaración de IA (29-nov-2026)
+
+**Idempotencia de la cadena completa (G2):** `make check` dio `No changes` (código 0, 6 s); `make servicios` dos veces seguidas dio `cambios=0` en correo, LDAP y monitoreo (13 s y 12 s); `compartido.sh desplegar` `cambios=0`; `pve.sh comprobar` `faltan=0`; `make validar` sin fallos.
+
+**Nuevos objetivos de solo lectura:**
+- `make as-built` (`pruebas/as-built.sh`) genera `docs/as-built.md` desde `variables.tf`, los compose y el estado real (VirtualBox, Proxmox, servicios), sin `cipassword` ni llaves. Corregido un fallo: `ssh` dentro de `while read` consumía la entrada del bucle y solo salía la primera VM (`ssh -n`).
+- `make estado` (`pruebas/estado.sh`) resume el laboratorio en una pantalla en ~6 s: RAM, VMs, quórum, NFS, HA, RAID y las comprobaciones de Gatus.
+
+**Declaración de IA (E9):** borrador en `docs/declaracion-ia.md`, con lo generado, cómo se verificó, errores de la IA y fuentes. Pendiente de revisión y firma.
+
+## 29. CI, guía de defensa, VLAN de usuarios con DHCP y VPN (código, sin desplegar) (29-nov-2026)
+
+- **Integración continua (reto avanzado, P p.9):** `.github/workflows/validar.yml` ejecuta Gitleaks en todo el historial, `shellcheck -x` en todos los scripts y `tofu fmt -check` + `tofu validate` sin backend, en cada push a `main` y en cada PR. En local, el repositorio ya pasa las tres comprobaciones. Además: plantilla de PR y `CODEOWNERS` para la revisión entre integrantes (G4).
+- **Guía de defensa:** `docs/defensa.md` (guion de 5 + 5 + 15 + 10 min, tabla del simulacro con RTO y preguntas probables con respuesta). Las de la nube quedan para el compañero.
+- **VLAN de usuarios (R3) y DHCP (R5):** `configurar-router.sh` añade las VLAN 2, 18, 34 y 50 (`10.10.<v>.1/24`) y `dnsmasq` solo en ellas, con rango `.100-.250`, puerta `.1`, DNS `10.10.1.20` y dominio `int.litoralcafe.mx`. Ya no baja interfaces: solo levanta las nuevas (sin cortes). `validar-router.sh` comprueba las IPs y el DHCP.
+- **VPN sitio-a-nube (S11), lado del laboratorio:** `gw01.sh vpn` + `configurar-vpn.sh`. WireGuard iniciado desde gw01, llave privada solo en `/etc/wireguard` (600) y cadena `RAIZ-NUBE` con reglas mínimas. Probado en un *namespace* de red aislado del anfitrión: primera pasada con cambios, segunda `cambios=0`. Guía del otro extremo: `docs/vpn-nube.md`.
+
+**Acceso a gw01 (lo hizo el responsable):** `ssh-copy-id -p 2201` e instalación de `sudo` con `/etc/sudoers.d/90-raiz` (`NOPASSWD`, 440). La comprobación con `visudo` falló dentro de `su -c` porque su PATH no incluye `/usr/sbin`; se repitió como `sudo /usr/sbin/visudo -cf`: `parsed OK`.
+
+**Despliegue en el gw01 real (R3 confirmado por el responsable):** `VM=hq-xal-gw01 SSH_PORT=2201 gw01.sh configurar` → `cambios=3` (dnsmasq, `/etc/network/interfaces` con copia en `.orig`, `/etc/dnsmasq.d/raiz.conf`), sin bajar interfaces. `gw01.sh validar` **14/14**: VLAN 1/17/33/49 y de usuarios 2/18/34/50, dnsmasq activo en UDP 67, reenvío, MASQUERADE persistida y salida a Internet. Segunda pasada `cambios=0`. `make validar` y Gatus 17/17 sin cambios en el resto del laboratorio.
+
+**VPN en el gw01 real:** `gw01.sh vpn` instaló `wireguard-tools`, generó la llave (pública `Ko6lt65aCAXNoTZYnLJt2mzc8R7L8wV0fdCFHk4MGjs=`) y cargó la cadena `RAIZ-NUBE`; segunda pasada `cambios=0`. El túnel no se levanta hasta tener el extremo de Azure.
+
+**Sin probar:** que un cliente real obtenga IP por DHCP en una VLAN de usuarios (no hay VM cliente por RAM).
+
+---
+
+## 30. Keycloak + Grafana desplegados en idp01 (29-nov-2026)
+
+- **CPU de idp01:** Keycloak 26.8 (UBI 9) exige x86-64-v2; con `kvm64` no arranca. Excepción aprobada: solo idp01 usa `cpu_type = "x86-64-v2-AES"` (`variables.tf`, `main.tf`, regla 4 de `CLAUDE.md`, ADR-01). `tofu plan` completo: `No changes`. Sin *Guru Meditation* en hv02 hasta ahora.
+- **Despliegue:** `CONFIRMO=1 configuracion/identidad/keycloak.sh desplegar`. Keycloak listo en ~2 min; realm `litoralcafe`, federación LDAP (6 usuarios sincronizados), 5 clientes OIDC con claim `groups`, MFA obligatorio para TI y Grafana con OAuth contra Keycloak.
+- **Idempotencia:** segunda pasada `cambios=0` (solo reescribe la credencial de prueba de rsolis en ctl01).
+- **Validación:** `keycloak.sh validar` → **8/8** (token de imendoza, grupo `planta-coatepec`, contraseña errónea rechazada, rsolis bloqueado hasta MFA, Grafana redirige a Keycloak).
+- **Memoria medida en idp01:** Keycloak 650/768 MiB, Grafana 273/320 MiB, PostgreSQL 78/192 MiB; `available` 706 MB.
+
+**Sin probar:** inicio de sesión interactivo en Grafana con navegador ni el alta de TOTP de rsolis.
+
+---
+
+## 31. Identidad dentro de la cadena, monitoreo y RTO [MEDIDO] (29-nov-2026)
+
+- **Un solo punto de entrada (C1):** `make servicios` ahora despliega también Keycloak + Grafana (`keycloak.sh desplegar`) y
+  `make validar` corre sus 8 pruebas. Pasada completa sobre lo ya desplegado: **85 s**, código 0, solo cambió la
+  configuración de Gatus. `make validar`: **54 OK** (correo 13 + LDAP 13 + identidad 8 + monitoreo 20) en 13 s.
+- **Monitoreo (S12):** Gatus acepta destinos `http://` (condición HTTP 200) y vigila `idp01-keycloak` (`:9000/health/ready`),
+  `idp01-keycloak-oidc` (descubrimiento OIDC del realm) e `idp01-grafana` (`:3000/api/health`). 20/20 en verde.
+- **Reintentos (incidente 26):** las lecturas de `kcadm` en `remoto.sh` pasan por `kget` (6 intentos con espera creciente).
+- **RTO medido** con `pruebas/rto-identidad.sh` (`docker rm -f` de Keycloak y Grafana; PostgreSQL intacto):
+  detección en Gatus **22 s**, `keycloak.sh desplegar` **139 s**, hasta `validar` 8/8 **38 s**: **RTO 199 s**.
+  Gatus envió 6 correos (alerta y recuperación de las 3 comprobaciones). Evidencia: `docs/evidencias/rto-identidad-1.log`.
+- **Después:** `make validar` = 0, `make check` = 0; `make as-built` ya lista las imágenes de idp01.
+- Memoria antes de empezar: ctl01 568 MB, idp01 666 MB, hv02 631 MB disponibles.
+
 ---
 
 ## Resumen de incidentes (para la defensa)
@@ -581,6 +855,20 @@ Script `aprovisionamiento/bootstrap/gw01/gw01.sh`. Trunk en la red interna aisla
 | 10 | Contraseña impresa en claro | `unattended install` la muestra | Cambiarla y filtrar la salida |
 | 11 | Instalador pedía interacción | 768 MB activa "Low memory mode" | Instalar con 1024 MB |
 | 12 | Restos tras borrar la VM | `--delete` no quita `Unattended-*` | Borrarlos a mano |
+| 13 | `resolv.conf` reescrito al reiniciar | `dhcpcd` al apagar (probable) | Repetir configuración; estable tras otro reinicio |
+| 14 | Falso negativo de la ruta por defecto | espacio final en `ip route` | Comparar con `grep` |
+| 15 | Faltaban `docker`, TLS de `swaks` | `--no-install-recommends` | Declarar los paquetes |
+| 16 | Falsos negativos al validar el correo | opción inválida; archivo en `tmp/` | Corregir la validación |
+| 17 | Script de Samba abortaba | `grep` sin coincidencias con `set -e` | `\|\| true` |
+| 18 | E/S muy lenta en las VMs | NFS `sync` sobre VDI en HDD | Caché de E/S en el NAS: 215× en el NAS, 7,5× en ctl01 (§25) |
+| 19 | Falso negativo al validar LDAP | `a \| ! b` no es válido en bash | `! (a \| b)` |
+| 20 | Heredoc cerrado antes de tiempo | `EOF` dentro del texto | Delimitador único |
+| 21 | Keycloak no arrancaba | `kvm64` no ofrece x86-64-v2 (UBI 9) | `x86-64-v2-AES` solo en idp01 (excepción a la regla 4) |
+| 22 | `kcadm` con `unknown_error` (NPE) | Política OTP pasada a medias en 26.8 | Dejar la política TOTP por defecto |
+| 23 | `invalid_grant` para rsolis | Salto de línea final en su credencial | `tr -d "\n"` al escribirla |
+| 24 | Grafana reiniciándose | OOM del cgroup con `mem_limit: 192m` | 320m (usa ~273 MiB) |
+| 25 | Redespliegue fallaba con "mapper exists" | `kcadm \| grep -q` + `pipefail` → SIGPIPE | Guardar la salida en variable y luego `grep` |
+| 26 | `JSONDecodeError` en un redespliegue (1 vez) | Probable respuesta vacía de `kcadm` al reiniciar Keycloak | `kget`: lectura con 6 reintentos (§31) |
 
 ## Pendientes a confirmar antes de entregar
 

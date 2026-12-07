@@ -16,6 +16,11 @@ probar "10.10.1.1 en $T"      tiene_ip "$T"    10.10.1.1/24
 probar "10.10.17.1 en $T.17"  tiene_ip "$T.17" 10.10.17.1/24
 probar "10.10.33.1 en $T.33"  tiene_ip "$T.33" 10.10.33.1/24
 probar "10.10.49.1 en $T.49"  tiene_ip "$T.49" 10.10.49.1/24
+for v in 2 18 34 50; do
+  probar "10.10.$v.1 en $T.$v (usuarios)" tiene_ip "$T.$v" "10.10.$v.1/24"
+done
+probar "DHCP (dnsmasq) activo"        systemctl is-active -q dnsmasq
+probar "DHCP escucha en UDP 67"       bash -c "ss -lun | grep -q ':67 '"
 probar "reenvio IPv4"         test "$(cat /proc/sys/net/ipv4/ip_forward)" = 1
 probar "regla MASQUERADE"     nat_ok
 probar "reglas persistidas"   sudo -n grep -q MASQUERADE /etc/iptables/rules.v4

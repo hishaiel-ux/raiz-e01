@@ -26,7 +26,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   cpu {
     cores = each.value.cores
-    type  = "kvm64"
+    type  = each.value.cpu_type
   }
 
   memory {

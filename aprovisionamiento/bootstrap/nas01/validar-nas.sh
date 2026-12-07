@@ -19,8 +19,8 @@ en_conf()    { grep -q "UUID=$(mdadm --detail --export "$MD" | sed -n 's/^MD_UUI
 exportado()  { exportfs -v | tr -d '\n' | grep -q "/srv/storage/proxmox.*$1("; }
 solo_hv()    { [ "$(exportfs -v | grep -c '(')" = "$(echo "${HV_IPS//,/ }" | wc -w)" ]; }
 escucha()    { ss -ltn | grep -q ":$1 "; }
-ruta()       { [ "$(ip -4 route show default)" = "default via $GW dev $T.$SEDE_VLAN onlink" ] || \
-               [ "$(ip -4 route show default)" = "default via $GW dev $T.$SEDE_VLAN" ]; }
+ruta()       { [ "$(ip -4 route show default | wc -l)" = 1 ] && \
+               ip -4 route show default | grep -qE "^default via $GW dev $T\.$SEDE_VLAN( |$)"; }
 modo700()    { [ "$(stat -c %a /srv/storage/iac-backups)" = 700 ]; }
 
 probar "RAID1 [UU] en ${MD:-?}"            raid_uu
