@@ -76,7 +76,7 @@ Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pant
 | # | Comando | Qué hace | Tiempo medido |
 |---|---|---|---|
 | 8 | `make nube-requisitos` | comprueba `tofu`, `az login`, variables y acceso a gw01 | segundos |
-| 9 | `CONFIRMO=1 make nube-up` | VM B1s, NSG, IP con DNS, Blob, túnel WireGuard con gw01, portal con HTTPS y SSO, registro en Gatus | sin medir (no desplegado aún) |
+| 9 | `CONFIRMO=1 make nube-up` | VM B2ats_v2 (northcentralus), NSG, IP con DNS, Blob, túnel WireGuard con gw01, portal con HTTPS y SSO, registro en Gatus | sin medir (no desplegado aún) |
 | 10 | `configuracion/portal/portal.sh validar nube` | SSO con un usuario LDAP, escritura, API y CSRF | — |
 | 11 | `make carga DESTINO=nube` | prueba de carga escalonada e informe en `docs/evidencias/carga-*` | ~2,5 min (laboratorio) |
 | 12 | `CONFIRMO=1 make nube-destroy` | destruye todo y guarda la evidencia de C3 | — |

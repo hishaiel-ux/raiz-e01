@@ -21,7 +21,7 @@ destino() {
       URL=https://10.10.1.20:8443 SITIO=https://10.10.1.20:8443 HTTPS=8443 HTTP=8088 PROCESOS=1
       en_destino() { en_ctl "$@"; } ;;
     nube)
-      local salida; salida=$(cd "$RAIZ/aprovisionamiento/nube" && tofu output -json) || morir "sin 'tofu output' en aprovisionamiento/nube"
+      local salida; salida=$(cd "$RAIZ/aprovisionamiento/nube" && { [ ! -f "$HOME/.raiz_secrets.env" ] || . "$HOME/.raiz_secrets.env"; } && tofu output -json) || morir "sin 'tofu output' en aprovisionamiento/nube"
       NUBE_IP=$(jq -r .ip_publica.value <<<"$salida"); FQDN=$(jq -r .fqdn.value <<<"$salida")
       case $NUBE_IP in ""|null) morir "la nube no esta desplegada" ;; esac
       URL=https://$FQDN SITIO=$FQDN HTTPS=443 HTTP=80 PROCESOS=2
