@@ -5,7 +5,7 @@
 | Estado | **Propuesta implementada en código** (`aprovisionamiento/nube`, `tofu validate` OK). Falta desplegarla en la suscripción real, medir el costo y firmar |
 | Fecha | 07-12-2026 (borrador inicial del 29-11-2026) |
 | Capa | Nube pública (U7) |
-| Responsable y firma | ______________________ |
+| Responsable y firma | Horus Shaiel Hernandez Iriarte - S24013078 |
 
 ## Contexto
 El portal de trazabilidad de lotes (web y base de datos) debe estar en una nube pública, con URL HTTPS, conectado de forma segura con el laboratorio y con respaldo de la base al NAS y a almacenamiento de objetos (P p.4). Todos los recursos de nube se destruyen con el propio código al cierre y se entrega evidencia (C3, P p.5). La ficha fija nombres `raiz-<equipo>-<sitio>-<recurso>` y cinco etiquetas obligatorias (F p.7). El laboratorio está detrás de dos NAT (VirtualBox y el router de casa) y no tiene IP pública. El presupuesto es una cuenta educativa con crédito limitado.
@@ -48,4 +48,4 @@ El **SSO** usa el Keycloak del laboratorio, que **no se publica en Internet**. E
 - Proveedor `azurerm`: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs
 - Caddy, HTTPS automático: https://caddyserver.com/docs/automatic-https
 
-*Redactado con asistencia de IA (Claude); revisado y firmado por: ______.*
+*Redactado con asistencia de IA (Claude); revisado y firmado por: Horus Shaiel Hernandez Iriarte.*
