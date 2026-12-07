@@ -37,3 +37,12 @@ jobs:
           tofu fmt -check -recursive
           tofu init -backend=false -input=false
           tofu validate
+
+      - name: OpenTofu de la nube (Azure, sin credenciales)
+        working-directory: aprovisionamiento/nube
+        run: |
+          tofu init -backend=false -input=false
+          tofu validate
+
+      - name: Python del portal y las pruebas (sintaxis)
+        run: python3 -m py_compile contenedores/portal/app/portal.py pruebas/*.py

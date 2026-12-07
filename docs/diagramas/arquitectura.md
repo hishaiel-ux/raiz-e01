@@ -57,51 +57,64 @@ flowchart LR
   subgraph CTL01["hq-xal-ctl01 · Docker"]
     MAIL["mail · docker-mailserver<br/>SMTP 25 · 587 · IMAP 143<br/>DKIM raiz2026"]
     DNS["dns · CoreDNS<br/>lab. e int.litoralcafe.mx"]
-    GATUS["gatus · monitoreo<br/>tablero :8080"]
-    RESP["raiz-respaldo<br/>temporizador 02:30"]
+    GATUS["gatus · monitoreo<br/>tablero :8080 · 21 comprobaciones"]
+    RESP["raiz-respaldo<br/>temporizador 02:30<br/>/opt/raiz + pg_dump del portal"]
+    PLAB["portal de contingencia<br/>https://10.10.1.20:8443"]
   end
 
   subgraph NAS01["ben-coa-nas01"]
     SEDES["SMB sedes<br/>ACL por planta · calidad solo lectura"]
-    RESPS["SMB respaldos<br/>solo cuenta respaldo"]
+    RESPS["SMB respaldos<br/>ctl01/ y portal/"]
     NFS["NFS proxmox"]
   end
 
+  subgraph ID["Identidad"]
+    LDAPC["OpenLDAP en ldap01<br/>dc=litoralcafe,dc=mx · TLS"]
+    KC["Keycloak en idp01<br/>realm litoralcafe · OIDC · MFA ti"]
+    GRAF["Grafana en idp01"]
+  end
+
+  GW["gw01 · wg-nube 10.20.15.2<br/>cadena RAIZ-NUBE"]
+
+  subgraph NUBE["Nube pública: Azure, raiz-e01-nube-rg (en código, sin desplegar)"]
+    PORTAL["nube-app01 · Caddy + portal<br/>HTTPS Let's Encrypt"]
+    PDB[("nube-db01 · PostgreSQL 17")]
+    WG["wg-lab 10.20.15.1"]
+    OBJ[("Blob respaldos<br/>identidad administrada · 30 días")]
+  end
+
   USR["Usuarios de planta<br/>imendoza · preyes · turibe · rsolis · calidad"]
+  IMP["Importador (público)"]
   BUZON["Buzón rsolis@lab.litoralcafe.mx"]
-  OBJ[("Almacenamiento de objetos<br/>en la nube")]
 
-  subgraph NUBE["Nube pública (Azure, pendiente)"]
-    PORTAL["Portal de trazabilidad<br/>contenedor + BD · HTTPS"]
-  end
-
-  subgraph ID["Identidad (pendiente)"]
-    LDAPC["OpenLDAP en ldap01<br/>dc=litoralcafe,dc=mx"]
-    KC["Keycloak en idp01<br/>realm litoralcafe · OIDC"]
-  end
-
-  GATUS -- "ping · TCP · DNS cada 30 s<br/>15 comprobaciones" --> MAIL
+  GATUS -- "ping · TCP · DNS · HTTP cada 30 s" --> MAIL
   GATUS --> DNS
   GATUS -- "alerta SMTP 587" --> MAIL
+  GATUS --> PLAB
   MAIL --> BUZON
   MAIL -- "resuelve SPF/DKIM/DMARC" --> DNS
   RESP -- "SMB por gw01 (VLAN 1 → 17)" --> RESPS
+  RESP -- "pg_dump" --> PLAB
   USR -- "SMB3" --> SEDES
-  GATUS -.-> PORTAL
-  PORTAL -.-> |"VPN sitio-a-nube"| CTL01
-  PORTAL -.-> |"respaldo de la BD"| RESPS
-  PORTAL -.-> |"respaldo de la BD"| OBJ
-  KC -.-> LDAPC
-  PORTAL -.-> |"SSO OIDC"| KC
-  SEDES -.-> |"usuarios y grupos"| LDAPC
+  KC --> LDAPC
+  GRAF -- "SSO OIDC" --> KC
+  PLAB -- "SSO OIDC" --> KC
+  IMP -. "consulta de lotes HTTPS" .-> PORTAL
+  PORTAL --> PDB
+  WG -. "WireGuard UDP 51820 (lo inicia gw01)" .- GW
+  PORTAL -. "SSO OIDC por el túnel" .-> KC
+  RESP -. "pg_dump por el túnel (llave limitada)" .-> PDB
+  PDB -. "volcado diario" .-> OBJ
+  GATUS -. "/salud" .-> PORTAL
 ```
 
 | Flujo | Estado | Evidencia |
 |---|---|---|
-| Monitoreo de 15 comprobaciones con alerta por correo | validado | bitácora §21 (alerta en 43 s) |
+| Monitoreo con alerta por correo | validado (21/21 con el portal) | bitácora §21, §33 |
 | Correo con SPF, DKIM y DMARC | validado | §20 (13/13) |
 | SMB por sede con permisos por área | validado | §22 (11/11) |
-| Respaldo diario de ctl01 al NAS y restauración | validado | §22 (0 diferencias) |
-| Identidad (LDAP, Keycloak, SSO) | pendiente | — |
-| Portal en nube, VPN y respaldo a objetos | pendiente (compañero) | — |
-| Windows Server 2025 en VLAN 49 | pendiente | — |
+| Respaldo diario de ctl01 al NAS y restauración | validado | §22, §33 (0 diferencias) |
+| Identidad: LDAP con TLS, Keycloak, SSO en Grafana y MFA | validado | §27, §30-§32 |
+| Portal con SSO, respaldo `pg_dump` al NAS y restauración (copia en ctl01) | validado | §33 (10/10; 3 lotes y 8 eventos restaurados) |
+| Portal en Azure, VPN y respaldo a Blob | en código (`aprovisionamiento/nube`), sin desplegar | `tofu validate` |
+| Windows Server 2025 en VLAN 49 | pendiente (deuda por RAM) | — |
