@@ -21,14 +21,18 @@ existe() { VBoxManage showvminfo "$1" >/dev/null 2>&1; }
 plan() {
   local total libre
   total=$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo)
-  libre=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
+  local carpeta; carpeta=$(VBoxManage list systemproperties | sed -n 's/^Default machine folder: *//p')
+  libre=$(df -BG --output=avail "$carpeta" | tail -1 | tr -dc 0-9)
   echo "== Requisitos"
   for c in VBoxManage ssh ssh-keygen base64 gitleaks; do
     command -v "$c" >/dev/null && echo "OK    $c" || echo "FALTA $c"
   done
   lsmod | grep -qE '^kvm(_amd|_intel)? ' && echo "FALTA descargar KVM del anfitrion (VERR_SVM_IN_USE)" || echo "OK    KVM descargado"
   echo "RAM total $total MB; las VMs de Capa 0 piden $RAM_TOTAL MB"
-  echo "Disco libre en \$HOME: ${libre} GB (estimado necesario: ~200 GB con NAS de 120 GB)"
+  local maximo=$(( 10 + ${NAS_SYS_GB:-20} + 2 * ${NAS_RAID_GB:-120} + 2 * 32 ))
+  echo "Disco libre en $carpeta: ${libre} GB. Uso inicial estimado ~40-45 GB (sin medir en una instalacion nueva);"
+  echo "      maximo si los discos dinamicos se llenan: ${maximo} GB (NAS_SYS_GB=${NAS_SYS_GB:-20}, NAS_RAID_GB=${NAS_RAID_GB:-120})"
+  [ "$libre" -ge 50 ] || echo "AVISO menos de 50 GB libres: libera espacio o mueve la carpeta (VBoxManage setproperty machinefolder <ruta>)"
   for i in debian-13.8.0-amd64-netinst.iso proxmox-ve_9.3-1.iso; do
     [ -f "$HOME/isos/$i" ] && echo "OK    ISO $i" || echo "FALTA ISO $HOME/isos/$i"
   done
@@ -39,7 +43,7 @@ plan() {
   cat <<EOF
   1. redes.sh crear
   2. gw01.sh crear/instalar/configurar/validar  (VM=$GW, trunk host-only, SSH 2201)
-  3. nas01.sh crear/instalar/configurar/validar (VM=$NAS, discos 20+2x120 GB, SSH 2202)
+  3. nas01.sh crear/instalar/configurar/validar (VM=$NAS, discos ${NAS_SYS_GB:-20}+2x${NAS_RAID_GB:-120} GB, SSH 2202)
   4. hv.sh crear para $HVS
   5. Proxmox: 'hv.sh iso <vm>' (desatendida con answer.toml; requiere proxmox-auto-install-assistant)
      o MANUAL con 'hv.sh datos <vm>'; despues 'hv.sh expulsar <vm>' (la llave SSH ya va en answer.toml)
@@ -60,7 +64,7 @@ ejecutar() {
 
   if existe "$NAS"; then echo "Se omite $NAS: ya existe"; else
     export VM=$NAS ADMIN="hostonly:$RAIZ_ADMIN_IF" TRUNK="hostonly:$RAIZ_TRUNK_IF" \
-           SSH_PORT=2202 SYS_GB=20 RAID_GB=120 RAM_FINAL=1536
+           SSH_PORT=2202 SYS_GB="${NAS_SYS_GB:-20}" RAID_GB="${NAS_RAID_GB:-120}" RAM_FINAL=1536
     for p in crear instalar configurar validar; do "$AQUI/nas01/nas01.sh" "$p"; done
   fi
 
