@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 VM=prueba-gw
-BASE="$HOME/VirtualBox VMs"
+BASE="$(VBoxManage list systemproperties | sed -n 's/^Default machine folder: *//p')"
 VBoxManage createvm --name "$VM" --ostype Debian13_64 --basefolder "$BASE" --register
 VBoxManage modifyvm "$VM" --memory 1024 --cpus 1 --vram 16 --graphicscontroller vmsvga \
   --boot1 disk --boot2 dvd --boot3 none --boot4 none \

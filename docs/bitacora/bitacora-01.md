@@ -920,6 +920,16 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 - **Lección:** mover GB por la E/S de un nodo dispara el incidente 29. No repetir `ASISTENTE=` hasta aplicar `pve.sh corosync` o mover los VDI a disco sólido; mejor instalar el asistente en el anfitrión.
 - **TOTP de rsolis re-registrado (X3, VALIDADO)** tras la reconstrucción de idp01: alta del QR a las 09:55 (`UPDATE_TOTP`, credencial `otp`, sin acciones pendientes). El segundo login no pidió código porque reutilizó la sesión SSO de Keycloak (salir de Grafana no la cierra). Tras cerrar la sesión con `kcadm create users/<id>/logout`, el login de las 10:00:39 pidió contraseña y código de 6 dígitos. `keycloak.sh validar`: 0 fallos.
 
+## 36. VDI del laboratorio movidos al SSD NVMe (07-dic-2026, 10:50-11:25)
+
+- El usuario redujo la NTFS del NVMe (ADATA LEGEND 700) y creó `nvme0n1p3` (118 GB, ext4, etiqueta y PARTLABEL `raiz-vms`), montada en `/srv/raiz-vms` por `LABEL` en `/etc/fstab` (`noatime,nofail`).
+- Con todas las VMs apagadas: `VBoxManage movevm <vm> --type basic --folder /srv/raiz-vms` (mueve los snapshots y conserva el registro). NAS 696 s (50 GB), hv01 367 s, hv02 238 s, gw01 82 s. Los 35 discos quedaron en `/srv/raiz-vms` (87 GB, 26 GB libres). `VBoxManage setproperty machinefolder /srv/raiz-vms`.
+- `prueba-unattended/01-crear.sh` y `02-desatendido.sh` leen ahora la carpeta por defecto de VirtualBox en vez de fijar `~/VirtualBox VMs` (regla 8).
+- Escrituras 4k con `dsync`: SSD 708/s frente a HDD 40/s (**~18×**).
+- Arranque ordenado: NAS con NFS y `[UU]` en ~40 s; quórum de 3 votos 53 s después de encender hv01+hv02; HA arrancó 101/102 (estaban en `stopped`); `qm start 100`.
+- `make validar` a las 11:20:57: **0 fallos en los 5 validadores** (el intento de las 11:20:15 dio 7 fallos de Keycloak/Grafana porque idp01 aún arrancaba).
+- Atenúa los incidentes 18, 29 y 33 (E/S del HDD); falta comprobar en uso que ya no se congelen los nodos. `pve.sh corosync` sigue sin aplicarse.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
