@@ -14,3 +14,5 @@ id_ed25519*
 *.env
 secrets.*
 docs/referencia/*.pdf
+__pycache__/
+*.pyc
