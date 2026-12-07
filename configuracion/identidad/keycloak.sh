@@ -44,7 +44,7 @@ R=litoralcafe
 T="$K/realms/$R/protocol/openid-connect/token"
 export K H G R T          # las pruebas corren en bash -c hijos
 fallos=0
-probar() { local d=$1; shift; if "$@" >/dev/null 2>&1; then echo "OK    $d"; else echo "FALLA $d"; fallos=$((fallos+1)); fi; }
+probar() { local d=$1; shift; if "$@" >/dev/null 2>&1 </dev/null; then echo "OK    $d"; else echo "FALLA $d"; fallos=$((fallos+1)); fi; }
 token() {   # usuario archivo_contrasena -> respuesta JSON del token
   curl -sS "$T" -d grant_type=password -d client_id=validacion -d scope=openid \
     --data-urlencode "username=$1" --data-urlencode "password@$2"

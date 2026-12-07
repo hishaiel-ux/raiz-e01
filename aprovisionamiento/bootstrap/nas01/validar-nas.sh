@@ -6,7 +6,7 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 fallos=0
 probar() {
   local nombre=$1; shift
-  if "$@" >/dev/null 2>&1; then echo "OK    $nombre"; else echo "FALLA $nombre"; fallos=$((fallos+1)); fi
+  if "$@" >/dev/null 2>&1 </dev/null; then echo "OK    $nombre"; else echo "FALLA $nombre"; fallos=$((fallos+1)); fi
 }
 por_mac() { ip -o link | grep -v '@' | grep -i "link/ether $1" | awk -F': ' '{print $2; exit}'; }
 A=$(por_mac "$MAC_ADMIN"); T=$(por_mac "$MAC_TRUNK")
