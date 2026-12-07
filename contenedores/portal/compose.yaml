@@ -1,0 +1,44 @@
+# Portal de trazabilidad (U7): nube-app01 (app + Caddy) y nube-db01 (PostgreSQL) en la VM de la nube.
+# Variables (archivo /opt/raiz/portal/.env, generado por configuracion/portal/remoto.sh):
+#   PORTAL_SITIO  https://<fqdn> en la nube o https://10.10.1.20:8443 en la prueba del laboratorio
+#   PUERTO_HTTPS / PUERTO_HTTP  puertos publicados (443/80 en la nube)
+# Secretos en /opt/raiz/portal/{db,app}.env (600), generados en el servidor; nunca en Git.
+name: raiz-portal
+
+services:
+  db:
+    image: postgres:17-alpine
+    hostname: nube-db01
+    env_file: /opt/raiz/portal/db.env
+    volumes:
+      - /opt/raiz/portal/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal -d trazabilidad"]
+      interval: 10s
+    restart: unless-stopped
+    mem_limit: 256m
+
+  app:
+    build: ./app
+    image: raiz/portal:1
+    hostname: nube-app01
+    env_file: /opt/raiz/portal/app.env
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+    mem_limit: 256m
+
+  caddy:
+    image: caddy:2.10-alpine
+    environment:
+      PORTAL_SITIO: ${PORTAL_SITIO:?}
+      PORTAL_HOST: ${PORTAL_HOST:?}
+    ports:
+      - "${PUERTO_HTTPS:-443}:${PUERTO_HTTPS:-443}"
+      - "${PUERTO_HTTP:-80}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/raiz/portal/caddy:/data
+    depends_on: [app]
+    restart: unless-stopped
+    mem_limit: 96m
