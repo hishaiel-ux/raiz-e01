@@ -17,8 +17,9 @@ case ${1:-} in
     URL=https://10.10.1.20:8443 OPC=--inseguro CLAVE=portal_portal-lab
     en_objetivo() { en_ctl "$@"; } ;;
   nube)
-    URL=$(cd "$RAIZ/aprovisionamiento/nube" && tofu output -raw url_portal) || morir "la nube no esta desplegada"
-    IP=$(cd "$RAIZ/aprovisionamiento/nube" && tofu output -raw ip_publica)
+    URL=$(cd "$RAIZ/aprovisionamiento/nube" && tofu output -no-color -raw url_portal 2>/dev/null) || URL=""
+    case $URL in https://*) ;; *) morir "la nube no esta desplegada (sin url_portal en tofu output)" ;; esac
+    IP=$(cd "$RAIZ/aprovisionamiento/nube" && tofu output -no-color -raw ip_publica)
     OPC="" CLAVE=nube_nube-portal
     en_objetivo() { ssh "${SSH[@]}" -o UserKnownHostsFile="$HOME/.ssh/known_hosts_raiz_nube" "raizadmin@$IP" "$@"; } ;;
   *) morir "uso: carga.sh lab|nube" ;;

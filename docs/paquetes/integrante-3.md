@@ -151,7 +151,10 @@ cp .env.example ~/.raiz_secrets.env && chmod 600 ~/.raiz_secrets.env
 | `PROXMOX_VE_INSECURE` | `true` (certificado autofirmado del laboratorio) |
 | `TF_VAR_vm_default_password` | contraseña de `raizadmin` en las VMs |
 | `TF_VAR_ssh_public_key` | tu llave pública |
-| `TF_ENCRYPTION` | cifrado del estado de OpenTofu |
+| `TF_ENCRYPTION` | cifrado del estado de OpenTofu (laboratorio y nube) |
+| `ARM_SUBSCRIPTION_ID` | suscripción de Azure (nube); la sesión se abre con `az login` |
+| `TF_VAR_responsable` | matrícula del responsable (etiqueta obligatoria en la nube) |
+| `TF_VAR_admin_cidr` | tu IP pública con `/32`: la única que puede entrar por SSH a la VM de la nube |
 
 Contraseñas que se piden en el momento (no se guardan): `usuario1` y root de gw01 y NAS (`gw01.sh crear`, `nas01.sh crear`). Las contraseñas de los buzones y la clave DKIM se generan dentro de ctl01 (`/opt/raiz/correo`, permisos 600).
 
@@ -167,13 +170,25 @@ git config core.hooksPath .githooks
 |---|---|---|---|
 | 1 | `make bootstrap-plan` | solo lectura: requisitos, redes y VMs que se crearían | segundos |
 | 2 | `CONFIRMO=1 CONFIRMO_RAID=1 make bootstrap` | redes host-only, gw01 y NAS desatendidos, VMs de Proxmox vacías | gw01 ~17 min, NAS ~29 min (en VMs de prueba) |
-| 3 | **MANUAL:** instalar Proxmox en hv01 y hv02 | `aprovisionamiento/bootstrap/hv/hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>` | sin medir |
+| 3 | **MANUAL** (o desatendido, sin probar): instalar Proxmox en hv01 y hv02 | `hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>`. Alternativa: `hv.sh iso <vm>` prepara una ISO con `answer.toml` (requiere `proxmox-auto-install-assistant`) | sin medir |
 | 4 | `aprovisionamiento/bootstrap/pve/pve.sh <paso>` | en orden: `nodo hq-xal-hv01`, `nodo hq-xal-hv02`, `cluster`, `qdevice`, `almacenamiento`, `plantilla`, `api` (con `--simular` primero; después `CONFIRMO=1`) | sin medir |
-| 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **11 min 12 s** |
-| 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01; Keycloak + Grafana en idp01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
-| 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS), identidad (8) y monitoreo (20) | 13 s (medido) |
+| 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **4 min 55 s** (07-12; antes 11 min 12 s) |
+| 6 | `CONFIRMO=1 make servicios` | correo, DNS, portal de contingencia, respaldo diario y monitoreo en ctl01; OpenLDAP en ldap01; Keycloak + Grafana en idp01 | **19 min 54 s** desde VMs nuevas (descargas incluidas; `docs/evidencias/reconstruccion-2.md`); después ~1 min |
+| 7 | `make validar` | correo (13), LDAP (13, con TLS), identidad (8), portal con SSO (10) y monitoreo (21): **65** | 11 s (medido) |
 
 Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pantalla), `pve.sh comprobar` (Proxmox, 31 puntos), `make check` (OpenTofu sin cambios = código 0) y `make as-built` (genera `docs/as-built.md`).
+
+### Sede NUBE (Azure) y portal de trazabilidad
+
+| # | Comando | Qué hace | Tiempo medido |
+|---|---|---|---|
+| 8 | `make nube-requisitos` | comprueba `tofu`, `az login`, variables y acceso a gw01 | segundos |
+| 9 | `CONFIRMO=1 make nube-up` | VM B1s, NSG, IP con DNS, Blob, túnel WireGuard con gw01, portal con HTTPS y SSO, registro en Gatus | sin medir (no desplegado aún) |
+| 10 | `configuracion/portal/portal.sh validar nube` | SSO con un usuario LDAP, escritura, API y CSRF | — |
+| 11 | `make carga DESTINO=nube` | prueba de carga escalonada e informe en `docs/evidencias/carga-*` | ~2,5 min (laboratorio) |
+| 12 | `CONFIRMO=1 make nube-destroy` | destruye todo y guarda la evidencia de C3 | — |
+
+El mismo portal corre en ctl01 como **copia de contingencia** (`make portal`, `https://10.10.1.20:8443`), y lo despliega también `make servicios`. Prueba de carga del laboratorio: `make carga`. Detalles en `docs/adr/ADR-05-nube.md` y `docs/vpn-nube.md`.
 
 **Tablero de monitoreo:** `configuracion/monitoreo/monitoreo.sh tablero` muestra el túnel SSH; después abre `http://127.0.0.1:8080`.
 
@@ -182,13 +197,14 @@ Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pant
 - **Retirar la NAT temporal** de hv01/hv02 (`RETIRAR_NAT=1 pve.sh nodo <vm>` y quitar la `nic3` en VirtualBox con la VM apagada).
 - **Sin prueba de punta a punta** desde un VirtualBox vacío: gw01 y NAS se validaron en VMs de prueba y `pve.sh` se comprobó contra el clúster existente.
 - **Windows Server 2025 (deuda declarada por RAM).** `variables.tf` reserva 2560 MB para `ben-cor-dc01` en hv02, que tiene unos 1700 MB disponibles (medido el 29-11-2026), y Keycloak en idp01 usará hasta ~1150 MB más. Subir hv02 por encima de 4608 MB dejaría al anfitrión (15 GiB) sin margen. El código de OpenTofu ya contempla la VM (`enabled = false`) y la plantilla 9001 no existe. En un equipo con más RAM (estimado: 24 GB o más, sin probar) faltaría crear la plantilla 9001 y habilitar la VM.
-- **Keycloak + Grafana** se despliegan con `make servicios` (idp01; `make validar` incluye sus 8 pruebas); falta probar el login interactivo y el alta de TOTP. **La nube** es del compañero (ver `docs/referencia/requisitos.md`).
+- **La nube** está en código y probada en el laboratorio (portal en ctl01), pero no se ha desplegado en Azure: falta el CLI de Azure con la sesión iniciada en el anfitrión.
 
 ## 4. Destruir
 
 | Comando | Alcance | Tiempo medido |
 |---|---|---|
-| `make destroy` | quita HA y destruye las VMs 100, 101 y 102 (no toca la plantilla 9000 ni la Capa 0) | **10,1 s** |
+| `make destroy` | quita HA y destruye las VMs 100, 101 y 102 (no toca la plantilla 9000 ni la Capa 0) | **10,1 s** a 36 s |
+| `CONFIRMO=1 make nube-destroy` | destruye todos los recursos de Azure y guarda la evidencia (C3) | sin medir |
 | `VM=<nombre>-test gw01.sh borrar` / `nas01.sh borrar` | borra **solo** VMs de prueba terminadas en `-test` | segundos |
 
 Destruir la Capa 0 (gw01, NAS, hv01, hv02) no está automatizado a propósito: `VBoxManage unregistervm --delete` es irreversible y borra los discos del RAID.
@@ -199,9 +215,15 @@ Destruir la Capa 0 (gw01, NAS, hv01, hv02) no está automatizado a propósito: `
 Makefile                         punto de entrada (bootstrap, up, servicios, validar, destroy)
 aprovisionamiento/               OpenTofu (VMs en Proxmox)
 aprovisionamiento/bootstrap/     Capa 0: redes.sh, gw01/, nas01/, hv/, pve/, bootstrap.sh
+aprovisionamiento/nube/          OpenTofu de Azure (sede NUBE) y nube.sh
 configuracion/correo/            despliegue y validación del correo y el DNS
+configuracion/directorio/        OpenLDAP (ldap01)
+configuracion/identidad/         Keycloak y Grafana (idp01)
+configuracion/portal/            despliegue del portal (lab o nube) y registro en Keycloak
+configuracion/almacenamiento/    Samba en el NAS y respaldo de ctl01 y del portal
 configuracion/monitoreo/         inventario y despliegue de Gatus
-contenedores/                    compose y configuración de los contenedores
+contenedores/                    compose y configuración de los contenedores (correo, identidad, monitoreo, portal)
+pruebas/                         prueba de carga, prueba del portal con SSO, estado y as-built
 docs/bitacora/                   comandos ejecutados, resultados e incidentes
 docs/evidencias/                 RTO de HA y ensayos de reconstrucción
 docs/referencia/requisitos.md    requisitos del proyecto con fuente y estado
@@ -265,7 +287,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Contenedor `dns` | correo de Gatus (`dns-lab`) | `CONFIRMO=1 make servicios` | **medido 23 s** (§26); alerta por correo medida en 43 s (§21) |
 | Contenedor `gatus` | el tablero no carga; `docker ps` en ctl01 | `CONFIRMO=1 make servicios` | **medido 20 s** (§26) |
 | VM `ldap01` o `idp01` (caída del nodo) | Gatus `vm-hq-xal-*`; `ha-manager status` | **automática por HA** | **medido 167 s** (`docs/evidencias/ha-rto-1.log`) |
-| VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido 11 min 12 s** para las tres (`docs/evidencias/reconstruccion-1.md`); ctl01 + servicios: sin medir |
+| VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido** las tres VMs con todos sus servicios: up 4 min 55 s + servicios 19 min 54 s + validar 11 s, unos **25 min** sin incidentes (`docs/evidencias/reconstruccion-2.md`) |
 | Directorio LDAP (ldap01) | Gatus `hq-xal-ldap01-ldap(s)`; `ldap.sh validar` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` (si se recreó la VM: `make up` antes) | **medido 37 s** con `slapd` detenido (detección 31 s + recuperación 6 s, §27); VM recreada: sin medir |
 | Identidad: Keycloak o Grafana (idp01) | correo de Gatus (`identidad/idp01-*`); `keycloak.sh validar` | `CONFIRMO=1 make servicios` (o solo `keycloak.sh desplegar`) | **medido 199 s** con los contenedores borrados (detección 22 s, reconstrucción 139 s, validación 38 s; §31) |
 | Recurso SMB / permisos | `compartido.sh validar` falla | `CONFIRMO=1 compartido.sh desplegar` | sin medir (~1 min si no instala paquetes) |
@@ -273,7 +295,8 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Router `gw01` | Gatus `hq-xal-gw01`; VLANs sin salida | §3.7 | estimado ~25 min (instalación medida ~17 min, §17) |
 | NAS | Gatus `ben-coa-nas01*`; `pvesm status` inactivo; VMs congeladas | §3.8 **(pérdida de datos)** | sin medir (instalación medida ~29 min, §18, más la Capa 1 completa) |
 | Nodo Proxmox | Gatus `hq-xal-hv0*`; `pvecm status` | §3.9 **[MANUAL]** | sin medir |
-| Portal en la nube | Gatus `nube-portal` (al definir `NUBE_URL`) | código del compañero | pendiente |
+| Portal en ctl01 (contingencia) | Gatus `portal-lab` | `CONFIRMO=1 make portal` | **medido 58 s** con app y caddy borrados (detección 23 s; `docs/evidencias/rto-portal-1.log`) |
+| Portal en la nube | Gatus `nube-portal` (se registra solo desde `tofu output`) | §3.11: `CONFIRMO=1 make nube-up` | sin medir (no desplegado) |
 
 ---
 
@@ -419,6 +442,22 @@ la VM, `make up` primero (idp01 está en HA y suele volver sola, §3.2). Simulac
 (medido 199 s; Keycloak tarda ~2 min en arrancar por la CPU `x86-64-v2-AES` anidada). Si el despliegue para en
 "idp01 solo tiene N MB disponibles", revisar `free -m` en idp01: el mínimo exigido en el primer despliegue es 1300 MB.
 
+### 3.11 Portal de trazabilidad en la nube destruido o caído
+
+**Detección:** Gatus marca `nube-portal` en rojo y envía un correo.
+
+```bash
+make nube-estado                       # ¿queda VM? /salud, handshake del túnel, recursos en el estado
+CONFIRMO=1 make nube-up                # recrea lo que falte: VM + cloud-init + túnel + portal + monitoreo (idempotente)
+configuracion/portal/portal.sh validar nube    # SSO, escritura y API: fallos=0
+```
+
+Si solo cayó el contenedor: `CONFIRMO=1 configuracion/portal/portal.sh desplegar nube`. Los datos de una VM nueva empiezan vacíos (solo los lotes de semilla). Para recuperarlos, se toma el último volcado (`raiz-respaldo` en ctl01 los guarda en `//10.10.17.12/respaldos/portal`, y la nube en Blob `respaldos`) y se carga con `gunzip -c <archivo> | docker exec -i raiz-portal-db-1 psql -U portal -d trazabilidad` en la VM nueva. **RTO sin medir** (requiere `az login`).
+
+### 3.12 Se cierra la cuenta de la nube (contingencia)
+
+El mismo portal corre en ctl01 como copia de contingencia (`make portal` → `https://10.10.1.20:8443`, CA interna de Caddy, 1 proceso). Para llevarle los datos de la nube: `raiz-respaldo portal-prueba` comprueba el último volcado. Para cargarlo de verdad, usa el mismo `psql` de §3.11 dentro de ctl01. Si la cuenta sigue viva, no olvides `CONFIRMO=1 make nube-destroy` (C3).
+
 ## 4. Después de cualquier recuperación
 
 1. `make check` → código 0. Si aparece `must be replaced` o `to destroy`, **no aplicar**: revisar.
@@ -445,7 +484,8 @@ IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
 PVE     := root@10.10.15.10
 BOOT    := aprovisionamiento/bootstrap
-.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built contexto
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built contexto \
+        portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
 bootstrap-plan:
@@ -486,13 +526,40 @@ servicios:
 > configuracion/correo/correo.sh desplegar
 > configuracion/directorio/ldap.sh desplegar
 > configuracion/identidad/keycloak.sh desplegar
+> configuracion/portal/portal.sh desplegar lab
+> configuracion/almacenamiento/compartido.sh desplegar
 > configuracion/monitoreo/monitoreo.sh desplegar
 
 validar:
 > configuracion/correo/correo.sh validar
 > configuracion/directorio/ldap.sh validar
 > configuracion/identidad/keycloak.sh validar
+> configuracion/portal/portal.sh validar lab
 > configuracion/monitoreo/monitoreo.sh validar
+
+# Portal de trazabilidad (U7). En el laboratorio (ctl01) queda como copia de contingencia de la nube.
+portal:
+> configuracion/portal/portal.sh desplegar lab
+
+# Sede NUBE (Azure): 'nube-up' crea VM, VPN, portal y monitoreo; 'nube-destroy' guarda la evidencia de C3.
+nube-requisitos:
+> aprovisionamiento/nube/nube.sh requisitos
+
+nube-plan:
+> aprovisionamiento/nube/nube.sh plan
+
+nube-up:
+> aprovisionamiento/nube/nube.sh crear
+
+nube-estado:
+> aprovisionamiento/nube/nube.sh estado
+
+nube-destroy:
+> aprovisionamiento/nube/nube.sh destruir
+
+# Prueba de carga (U2) desde ctl01; DESTINO=lab o nube.
+carga:
+> pruebas/carga.sh $(or $(DESTINO),lab)
 
 # Solo lectura: resumen en una pantalla y ficha as-built generada desde el codigo.
 estado:
@@ -1554,7 +1621,7 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 - **Validación:** `keycloak.sh validar` → **8/8** (token de imendoza, grupo `planta-coatepec`, contraseña errónea rechazada, rsolis bloqueado hasta MFA, Grafana redirige a Keycloak).
 - **Memoria medida en idp01:** Keycloak 650/768 MiB, Grafana 273/320 MiB, PostgreSQL 78/192 MiB; `available` 706 MB.
 
-**Sin probar:** inicio de sesión interactivo en Grafana con navegador ni el alta de TOTP de rsolis.
+**Sin probar:** inicio de sesión interactivo en Grafana con navegador ni el alta de TOTP de rsolis (probados en §32).
 
 ---
 
@@ -1572,7 +1639,78 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 - **Después:** `make validar` = 0, `make check` = 0; `make as-built` ya lista las imágenes de idp01.
 - Memoria antes de empezar: ctl01 568 MB, idp01 666 MB, hv02 631 MB disponibles.
 
+## 32. SSO y MFA probados con navegador; congelamiento del anfitrión (30-nov-2026)
+
+- **Acceso:** proxy SOCKS por ctl01 (`ssh -N -D 1080 -J root@10.10.15.10 raizadmin@10.10.15.20`) y Firefox con SOCKS v5.
+- **S7 [VALIDADO]:** imendoza (LDAP) entró a Grafana con «Sign in with Keycloak»; Keycloak registró 3 sesiones.
+- **X3 [VALIDADO]:** rsolis (grupo `ti`) escaneó el QR y Keycloak guardó la credencial `otp` sin acciones pendientes.
+  En un login nuevo, Keycloak pidió el código de 6 dígitos y dejó entrar a Grafana (`uname=rsolis` en el registro).
+  Solo con contraseña, la API devuelve `invalid_grant` sin token.
+- **Prueba ajustada:** `validar` esperaba `not fully set up`, que deja de salir en cuanto rsolis registra TOTP.
+  Ahora comprueba que la contraseña sola no da token, así que pasa antes y después del alta. Resultado: 8/8.
+- **Eventos del realm:** `remoto.sh` activa `eventsEnabled` con caducidad de 7 días. El primer despliegue hizo 1 cambio
+  y el segundo 0 (idempotente).
+- **Grafana:** `mem_limit` 448m y `GOMEMLIMIT=300MiB`, porque con 320m sufrió OOM en el primer login OAuth (incidente 27).
+- **Congelamiento (incidente 28):** a las 06:46, con el TOTP ya registrado, el anfitrión dejó de responder. Ya había
+  1,26 GB en swap, y Firefox y Brave estaban abiertos junto con las 4 VMs; GNOME Shell llegó a 3,7 GB. El cierre de
+  sesión tardó unos 4 min y las VMs se cortaron de golpe. Al encender: RAID `[UU]` con resincronización, fsck del
+  journal de `RAID_RAIZ`, NFS de Proxmox inactivo durante unos segundos y quórum con QDevice. HA arrancó 101 y 102;
+  ctl01 se arrancó con `qm start 100`. `make validar` = 0 cuando el correo terminó de arrancar.
+  El diario del sistema (OOM o tareas colgadas) no se revisó porque hace falta sudo en el anfitrión.
+- **Lección:** con el laboratorio encendido, usar un solo navegador y cerrarlo al terminar.
+  El SOCKS se cae al reiniciar y Firefox responde «proxy rechazando conexiones»: hay que abrirlo de nuevo.
+
 ---
+
+## 33. Portal de trazabilidad, nube en código, respaldo del portal y prueba de carga (07-dic-2026, noche)
+
+Trabajo autónomo nocturno (con asistencia de IA, autorizado por el responsable).
+- **Portal [VALIDADO en el laboratorio]:** `contenedores/portal` (Flask + gunicorn, PostgreSQL 17 `nube-db01`, Caddy con HTTPS).
+  La consulta pública por lote no pide sesión; el alta de lotes y eventos exige SSO (cliente `portal-trazabilidad`) y un grupo
+  `ti`, `calidad-exportacion` o `planta-*`. Usa código + PKCE + nonce, valida el `id_token` con JWKS y tiene CSRF.
+  `make portal` lo despliega en ctl01 (`https://10.10.1.20:8443`, CA interna) como **copia de contingencia**.
+  `portal.sh validar lab` = **10/10**: imendoza entra por Keycloak y registra un evento; CSRF falso → 400; tras salir → 401.
+  Idempotente (segundo despliegue: `cambios=0`). En ctl01 usa 1 proceso de gunicorn y deja ~420 MB disponibles.
+- **Secreto OIDC:** `keycloak-cliente.sh` registra la URL del portal y escribe solo el secreto en stdout. Viaja por tubería
+  de idp01 al servidor, sin mostrarse (mismo patrón que Grafana).
+- **Nube [EN CÓDIGO, sin desplegar]:** `aprovisionamiento/nube` (azurerm 4.x): VM B1s Debian 13, NSG con 80/443,
+  UDP 51820 y SSH solo desde `admin_cidr`, IP con DNS `raiz-e01-trazabilidad.<región>.cloudapp.azure.com`, Blob
+  `respaldos` con identidad administrada (sin llaves) y retención de 30 días, y etiquetas de la ficha. `tofu validate` OK.
+  `nube.sh crear` encadena OpenTofu, cloud-init, VPN (`gw01.sh vpn`), portal y monitoreo; `nube.sh destruir` guarda la
+  evidencia de C3. **Bloqueado:** no hay CLI de Azure ni sesión iniciada en el anfitrión.
+- **Respaldo del portal [VALIDADO]:** `raiz-respaldo portal` hace `pg_dump` del portal local y, por la VPN, del de la nube
+  (usuario `respaldo` con la llave de root de ctl01 limitada a `command="portal-volcado"`). Lo sube a
+  `//10.10.17.12/respaldos/portal`. `portal-prueba` lo restauró en una base temporal: 3 lotes y 8 eventos.
+  **Corrección:** el tar de `/opt/raiz` ya no incluye el directorio vivo de PostgreSQL (copia inconsistente);
+  `restaurar-prueba` sigue en 0 diferencias.
+- **Monitoreo:** `portal-lab` (nuevo tipo `https-interna://`: Caddy emite certificados internos de 12 h y la regla
+  `> 48h` fallaría) → 21/21. El portal de la nube se añade solo desde `tofu output url_portal`.
+- **Prueba de carga [MEDIDO, laboratorio]:** `make carga` (1 → 32 usuarios, 20 s por escalón). Línea base: 92 pet/s y
+  p95 17 ms. Techo de ~117 pet/s desde 4 usuarios; con 32, p95 331 ms (SLO 500 ms) y 0 errores. CPU de la app 87 %
+  (1 proceso, límite de un núcleo) y PostgreSQL 23 %. Gatus midió 3 → 254 ms durante el escalón de 32.
+  Límite declarado: el generador y el portal comparten ctl01. Informe: `docs/evidencias/carga-lab-20261207-0125/`.
+- **Proxmox desatendido [PROPUESTO, sin probar]:** `hv.sh iso <vm>` genera el `answer.toml` (NIC por MAC, solo el hash
+  SHA-512 de la contraseña, llave SSH) y prepara la ISO. Falta `proxmox-auto-install-assistant`: el asistente pidió
+  instalarlo en el anfitrión o en hv01 y la política de permisos lo bloqueó; queda para el responsable.
+
+## 34. Ensayo de reconstrucción 2 con servicios e incidente 29 (07-dic-2026, 01:33-02:15)
+
+Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up` 4 min 55 s, `make servicios` 19 min 54 s
+(tercer intento), `make validar` **65/65** y `make check` 0.
+- **Incidente 29 [OBSERVADO, causa probable]:** durante el primer `make servicios` (descarga de imágenes en ctl01), hv02
+  se reinició a las 01:42:18 y hv01 a las 01:43:25 (`VBox.log`: RESET iniciado por el invitado). En hv02 hay 38 s de
+  retraso del reloj virtual al reiniciarse, `lvs`/`vgs` agotan el tiempo (22 s) y el enlace de corosync con hv01 cae
+  desde las 01:40:19. El diario de hv01 se corta a las 01:40:48 con `firewall update time (27.925 seconds)`.
+  Ambos nodos tenían recursos HA (`pve-ha-lrm: watchdog active`). Si pierden el quórum, el watchdog los reinicia.
+  El anfitrión guarda todos los VDI en `/home` (`sda8`, **HDD TOSHIBA MQ04 rotacional**). El NVMe y el SSD
+  del equipo no están montados. Explica también, con probabilidad, el reinicio simultáneo anterior sin causa.
+  **No confirmado:** el mensaje del watchdog no llega al diario (el reinicio es abrupto).
+  Mitigaciones propuestas, sin aplicar: VDI en disco sólido; `token` de corosync de 10 s; quitar HA durante despliegues pesados.
+- **Archivos de 0 bytes tras el corte:** clave DKIM, certificado y zonas en ctl01. `correo/remoto.sh` ya regenera
+  claves vacías o inválidas (`openssl pkey/rsa -check`), y `cuentas.env` se sanea de bytes NUL.
+- **Falso OK en `correo.sh validar`:** `swaks` leía el resto del script (llega por stdin a `bash -s`) y el validador
+  terminaba con 0 tras la primera FALLA. Corregido con `</dev/null` en `probar`.
+- `make servicios` ahora incluye `compartido.sh desplegar` (respaldo diario de ctl01) y el portal.
 
 ## Resumen de incidentes (para la defensa)
 
@@ -1604,6 +1742,12 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 | 24 | Grafana reiniciándose | OOM del cgroup con `mem_limit: 192m` | 320m (usa ~273 MiB) |
 | 25 | Redespliegue fallaba con "mapper exists" | `kcadm \| grep -q` + `pipefail` → SIGPIPE | Guardar la salida en variable y luego `grep` |
 | 26 | `JSONDecodeError` en un redespliegue (1 vez) | Probable respuesta vacía de `kcadm` al reiniciar Keycloak | `kget`: lectura con 6 reintentos (§31) |
+| 27 | Grafana caía en el primer login OAuth | OOM del cgroup con `mem_limit: 320m` | 448m + `GOMEMLIMIT=300MiB` |
+| 28 | Anfitrión congelado; VMs cortadas | Falta de memoria: 4 VMs + 2 navegadores, swap 1,26 GB | Un solo navegador; arranque ordenado (§32) |
+| 29 | hv01 y hv02 se reinician casi a la vez (01:42 y 01:43) durante `make servicios` | **Probable:** E/S saturada en el HDD rotacional del anfitrión, que congela los nodos; corosync pierde el enlace y el watchdog de HA reinicia los nodos con recursos HA (§34) | HA recuperó 101/102 solo; ctl01 con `qm start 100`; reintento. Propuesto: VDI a disco sólido y `token` de corosync más largo |
+| 30 | `correo.sh desplegar` abortaba tras el corte | Clave DKIM, certificado y zonas de 0 bytes (asignación diferida de ext4) y `cuentas.env` con NUL | Regenerar si la clave no es válida; sanear `cuentas.env` (§34) |
+| 31 | `make validar` daba 0 con el envío de correo roto | `swaks` leía el script que llega por stdin a `bash -s` | `</dev/null` en `probar` (§34) |
+| 32 | `kcadm` no hacía nada en `keycloak-cliente.sh` | `docker exec -i` se comía el script por stdin | `-i` solo en `update -f -` (§33) |
 
 ## Pendientes a confirmar antes de entregar
 
@@ -1662,6 +1806,13 @@ aprovisionamiento/bootstrap/pve/nodo-remoto.sh
 aprovisionamiento/bootstrap/pve/pve.sh
 aprovisionamiento/bootstrap/redes.sh
 aprovisionamiento/main.tf
+aprovisionamiento/nube/.terraform.lock.hcl
+aprovisionamiento/nube/cloud-init.yaml.tftpl
+aprovisionamiento/nube/main.tf
+aprovisionamiento/nube/nube.sh
+aprovisionamiento/nube/outputs.tf
+aprovisionamiento/nube/variables.tf
+aprovisionamiento/nube/versions.tf
 aprovisionamiento/providers.tf
 aprovisionamiento/variables.tf
 configuracion/almacenamiento/.gitkeep
@@ -1678,13 +1829,21 @@ configuracion/identidad/remoto.sh
 configuracion/monitoreo/.gitkeep
 configuracion/monitoreo/inventario.tsv
 configuracion/monitoreo/monitoreo.sh
-configuracion/portal/.gitkeep
+configuracion/portal/keycloak-cliente.sh
+configuracion/portal/portal.sh
+configuracion/portal/remoto.sh
 contenedores/.gitkeep
 contenedores/correo/compose.yaml
 contenedores/correo/int.litoralcafe.mx.zone
 contenedores/correo/mail.conf
 contenedores/identidad/compose.yaml
 contenedores/monitoreo/compose.yaml
+contenedores/portal/Caddyfile
+contenedores/portal/app/Dockerfile
+contenedores/portal/app/__pycache__/portal.cpython-313.pyc
+contenedores/portal/app/portal.py
+contenedores/portal/app/requirements.txt
+contenedores/portal/compose.yaml
 docs/adr/.gitkeep
 docs/adr/ADR-01-plataforma-virtualizacion.md
 docs/adr/ADR-02-aprovisionamiento.md
@@ -1700,9 +1859,22 @@ docs/declaracion-ia.md
 docs/defensa.md
 docs/diagramas/arquitectura.md
 docs/evidencias/.gitkeep
+docs/evidencias/carga-lab-20261207-0125/cpu_app.svg
+docs/evidencias/carga-lab-20261207-0125/cpu_db.svg
+docs/evidencias/carga-lab-20261207-0125/gatus.json
+docs/evidencias/carga-lab-20261207-0125/gatus.svg
+docs/evidencias/carga-lab-20261207-0125/informe.md
+docs/evidencias/carga-lab-20261207-0125/latencia_p95.svg
+docs/evidencias/carga-lab-20261207-0125/recursos.csv
+docs/evidencias/carga-lab-20261207-0125/rendimiento.svg
+docs/evidencias/carga-lab-20261207-0125/resultados.jsonl
+docs/evidencias/carga-lab-20261207-0125/ventana.txt
 docs/evidencias/ha-failover-1.log
 docs/evidencias/ha-rto-1.log
 docs/evidencias/reconstruccion-1.md
+docs/evidencias/reconstruccion-2.md
+docs/evidencias/rto-identidad-1.log
+docs/evidencias/rto-portal-1.log
 docs/paquetes/encabezados/integrante-2.md
 docs/paquetes/encabezados/integrante-3.md
 docs/paquetes/encabezados/integrante-4.md
@@ -1715,5 +1887,11 @@ docs/reparto.md
 docs/runbook.md
 docs/vpn-nube.md
 pruebas/as-built.sh
+pruebas/carga.py
+pruebas/carga.sh
 pruebas/estado.sh
+pruebas/informe_carga.py
+pruebas/portal_sso.py
+pruebas/rto-identidad.sh
+pruebas/rto-portal.sh
 ```

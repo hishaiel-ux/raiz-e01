@@ -78,6 +78,10 @@ echo "| RAID1 | NAS | $(nas "grep -A1 '^md' /proc/mdstat" | tr -s ' \n' ' ') | \
 iimg() { idp "sudo -n docker inspect -f '{{.Config.Image}}' $1" || echo "no desplegado"; }
 echo "| Identidad (Keycloak, realm \`litoralcafe\`) | idp01 | \`$(iimg raiz-identidad-keycloak-1)\` + \`$(iimg raiz-identidad-db-1)\` | \`configuracion/identidad/\`, \`contenedores/identidad/\` | \`keycloak.sh validar\` |"
 echo "| Grafana (OIDC contra Keycloak) | idp01 | \`$(iimg raiz-identidad-grafana-1)\` | idem | idem |"
+echo "| Portal de trazabilidad (contingencia, SSO) | ctl01 :8443 | \`$(img raiz-portal-caddy-1)\` + \`$(img raiz-portal-app-1)\` + \`$(img raiz-portal-db-1)\` | \`configuracion/portal/\`, \`contenedores/portal/\` | \`portal.sh validar lab\` |"
+nube=$(cd "$RAIZ/aprovisionamiento/nube" 2>/dev/null && tofu output -no-color -raw url_portal 2>/dev/null) || nube=""
+case $nube in https://*) ;; *) nube="" ;; esac
+echo "| Portal en la nube (Azure) | nube-app01 | ${nube:-no desplegado} | \`aprovisionamiento/nube/\` | \`portal.sh validar nube\` |"
 echo
 echo "## 6. Redes"
 echo
@@ -89,6 +93,6 @@ echo "| TRUNK (VLAN 1, 17, 33, 49) | ${RAIZ_TRUNK_IF:-$(vbox hq-xal-gw01 hostonl
 echo
 echo "## 7. Deudas declaradas"
 echo
-echo "Instalación manual de Proxmox · Windows Server 2025 no desplegado (RAM) · NAT temporal en hv01/hv02 · monitoreo y correo en el mismo ctl01 · NAS punto único de falla. Detalle: \`docs/referencia/requisitos.md\` y \`docs/runbook.md\`."
+echo "Instalación manual de Proxmox (ISO desatendida en código, sin probar) · nube sin desplegar (falta \`az login\`) · VDI en HDD rotacional (incidente 29) · Windows Server 2025 no desplegado (RAM) · NAT temporal en hv01/hv02 · monitoreo y correo en el mismo ctl01 · NAS punto único de falla. Detalle: \`docs/referencia/requisitos.md\` y \`docs/runbook.md\`."
 } > "$SALIDA"
 echo "escrito: $SALIDA"
