@@ -62,6 +62,8 @@ cat > /usr/local/sbin/portal-volcado.nuevo <<'VOL'
 #!/bin/sh
 # Escribe en stdout un volcado comprimido de la base de trazabilidad.
 set -e
+# Sin pipefail en sh: si la base no corre, pg_dump falla pero gzip saldria con 0 y un volcado vacio.
+[ "$(docker inspect -f '{{.State.Running}}' raiz-portal-db-1 2>/dev/null)" = true ] || { echo "portal-volcado: base detenida" >&2; exit 1; }
 docker exec raiz-portal-db-1 pg_dump -U portal -d trazabilidad --clean --if-exists | gzip -9
 VOL
 if cmp -s /usr/local/sbin/portal-volcado.nuevo /usr/local/sbin/portal-volcado; then rm /usr/local/sbin/portal-volcado.nuevo

@@ -946,6 +946,15 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 - **Validación:** `/salud` → `{"base_de_datos":"ok","estado":"ok","lotes":3,"sso":true}`; túnel con handshake reciente; `portal.sh validar nube` 10/10 en 4 de 5 ejecuciones (una tuvo 4 FALLA en salud y redirección a Keycloak, sin causa identificada); `make validar` 0 fallos con `OK nube-portal` en Gatus. Respaldo a objetos programado (timer diario 03:30 UTC). La VM usa ~430 de 898 MiB.
 - **Estado:** desplegado y validado; falta medir costo y destruir con evidencia (`make nube-destroy`, E8/C3). `nube.sh crear` completo de punta a punta, tras las correcciones, aún sin repetir.
 
+## 39. Copia del portal en ctl01 detenida y respaldos de la nube validados (07-dic-2026, 12:45-13:00)
+
+- Decisión del usuario: la nube queda encendida y el portal vive allí; la copia de ctl01 sobraba (~116 MiB). `portal.sh detener lab` hace `compose down` y renombra `compose.yaml` → `compose.yaml.detenido`, para que `raiz-respaldo restaurar` no la vuelva a arrancar (datos intactos; `desplegar lab` la recrea). ctl01: 427 → **566 MB disponibles**.
+- `Makefile`: `PORTAL ?= nube`. `make validar` valida el portal de `$(PORTAL)`; `make servicios` despliega la copia local solo con `PORTAL=lab`. Gatus: `portal-lab` comentado en `inventario.tsv`.
+- **Incidente 37:** con la base local detenida, `portal-volcado` subía un volcado `portal-lab` vacío de 4 KB: en `sh` sin `pipefail`, `pg_dump | gzip` sale con el código de `gzip`. **Solución:** `portal-volcado` comprueba que la base corre, y `raiz-respaldo portal` omite `lab` si está detenida.
+- **Incidente 38:** `raiz-respaldo portal-prueba` usaba el contenedor de la base de ctl01 y fallaba con `No such container`. **Solución:** restaura en un `postgres:17-alpine` temporal (`--network none`, 128 MiB, se borra al salir), esperando a que responda por TCP (el servidor de inicialización solo usa socket).
+- **A5 validado:** volcado de la nube al NAS por la VPN (SHA256 correcta), restauración temporal `lotes=3 eventos=12`; `portal-respaldo-objetos.service` en la nube subió `trazabilidad-20261207-185025.sql.gz` a Blob (`Result=success`).
+- `make validar` 0 fallos (portal de la nube incluido), `portal.sh validar nube` 0 fallos tras redesplegar `portal-volcado`, `make check` = 0.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -986,6 +995,8 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 | 34 | `tofu apply` rechazado con 403 en la nube | Azure for Students solo permite 5 regiones; B1s no existe en northcentralus | `northcentralus` + `Standard_B2ats_v2` (§38) |
 | 35 | `nube.sh vpn`: `Permission denied` en la llave WireGuard | `sudo cmd < archivo`: la redirección la hace el usuario | `sudo sh -c '...'` (§38) |
 | 36 | `portal.sh` no leía `tofu output`; Gatus omitía la nube | Estado cifrado sin `TF_ENCRYPTION` en esos scripts | Cargar `~/.raiz_secrets.env` en un subshell (§38) |
+| 37 | Volcado `portal-lab` vacío subido al NAS | `pg_dump \| gzip` en `sh` sin `pipefail` sale con 0 | Comprobar que la base corre antes del volcado (§39) |
+| 38 | `portal-prueba` fallaba sin el portal de ctl01 | Restauraba dentro del contenedor del portal local | PostgreSQL temporal sin red (§39) |
 
 ## Pendientes a confirmar antes de entregar
 

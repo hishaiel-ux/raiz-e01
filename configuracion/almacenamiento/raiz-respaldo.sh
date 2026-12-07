@@ -43,6 +43,7 @@ portal() {   # volcados de la base de trazabilidad: local (lab) y nube (por la V
     nombre="portal-$origen-$(date +%Y%m%d-%H%M%S).sql.gz"
     if [ $origen = lab ]; then
       [ -x /usr/local/sbin/portal-volcado ] || continue
+      [ "$(docker inspect -f '{{.State.Running}}' raiz-portal-db-1 2>/dev/null)" = true ] || { echo "lab: portal de ctl01 detenido (vive en la nube): se omite"; continue; }
       /usr/local/sbin/portal-volcado > "$tmp/$nombre" || { echo "AVISO: sin volcado local"; continue; }
     else
       ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new "$NUBE_VOLCADO" > "$tmp/$nombre" 2>/dev/null \
@@ -59,18 +60,22 @@ portal() {   # volcados de la base de trazabilidad: local (lab) y nube (por la V
   [ "$hecho" -gt 0 ]
 }
 
-portal_prueba() {   # restaura el ultimo volcado en una base temporal del PostgreSQL local y cuenta filas
-  local ultimo tmp lotes eventos
+portal_prueba() {   # restaura el ultimo volcado en un PostgreSQL temporal (sin red, desechable) y cuenta filas
+  local ultimo tmp lotes eventos c=raiz-prueba-restauracion
   ultimo=$(smb "cd portal; ls portal-*.sql.gz" | awk '{print $1}' | grep '^portal-' | sort -t- -k3 | tail -n1)
   [ -n "$ultimo" ] || { echo "no hay volcados del portal"; exit 1; }
-  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' RETURN
+  tmp=$(mktemp -d); trap 'rm -rf "$tmp"; docker rm -f '"$c"' >/dev/null 2>&1' RETURN
   smb "cd portal; lcd $tmp; get $ultimo; get $ultimo.sha256" >/dev/null
   (cd "$tmp" && sha256sum -c --quiet "$ultimo.sha256") && echo "suma SHA256 correcta: $ultimo"
-  docker exec raiz-portal-db-1 psql -q -U portal -d trazabilidad -c "DROP DATABASE IF EXISTS prueba_restauracion" -c "CREATE DATABASE prueba_restauracion"
-  gunzip -c "$tmp/$ultimo" | docker exec -i raiz-portal-db-1 psql -q -v ON_ERROR_STOP=1 -U portal -d prueba_restauracion >/dev/null
-  lotes=$(docker exec raiz-portal-db-1 psql -tA -U portal -d prueba_restauracion -c "SELECT count(*) FROM lotes")
-  eventos=$(docker exec raiz-portal-db-1 psql -tA -U portal -d prueba_restauracion -c "SELECT count(*) FROM eventos")
-  docker exec raiz-portal-db-1 psql -q -U portal -d trazabilidad -c "DROP DATABASE prueba_restauracion"
+  # No depende del portal de ctl01 (puede estar detenido si el portal vive en la nube).
+  docker rm -f $c >/dev/null 2>&1 || true
+  docker run -d --rm --name $c --network none --memory 128m -e POSTGRES_HOST_AUTH_METHOD=trust \
+    -e POSTGRES_USER=portal -e POSTGRES_DB=prueba_restauracion postgres:17-alpine >/dev/null
+  # TCP: el servidor temporal de la inicializacion solo escucha por socket
+  for _ in $(seq 30); do docker exec $c pg_isready -q -h 127.0.0.1 -U portal -d prueba_restauracion 2>/dev/null && break; sleep 1; done
+  gunzip -c "$tmp/$ultimo" | docker exec -i $c psql -q -v ON_ERROR_STOP=1 -U portal -d prueba_restauracion >/dev/null
+  lotes=$(docker exec $c psql -tA -U portal -d prueba_restauracion -c "SELECT count(*) FROM lotes")
+  eventos=$(docker exec $c psql -tA -U portal -d prueba_restauracion -c "SELECT count(*) FROM eventos")
   echo "restaurado en base temporal: lotes=$lotes eventos=$eventos"
   [ "$lotes" -gt 0 ]
 }
