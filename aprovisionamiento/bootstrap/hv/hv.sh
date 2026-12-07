@@ -110,14 +110,31 @@ EOF
   unset RAIZ_PVE_PASS hash
 }
 
+# El asistente solo se empaqueta para Debian/Proxmox. Si no esta en el anfitrion, ASISTENTE=root@<nodo>
+# lo usa por SSH en un Proxmox ya instalado (sube ISO y answer.toml a /var/tmp, baja la ISO y borra los restos).
+ASISTENTE=${ASISTENTE:-}
 iso() {
-  command -v proxmox-auto-install-assistant >/dev/null \
-    || morir "falta proxmox-auto-install-assistant (paquete de Proxmox; ver docs/runbook.md, instalacion desatendida)"
   [ -f "$ISO" ] || morir "no esta la ISO: $ISO"
-  local tmp; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' RETURN
+  local tmp; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT   # EXIT: tambien si morir() corta
   respuesta "$tmp/answer.toml"
-  proxmox-auto-install-assistant validate-answer "$tmp/answer.toml"
-  proxmox-auto-install-assistant prepare-iso "$ISO" --fetch-from iso --answer-file "$tmp/answer.toml" --output "$ISO_AUTO"
+  if [ -z "$ASISTENTE" ]; then
+    command -v proxmox-auto-install-assistant >/dev/null \
+      || morir "falta proxmox-auto-install-assistant: instalalo o define ASISTENTE=root@<nodo Proxmox>"
+    proxmox-auto-install-assistant validate-answer "$tmp/answer.toml"
+    proxmox-auto-install-assistant prepare-iso "$ISO" --fetch-from iso --answer-file "$tmp/answer.toml" --output "$ISO_AUTO"
+  else
+    # shellcheck disable=SC2029  # la ruta remota se fija en el cliente a proposito
+    local r=/var/tmp/raiz-iso-$$ s=(-o BatchMode=yes)
+    ssh "${s[@]}" "$ASISTENTE" "command -v proxmox-auto-install-assistant >/dev/null && umask 077 && mkdir $r" \
+      || morir "sin proxmox-auto-install-assistant en $ASISTENTE"
+    # shellcheck disable=SC2064  # $r y $ASISTENTE se fijan ahora
+    trap "rm -rf '$tmp'; ssh ${s[*]} '$ASISTENTE' 'rm -rf $r'" EXIT
+    scp -q "${s[@]}" "$ISO" "$tmp/answer.toml" "$ASISTENTE:$r/"
+    ssh "${s[@]}" "$ASISTENTE" "cd $r && proxmox-auto-install-assistant validate-answer answer.toml \
+      && proxmox-auto-install-assistant prepare-iso $(basename "$ISO") --fetch-from iso --answer-file answer.toml --output auto.iso" \
+      || morir "el asistente fallo en $ASISTENTE"
+    (umask 077; scp -q "${s[@]}" "$ASISTENTE:$r/auto.iso" "$ISO_AUTO")
+  fi
   chmod 600 "$ISO_AUTO"
   echo "ISO desatendida: $ISO_AUTO"
   if VBoxManage showvminfo "$VM" --machinereadable | grep -q '^VMState="poweroff"'; then
