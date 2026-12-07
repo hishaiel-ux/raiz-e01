@@ -6,7 +6,7 @@ SECRETS ?= $(HOME)/.raiz_secrets.env
 PORTAL ?= nube
 PVE     := root@10.10.15.10
 BOOT    := aprovisionamiento/bootstrap
-.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built contexto \
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap isos servicios validar estado as-built contexto \
         portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
@@ -15,6 +15,10 @@ bootstrap-plan:
 
 bootstrap:
 > $(BOOT)/bootstrap.sh ejecutar
+
+# ISOs de Debian y Proxmox (fuentes oficiales, SHA256 fijada); bootstrap ya las descarga si faltan.
+isos:
+> $(BOOT)/isos.sh descargar
 
 doctor:
 > @command -v tofu >/dev/null || { echo "FALTA tofu"; exit 1; }

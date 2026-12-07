@@ -26,7 +26,7 @@ sudo update-initramfs -u
 echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf     # rango permitido para redes host-only
 ```
 
-**ISOs** en `~/isos/`: `debian-13.8.0-amd64-netinst.iso` y `proxmox-ve_9.3-1.iso` (verifica sus SHA256 con los publicados por Debian y Proxmox).
+**ISOs:** no hace falta bajarlas a mano. `make bootstrap` (o `make isos`) descarga `debian-13.8.0-amd64-netinst.iso` y `proxmox-ve_9.3-1.iso` de las fuentes oficiales a `~/isos/` (2,5 GB) y **rechaza cualquier archivo cuya SHA256 no coincida con la fijada en `aprovisionamiento/bootstrap/isos.sh`**. No van en el repositorio porque pesan 2,5 GB y son software de terceros.
 
 **Llave SSH** en `~/.ssh/id_ed25519.pub`, cargada en `ssh-agent` (`ssh-add`).
 

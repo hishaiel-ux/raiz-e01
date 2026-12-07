@@ -33,14 +33,13 @@ plan() {
   echo "Disco libre en $carpeta: ${libre} GB. Uso inicial estimado ~40-45 GB (sin medir en una instalacion nueva);"
   echo "      maximo si los discos dinamicos se llenan: ${maximo} GB (NAS_SYS_GB=${NAS_SYS_GB:-20}, NAS_RAID_GB=${NAS_RAID_GB:-120})"
   [ "$libre" -ge 50 ] || echo "AVISO menos de 50 GB libres: libera espacio o mueve la carpeta (VBoxManage setproperty machinefolder <ruta>)"
-  for i in debian-13.8.0-amd64-netinst.iso proxmox-ve_9.3-1.iso; do
-    [ -f "$HOME/isos/$i" ] && echo "OK    ISO $i" || echo "FALTA ISO $HOME/isos/$i"
-  done
+  "$AQUI/isos.sh" comprobar || echo "      (no es un error: 'ejecutar' las descarga de las fuentes oficiales y verifica su SHA256)"
   echo "== Redes"; "$AQUI/redes.sh" detectar
   echo "== VMs"
   for v in $GW $NAS $HVS; do existe "$v" && echo "EXISTE $v (se omite)" || echo "CREAR  $v"; done
   echo "== Pasos de 'ejecutar'"
   cat <<EOF
+  0. isos.sh descargar (Debian y Proxmox, SHA256 fijada en el codigo)
   1. redes.sh crear
   2. gw01.sh crear/instalar/configurar/validar  (VM=$GW, trunk host-only, SSH 2201)
   3. nas01.sh crear/instalar/configurar/validar (VM=$NAS, discos ${NAS_SYS_GB:-20}+2x${NAS_RAID_GB:-120} GB, SSH 2202)
@@ -53,6 +52,7 @@ EOF
 
 ejecutar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1 para crear VMs"
+  "$AQUI/isos.sh" descargar
   "$AQUI/redes.sh" crear
   # shellcheck disable=SC1090
   . "$ESTADO"
