@@ -918,6 +918,7 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 - Prueba 2 (destino `~/isos`): a los ~7 min **hv01 se reinició** (arranque 09:39:49). En su diario previo: `pvestatd status update time (10.2 s)`, `firewall update time (7.6 s)`; hv02 registró `token timed out (3000ms)` y salida de hv01. HA mantuvo el quórum con el QDevice; ldap01 volvió en hv01; ctl01 (sin HA) se arrancó a mano. `make validar`: 0 fallos en los 5 validadores.
 - **Estado:** el asistente funciona (validado en hv01); la instalación desatendida sigue **sin probar de punta a punta** (falta RAM para una VM de prueba y no se puede reinstalar un nodo en uso). Restos borrados en hv01 y en `~/isos`.
 - **Lección:** mover GB por la E/S de un nodo dispara el incidente 29. No repetir `ASISTENTE=` hasta aplicar `pve.sh corosync` o mover los VDI a disco sólido; mejor instalar el asistente en el anfitrión.
+- **TOTP de rsolis re-registrado (X3, VALIDADO)** tras la reconstrucción de idp01: alta del QR a las 09:55 (`UPDATE_TOTP`, credencial `otp`, sin acciones pendientes). El segundo login no pidió código porque reutilizó la sesión SSO de Keycloak (salir de Grafana no la cierra). Tras cerrar la sesión con `kcadm create users/<id>/logout`, el login de las 10:00:39 pidió contraseña y código de 6 dígitos. `keycloak.sh validar`: 0 fallos.
 
 ## Resumen de incidentes (para la defensa)
 
