@@ -4,6 +4,7 @@
 # Uso: pve.sh comprobar                         (solo lectura, todo el estado)
 #      pve.sh nodo <hq-xal-hv01|hq-xal-hv02>     red, hosts, repos, paquetes
 #      pve.sh cluster | qdevice | almacenamiento | plantilla
+#      pve.sh corosync                           token de 10 s contra congelamientos (incidente 29)
 #      pve.sh api                                (lo ejecuta la persona: muestra el token una vez)
 # Cada paso que cambia algo acepta --simular y, sin el, exige CONFIRMO=1.
 # Requisito: llave SSH del anfitrion en root de cada nodo (ssh-copy-id root@<ip>).
@@ -132,6 +133,31 @@ plantilla() {
   hacer $HV1 qm template $TPL_ID
 }
 
+# ---------------------------------------------------------------- corosync
+# Incidente 29: con E/S saturada en el anfitrion los nodos se congelan 20-40 s, corosync (token 3 s) pierde el
+# quorum y el watchdog de HA los reinicia. Un token de 10 s tolera esas pausas; a cambio, HA tarda unos 7 s mas
+# en detectar una caida real. Procedimiento de Proxmox: copia, editar, subir config_version, mover a su sitio.
+TOKEN=${TOKEN:-10000}
+corosync() {
+  permiso
+  local actual nuevo
+  actual=$(en $HV1 cat /etc/pve/corosync.conf)
+  if grep -qE "^ *token: $TOKEN$" <<<"$actual"; then echo "OK     token de corosync = $TOKEN ms"; return 0; fi
+  nuevo=$(awk -v t="$TOKEN" '
+    /^totem \{/ {dentro=1}
+    dentro && /^ *token:/ {next}
+    dentro && /^ *config_version:/ {sub(/[0-9]+/, $2+1)}
+    {print}
+    dentro && /^ *cluster_name:/ {print "  token: " t}
+    dentro && /^\}/ {dentro=0}' <<<"$actual")
+  diff -u <(echo "$actual") <(echo "$nuevo") | sed -n '3,$p' | sed 's/^/       /' || true
+  if simular; then echo "SIMULA [$HV1] escribir /etc/pve/corosync.conf (token $TOKEN ms)"; return 0; fi
+  en $HV1 "pvecm status | grep -q 'Flags:.*Quorate'" || morir "sin quorum: no se toca corosync"
+  en $HV1 "cp /etc/pve/corosync.conf /root/corosync.conf.raiz-\$(date +%Y%m%d%H%M%S) && cat > /etc/pve/corosync.conf.new && mv /etc/pve/corosync.conf.new /etc/pve/corosync.conf" <<<"$nuevo"
+  sleep 5
+  en $HV1 "corosync-cmapctl | grep -E 'runtime.config.totem.token '"
+}
+
 # ---------------------------------------------------------------- api
 api() {
   [ -t 1 ] || morir "este paso muestra un token: ejecutalo tu en tu terminal, no a traves de un asistente"
@@ -188,7 +214,7 @@ OPCION=${3:-${2:-}}
 case ${1:-} in
   comprobar) comprobar ;;
   nodo) OPCION=${3:-}; nodo "${2:-}" ;;
-  cluster|qdevice|almacenamiento|plantilla) "$1" ;;
+  cluster|qdevice|almacenamiento|plantilla|corosync) "$1" ;;
   api) api ;;
   *) sed -n '4,10p' "$0" >&2; exit 2 ;;
 esac
