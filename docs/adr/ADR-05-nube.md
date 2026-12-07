@@ -11,14 +11,14 @@
 El portal de trazabilidad de lotes (web y base de datos) debe estar en una nube pública, con URL HTTPS, conectado de forma segura con el laboratorio y con respaldo de la base al NAS y a almacenamiento de objetos (P p.4). Todos los recursos de nube se destruyen con el propio código al cierre y se entrega evidencia (C3, P p.5). La ficha fija nombres `raiz-<equipo>-<sitio>-<recurso>` y cinco etiquetas obligatorias (F p.7). El laboratorio está detrás de dos NAT (VirtualBox y el router de casa) y no tiene IP pública. El presupuesto es una cuenta educativa con crédito limitado.
 
 ## Opciones consideradas
-1. **Azure for Students, una VM B1s con contenedores** (Caddy + portal + PostgreSQL) y Blob Storage.
+1. **Azure for Students, una VM B2ats_v2 (B1s no se ofrece en la región permitida) con contenedores** (Caddy + portal + PostgreSQL) y Blob Storage.
 2. **Azure for Students, PaaS:** App Service o Container Apps y PostgreSQL Flexible Server administrado.
 3. **AWS Academy:** sesiones de laboratorio temporales con credenciales que caducan.
 
 ## Criterios (P p.5)
-| Criterio | 1. VM B1s + contenedores | 2. PaaS administrado | 3. AWS Academy |
+| Criterio | 1. VM B2ats_v2 + contenedores | 2. PaaS administrado | 3. AWS Academy |
 |---|---|---|---|
-| Costo | La B1s Linux tiene 750 h gratis dentro de Azure for Students; el resto (IP pública Standard, disco de 30 GB y Blob) va contra el crédito de 100 USD. **Por medir** con `nube.sh estado` y el portal de costos | Base administrada y plan de App Service fuera de la capa gratuita: consumo continuo del crédito | Crédito del curso; las sesiones caducan y obligan a recrear |
+| Costo | La B1s y la B2ats_v2 Linux tienen 750 h gratis dentro de Azure for Students; el resto (IP pública Standard, disco de 30 GB y Blob) va contra el crédito de 100 USD. **Por medir** con `nube.sh estado` y el portal de costos | Base administrada y plan de App Service fuera de la capa gratuita: consumo continuo del crédito | Crédito del curso; las sesiones caducan y obligan a recrear |
 | VPN sitio-a-nube | WireGuard en la propia VM: gw01 inicia el túnel desde detrás de NAT (UDP 51820) | Requiere VPN Gateway (costo por hora alto) o una VM extra | Similar a 2 |
 | Mismo código que el laboratorio | El mismo compose y `portal.sh` despliegan la copia de contingencia en ctl01 | Configuración distinta en cada lado | Credenciales temporales: difícil de automatizar |
 | Soporte en OpenTofu | `hashicorp/azurerm` 4.x | Igual | `hashicorp/aws` |
@@ -26,7 +26,7 @@ El portal de trazabilidad de lotes (web y base de datos) debe estar en una nube 
 | Riesgo | Una sola VM: si cae, cae el portal (se mitiga con la copia en ctl01 y el RTO por código) | Menor (servicio administrado) | Expiración de sesión durante la defensa |
 
 ## Decisión
-**Opción 1.** Una VM `raiz-e01-nube-app01` (Debian 13, B1s) en `southcentralus`, una variable que se cambia si la política de la suscripción de estudiante no permite esa región. Sobre ella:
+**Opción 1.** Una VM `raiz-e01-nube-app01` (Debian 13, B2ats_v2) en `northcentralus`: la política de la suscripción de estudiante solo permite northcentralus, belgiumcentral, swedencentral, brazilsouth y norwayeast (`southcentralus` dio `RequestDisallowedByAzure`), y en northcentralus no se ofrece B1s. Ambas son variables (`ubicacion`, `tamano_vm`). Sobre ella:
 - `nube-app01`: portal en contenedor detrás de Caddy, con certificado de Let's Encrypt para `raiz-e01-trazabilidad.<región>.cloudapp.azure.com`;
 - `nube-db01`: PostgreSQL 17 en contenedor;
 - WireGuard `10.20.15.1` ↔ gw01 `10.20.15.2`.

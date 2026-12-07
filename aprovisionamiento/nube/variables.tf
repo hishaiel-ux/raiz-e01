@@ -24,15 +24,15 @@ variable "expira" {
 }
 
 variable "ubicacion" {
-  description = "Region de Azure. Azure for Students limita las regiones por politica: ajustala si la creacion falla con RequestDisallowedByPolicy."
+  description = "Region de Azure. Azure for Students limita las regiones por politica: ajustala si la creacion falla con RequestDisallowedByAzure (07-12-2026: permitidas northcentralus, belgiumcentral, swedencentral, brazilsouth, norwayeast)."
   type        = string
-  default     = "southcentralus"
+  default     = "northcentralus"
 }
 
 variable "tamano_vm" {
-  description = "Tamano de la VM. B1s (1 vCPU, 1 GiB) entra en las 750 h/mes gratuitas de la suscripcion de estudiante."
+  description = "Tamano de la VM. B2ats_v2 (2 vCPU AMD, 1 GiB): B1s no se ofrece en northcentralus. Ambas entran en las 750 h gratuitas de estudiante."
   type        = string
-  default     = "Standard_B1s"
+  default     = "Standard_B2ats_v2"
 }
 
 variable "admin_cidr" {

@@ -50,7 +50,7 @@ esperar_vm() {
 }
 
 vpn() {
-  local pub; pub=$(en_nube 'sudo wg pubkey < /etc/wireguard/nube.key')
+  local pub; pub=$(en_nube "sudo sh -c 'wg pubkey < /etc/wireguard/nube.key'")
   [ -n "$pub" ] || morir "sin llave WireGuard en la nube"
   NUBE_ENDPOINT=$(salida wg_endpoint) NUBE_PUBKEY=$pub "${GW[@]}" vpn
   echo "comprobando el tunel desde la nube hacia Keycloak (10.10.1.11:8080)..."

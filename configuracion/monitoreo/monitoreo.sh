@@ -79,7 +79,7 @@ EOF
   done < "$AQUI/inventario.tsv"
   # La URL del portal en la nube sale del estado de OpenTofu si existe (o de NUBE_URL).
   local nube=${NUBE_URL:-}
-  [ -n "$nube" ] || nube=$(cd "$RAIZ/aprovisionamiento/nube" 2>/dev/null && tofu output -raw url_portal 2>/dev/null) || nube=""
+  [ -n "$nube" ] || nube=$(cd "$RAIZ/aprovisionamiento/nube" 2>/dev/null && { [ ! -f "$HOME/.raiz_secrets.env" ] || . "$HOME/.raiz_secrets.env"; } && tofu output -raw url_portal 2>/dev/null) || nube=""
   case $nube in https://*) endpoint nube-portal nube "$nube/salud" ;; esac
 }
 

@@ -936,6 +936,16 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 - Snapshots (con confirmación del usuario): apagado ordenado (HA 101/102 a `stopped`, `qm shutdown 100`, ACPI de hv01+hv02, NAS y gw01, en 1 min) y `VBoxManage snapshot <vm> delete` de los 15 más antiguos. Quedan `gw01-listo` y `plantilla-debian` (NAS, hv01, hv02). SSD: 87 → 74 GB usados (38 GB libres). Encendido en orden: NAS listo 12:15:11, quórum y NFS 12:16:12; `make validar` a las 12:18:30: **0 fallos en los 5 validadores**.
 - Retirar la NAT temporal (`nic3`) **sigue pendiente a propósito**: con `RETIRAR_NAT=1`, `nodo-remoto.sh` deja `vmbr0` sin gateway, y hoy la ruta por defecto de los nodos es la NAT (`10.0.4.2`). Hace falta antes una ruta por gw01.
 
+## 38. Sede NUBE desplegada en Azure (07-dic-2026, 12:33-12:43)
+
+- `az login` y variables en `~/.raiz_secrets.env` (usuario). `nube.sh requisitos`: todo OK. Etiqueta `responsable` = matrícula sin `z` (la `z` es solo del correo institucional).
+- **Incidente 34:** `tofu apply` en `southcentralus` dio `403 RequestDisallowedByAzure`. La política *Allowed resource deployment regions* de Azure for Students solo permite `northcentralus`, `belgiumcentral`, `swedencentral`, `brazilsouth` y `norwayeast` (`az policy assignment list`). Además `Standard_B1s` no se ofrece en `northcentralus`. **Solución:** `ubicacion = northcentralus`, `tamano_vm = Standard_B2ats_v2` (2 vCPU AMD, 1 GiB). El plan reemplazó el grupo de recursos vacío (confirmado por el usuario).
+- `apply`: 13 recursos creados, 1 destruido (RG vacío). IP `172.183.19.197`, `https://raiz-e01-trazabilidad.northcentralus.cloudapp.azure.com`.
+- **Incidente 35:** `nube.sh vpn` fallaba con `Permission denied` en `/etc/wireguard/nube.key`, porque en `sudo wg pubkey < archivo` la redirección la abre el usuario sin privilegios. **Solución:** `sudo sh -c 'wg pubkey < …'`. Después: `OK tunel y reglas RAIZ-NUBE`.
+- **Incidente 36:** `portal.sh desplegar nube` daba `Unsupported state file format` porque `tofu output` no tenía `TF_ENCRYPTION`; `monitoreo.sh` omitía la nube sin avisar por la misma causa. **Solución:** ambos cargan `~/.raiz_secrets.env` en un subshell antes de `tofu output`. Portal y monitoreo desplegados en 65 s.
+- **Validación:** `/salud` → `{"base_de_datos":"ok","estado":"ok","lotes":3,"sso":true}`; túnel con handshake reciente; `portal.sh validar nube` 10/10 en 4 de 5 ejecuciones (una tuvo 4 FALLA en salud y redirección a Keycloak, sin causa identificada); `make validar` 0 fallos con `OK nube-portal` en Gatus. Respaldo a objetos programado (timer diario 03:30 UTC). La VM usa ~430 de 898 MiB.
+- **Estado:** desplegado y validado; falta medir costo y destruir con evidencia (`make nube-destroy`, E8/C3). `nube.sh crear` completo de punta a punta, tras las correcciones, aún sin repetir.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -973,6 +983,9 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 | 31 | `make validar` daba 0 con el envío de correo roto | `swaks` leía el script que llega por stdin a `bash -s` | `</dev/null` en `probar` (§34) |
 | 32 | `kcadm` no hacía nada en `keycloak-cliente.sh` | `docker exec -i` se comía el script por stdin | `-i` solo en `update -f -` (§33) |
 | 33 | hv01 reiniciado por HA al preparar la ISO desatendida en él | E/S de ~5 GB (subir, copiar, reempaquetar ISO) congeló el nodo; token de corosync de 3 s | No mover GB por un nodo. **Aplicado:** VDI en SSD (§36) y token de 10 s (§37) |
+| 34 | `tofu apply` rechazado con 403 en la nube | Azure for Students solo permite 5 regiones; B1s no existe en northcentralus | `northcentralus` + `Standard_B2ats_v2` (§38) |
+| 35 | `nube.sh vpn`: `Permission denied` en la llave WireGuard | `sudo cmd < archivo`: la redirección la hace el usuario | `sudo sh -c '...'` (§38) |
+| 36 | `portal.sh` no leía `tofu output`; Gatus omitía la nube | Estado cifrado sin `TF_ENCRYPTION` en esos scripts | Cargar `~/.raiz_secrets.env` en un subshell (§38) |
 
 ## Pendientes a confirmar antes de entregar
 
