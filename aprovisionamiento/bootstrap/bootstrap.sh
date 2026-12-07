@@ -3,7 +3,7 @@
 # Uso: bootstrap.sh plan            (solo lectura: muestra pasos y requisitos)
 #      CONFIRMO=1 bootstrap.sh ejecutar
 # El RAID del NAS se crea solo si ademas se define CONFIRMO_RAID=1.
-# Limite declarado: Proxmox se instala a mano (ver hv/hv.sh datos). Despues, pve/pve.sh
+# Proxmox: ISO desatendida con hv/hv.sh iso (PROPUESTO, sin probar) o a mano con hv/hv.sh datos. Despues, pve/pve.sh
 # configura red, cluster, QDevice, NFS, plantilla 9000 y API (paso a paso, con CONFIRMO=1).
 set -euo pipefail
 
@@ -41,7 +41,8 @@ plan() {
   2. gw01.sh crear/instalar/configurar/validar  (VM=$GW, trunk host-only, SSH 2201)
   3. nas01.sh crear/instalar/configurar/validar (VM=$NAS, discos 20+2x120 GB, SSH 2202)
   4. hv.sh crear para $HVS
-  5. MANUAL: instalar Proxmox en cada nodo (hv.sh datos <vm>), expulsar la ISO y ssh-copy-id root@<ip>
+  5. Proxmox: 'hv.sh iso <vm>' (desatendida con answer.toml; requiere proxmox-auto-install-assistant)
+     o MANUAL con 'hv.sh datos <vm>'; despues 'hv.sh expulsar <vm>' (la llave SSH ya va en answer.toml)
   6. pve/pve.sh nodo <vm> | cluster | qdevice | almacenamiento | plantilla | api; luego pve.sh comprobar
 EOF
 }
