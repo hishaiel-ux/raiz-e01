@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Sede NUBE de punta a punta (U7, C3). Se ejecuta en el anfitrion con el laboratorio encendido.
+# Uso: nube.sh requisitos   comprueba herramientas, sesion de Azure y variables (solo lectura)
+#      nube.sh plan         tofu plan (solo lectura)
+#      nube.sh crear        tofu apply -> espera cloud-init -> VPN con gw01 -> portal -> monitoreo (CONFIRMO=1)
+#      nube.sh vpn          solo el tunel (repetible)
+#      nube.sh estado       IP, URL, handshake del tunel, /salud y costo estimado
+#      nube.sh destruir     tofu destroy y evidencia en docs/evidencias/nube-destruccion-<fecha>.log (CONFIRMO=1)
+# Variables (en ~/.raiz_secrets.env o el entorno; nunca en Git):
+#   TF_VAR_responsable (matricula), TF_VAR_admin_cidr (tu IP publica /32), TF_VAR_ssh_public_key,
+#   TF_ENCRYPTION (cifra el estado), ARM_SUBSCRIPTION_ID y 'az login' (o ARM_CLIENT_ID/SECRET/TENANT_ID).
+set -euo pipefail
+AQUI=$(cd "$(dirname "$0")" && pwd)
+RAIZ=$(cd "$AQUI/../.." && pwd)
+SECRETS=${SECRETS:-$HOME/.raiz_secrets.env}
+GW=(env VM=hq-xal-gw01 SSH_PORT=2201 "$RAIZ/aprovisionamiento/bootstrap/gw01/gw01.sh")
+morir() { echo "ERROR: $*" >&2; exit 1; }
+# shellcheck disable=SC1090
+[ -f "$SECRETS" ] && . "$SECRETS"
+tf() { (cd "$AQUI" && tofu "$@"); }
+salida() { tf output -raw "$1" 2>/dev/null; }
+en_nube() {
+  ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
+    -o UserKnownHostsFile="$HOME/.ssh/known_hosts_raiz_nube" "raizadmin@$(salida ip_publica)" "$@"
+}
+
+# shellcheck disable=SC2015  # echo siempre devuelve 0
+requisitos() {
+  local f=0
+  for c in tofu jq ssh; do command -v $c >/dev/null && echo "OK    $c" || { echo "FALTA $c"; f=1; }; done
+  if command -v az >/dev/null; then
+    az account show --query '{suscripcion:name, estado:state}' -o tsv >/dev/null 2>&1 \
+      && echo "OK    sesion de Azure (az account show)" || { echo "FALTA az login"; f=1; }
+  elif [ -n "${ARM_CLIENT_ID:-}" ]; then echo "OK    principal de servicio (ARM_CLIENT_ID)"
+  else echo "FALTA az (CLI de Azure) o ARM_CLIENT_ID/ARM_CLIENT_SECRET/ARM_TENANT_ID"; f=1; fi
+  for v in ARM_SUBSCRIPTION_ID TF_VAR_responsable TF_VAR_admin_cidr TF_VAR_ssh_public_key TF_ENCRYPTION; do
+    [ -n "${!v:-}" ] && echo "OK    $v definida" || { echo "FALTA $v"; f=1; }
+  done
+  ssh -o BatchMode=yes -o ConnectTimeout=5 -p 2201 usuario1@127.0.0.1 true 2>/dev/null \
+    && echo "OK    gw01 accesible (VPN)" || echo "AVISO gw01 no responde: la VPN no se podra configurar"
+  [ $f -eq 0 ]
+}
+
+plan() { requisitos >/dev/null || morir "faltan requisitos (nube.sh requisitos)"; tf init -input=false >/dev/null; tf plan -input=false; }
+
+esperar_vm() {
+  echo "esperando SSH y cloud-init en $(salida ip_publica)..."
+  for _ in $(seq 60); do en_nube true 2>/dev/null && break; sleep 10; done
+  en_nube 'sudo cloud-init status --wait >/dev/null; cloud-init status' || morir "cloud-init no termino bien"
+}
+
+vpn() {
+  local pub; pub=$(en_nube 'sudo wg pubkey < /etc/wireguard/nube.key')
+  [ -n "$pub" ] || morir "sin llave WireGuard en la nube"
+  NUBE_ENDPOINT=$(salida wg_endpoint) NUBE_PUBKEY=$pub "${GW[@]}" vpn
+  echo "comprobando el tunel desde la nube hacia Keycloak (10.10.1.11:8080)..."
+  for _ in $(seq 20); do
+    en_nube 'curl -fsS -m 5 -o /dev/null http://10.10.1.11:8080/realms/litoralcafe' 2>/dev/null && { echo "OK    tunel y reglas RAIZ-NUBE"; return 0; }
+    sleep 6
+  done
+  morir "la nube no alcanza Keycloak por el tunel"
+}
+
+crear() {
+  [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
+  requisitos || morir "faltan requisitos"
+  local t0=$SECONDS
+  tf init -input=false >/dev/null
+  tf apply -auto-approve -input=false
+  esperar_vm
+  vpn
+  CONFIRMO=1 "$RAIZ/configuracion/portal/portal.sh" desplegar nube
+  CONFIRMO=1 "$RAIZ/configuracion/monitoreo/monitoreo.sh" desplegar
+  echo "nube lista en $(( (SECONDS - t0) / 60 )) min $(( (SECONDS - t0) % 60 )) s: $(salida url_portal)"
+}
+
+estado() {
+  local ip; ip=$(salida ip_publica) || morir "no hay nube desplegada (sin estado)"
+  echo "IP publica: $ip  URL: $(salida url_portal)"
+  curl -fsS -m 10 "$(salida url_portal)/salud" && echo
+  local hs; hs=$(en_nube "sudo wg show wg-lab latest-handshakes | awk '{print \$2}'")
+  if [ "${hs:-0}" -gt 0 ]; then echo "tunel: handshake hace $(( $(date +%s) - hs )) s"; else echo "tunel: sin handshake"; fi
+  tf state list | sed 's/^/  /'
+}
+
+destruir() {
+  [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
+  local ev; ev="$RAIZ/docs/evidencias/nube-destruccion-$(date +%Y%m%d-%H%M%S).log"
+  {
+    echo "# Destruccion de la sede NUBE (C3) - $(date -Is)"
+    echo "## recursos antes"; tf state list
+    echo "## tofu destroy"
+    local t0=$SECONDS
+    tf destroy -auto-approve -input=false -no-color 2>&1 | grep -vE 'Refreshing state|Reading\.\.\.|Read complete'
+    echo "## recursos despues (debe quedar vacio)"; tf state list || true
+    echo "## grupo de recursos en Azure"
+    if command -v az >/dev/null; then az group exists -n "raiz-${TF_VAR_equipo:-e01}-nube-rg"; else echo "(sin az CLI: comprobar en el portal)"; fi
+    echo "duracion: $(( SECONDS - t0 )) s"
+  } 2>&1 | tee "$ev"
+  echo "evidencia: $ev"
+}
+
+case ${1:-} in
+  requisitos|plan|crear|vpn|estado|destruir) "$1" ;;
+  *) sed -n '2,12p' "$0" >&2; exit 2 ;;
+esac

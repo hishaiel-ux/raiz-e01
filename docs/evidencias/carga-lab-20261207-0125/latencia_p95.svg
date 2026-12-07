@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" font-family="system-ui,sans-serif" font-size="12">
+<rect width="640" height="300" fill="#ffffff"/>
+<text x="64" y="22" font-size="14" font-weight="600" fill="#191919">Latencia p95 segun usuarios concurrentes</text>
+<line x1="64" x2="616" y1="252.0" y2="252.0" stroke="#e6e6e6"/>
+<text x="56" y="256.0" text-anchor="end" fill="#666666">0</text>
+<line x1="64" x2="616" y1="200.0" y2="200.0" stroke="#e6e6e6"/>
+<text x="56" y="204.0" text-anchor="end" fill="#666666">144</text>
+<line x1="64" x2="616" y1="148.0" y2="148.0" stroke="#e6e6e6"/>
+<text x="56" y="152.0" text-anchor="end" fill="#666666">288</text>
+<line x1="64" x2="616" y1="96.0" y2="96.0" stroke="#e6e6e6"/>
+<text x="56" y="100.0" text-anchor="end" fill="#666666">431</text>
+<line x1="64" x2="616" y1="44.0" y2="44.0" stroke="#e6e6e6"/>
+<text x="56" y="48.0" text-anchor="end" fill="#666666">575</text>
+<line x1="64" x2="616" y1="71.1" y2="71.1" stroke="#666666" stroke-dasharray="4 4"/>
+<text x="616" y="65.1" text-anchor="end" fill="#666666">SLO p95 500 ms</text>
+<text x="64.0" y="270" text-anchor="middle" fill="#666666">1</text>
+<text x="81.8" y="270" text-anchor="middle" fill="#666666">2</text>
+<text x="117.4" y="270" text-anchor="middle" fill="#666666">4</text>
+<text x="188.6" y="270" text-anchor="middle" fill="#666666">8</text>
+<text x="331.1" y="270" text-anchor="middle" fill="#666666">16</text>
+<text x="616.0" y="270" text-anchor="middle" fill="#666666">32</text>
+<text x="340.0" y="292" text-anchor="middle" fill="#666666">usuarios concurrentes</text>
+<text transform="translate(14 148.0) rotate(-90)" text-anchor="middle" fill="#666666">p95 (ms)</text>
+<line x1="64" x2="616" y1="252" y2="252" stroke="#666666"/>
+<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" points="64.0,245.9 81.8,241.0 117.4,231.3 188.6,213.0 331.1,186.6 616.0,132.4"/>
+<circle cx="64.0" cy="245.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 1 · p95 (ms): 16.9</title></circle>
+<circle cx="81.8" cy="241.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 2 · p95 (ms): 30.3</title></circle>
+<circle cx="117.4" cy="231.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 4 · p95 (ms): 57.2</title></circle>
+<circle cx="188.6" cy="213.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 8 · p95 (ms): 107.9</title></circle>
+<circle cx="331.1" cy="186.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 16 · p95 (ms): 180.7</title></circle>
+<circle cx="616.0" cy="132.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 32 · p95 (ms): 330.6</title></circle>
+</svg>

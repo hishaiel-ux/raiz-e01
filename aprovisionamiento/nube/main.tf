@@ -127,9 +127,9 @@ resource "azurerm_linux_virtual_machine" "app" {
   disable_password_authentication = true
   network_interface_ids           = [azurerm_network_interface.app.id]
   custom_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", {
-    gw01_publica   = var.gw01_wg_pubkey
-    cuenta         = azurerm_storage_account.respaldos.name
-    contenedor     = azurerm_storage_container.respaldos.name
+    gw01_publica = var.gw01_wg_pubkey
+    cuenta       = azurerm_storage_account.respaldos.name
+    contenedor   = azurerm_storage_container.respaldos.name
   }))
   tags = local.etiquetas
 

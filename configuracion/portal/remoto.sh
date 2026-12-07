@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Se ejecuta DENTRO del servidor del portal como root (VM de la nube o, para probar, ctl01).
-# Entorno: ORIGEN (copia de contenedores/portal), PORTAL_SITIO, PORTAL_URL, PUERTO_HTTPS, PUERTO_HTTP,
+# Entorno: ORIGEN (copia de contenedores/portal), PORTAL_SITIO, PORTAL_URL, PUERTO_HTTPS, PUERTO_HTTP, PORTAL_PROCESOS,
 #          KC_URL, VOLCADO_LLAVE (llave publica de quien puede pedir volcados de la base; opcional).
 # Por stdin, el secreto del cliente OIDC (puede venir vacio: el portal arranca sin inicio de sesion).
 # Idempotente. Ningun secreto se muestra.
@@ -50,8 +50,8 @@ pdb=$(sed -n 's/^POSTGRES_PASSWORD=//p' "$B/db.env")
 clave=$(sed -n 's/^SECRET_KEY=//p' "$B/app.env" 2>/dev/null || true)
 [ -n "$clave" ] || clave=$(gen)$(gen)
 [ -n "$OIDC_SECRETO" ] || OIDC_SECRETO=$(sed -n 's/^OIDC_CLIENT_SECRET=//p' "$B/app.env" 2>/dev/null || true)
-printf 'DATABASE_URL=postgresql://portal:%s@db:5432/trazabilidad\nSECRET_KEY=%s\nKC_URL=%s\nPORTAL_URL=%s\nOIDC_CLIENT_SECRET=%s\n' \
-  "$pdb" "$clave" "$KC_URL" "$PORTAL_URL" "$OIDC_SECRETO" > "$B/app.env.nuevo"
+printf 'DATABASE_URL=postgresql://portal:%s@db:5432/trazabilidad\nSECRET_KEY=%s\nKC_URL=%s\nPORTAL_URL=%s\nOIDC_CLIENT_SECRET=%s\nWEB_CONCURRENCY=%s\n' \
+  "$pdb" "$clave" "$KC_URL" "$PORTAL_URL" "$OIDC_SECRETO" "${PORTAL_PROCESOS:-2}" > "$B/app.env.nuevo"
 unset pdb clave OIDC_SECRETO
 if cmp -s "$B/app.env.nuevo" "$B/app.env"; then rm "$B/app.env.nuevo"
 else mv "$B/app.env.nuevo" "$B/app.env"; cambio "app.env (secretos no se muestran)"; recrear=1; fi
