@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Portal de trazabilidad (U7): despliegue y validacion.
 # Uso: portal.sh desplegar lab|nube   (exige CONFIRMO=1)
+#      portal.sh detener   lab        (para la copia de contingencia de ctl01 y libera su RAM; datos intactos)
 #      portal.sh validar   lab|nube   (prueba de extremo a extremo desde ctl01: SSO, escritura, API)
 #   lab  -> ctl01 en https://10.10.1.20:8443 (ensayo en el laboratorio, CA interna de Caddy)
 #   nube -> VM de la nube; IP y nombre salen de 'tofu output' en aprovisionamiento/nube
@@ -53,7 +54,17 @@ validar() {
   en_ctl "sudo -n python3 - '$URL' imendoza /root/raiz-ldap/imendoza $op" < "$RAIZ/pruebas/portal_sso.py"
 }
 
+# La copia de ctl01 sobra con la nube activa (~116 MiB en la VM mas justa). Se renombra compose.yaml para que
+# raiz-respaldo (restaurar) no la vuelva a arrancar; 'desplegar lab' la recrea con los mismos datos.
+detener() {
+  [ "${1:-}" = lab ] || morir "solo se detiene la copia del laboratorio: detener lab"
+  en_ctl 'B=/opt/raiz/portal; cd $B 2>/dev/null || { echo "OK    sin portal en ctl01"; exit 0; }
+    if docker compose version >/dev/null 2>&1; then DC="docker compose"; else DC=docker-compose; fi
+    [ -f compose.yaml ] || { echo "OK    portal de ctl01 ya detenido"; exit 0; }
+    sudo -n $DC down && sudo -n mv compose.yaml compose.yaml.detenido && echo "OK    portal de ctl01 detenido (desplegar lab lo recrea)"'
+}
+
 case ${1:-} in
-  desplegar|validar) "$1" "${2:-}" ;;
+  desplegar|validar|detener) "$1" "${2:-}" ;;
   *) sed -n '2,7p' "$0" >&2; exit 2 ;;
 esac

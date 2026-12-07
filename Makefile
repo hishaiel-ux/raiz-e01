@@ -2,6 +2,8 @@
 SHELL   := /bin/bash
 IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
+# Donde vive el portal de trazabilidad: nube (Azure, por defecto) o lab (copia de contingencia en ctl01).
+PORTAL ?= nube
 PVE     := root@10.10.15.10
 BOOT    := aprovisionamiento/bootstrap
 .PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built contexto \
@@ -46,7 +48,7 @@ servicios:
 > configuracion/correo/correo.sh desplegar
 > configuracion/directorio/ldap.sh desplegar
 > configuracion/identidad/keycloak.sh desplegar
-> configuracion/portal/portal.sh desplegar lab
+> [ "$(PORTAL)" != lab ] || configuracion/portal/portal.sh desplegar lab
 > configuracion/almacenamiento/compartido.sh desplegar
 > configuracion/monitoreo/monitoreo.sh desplegar
 
@@ -54,10 +56,11 @@ validar:
 > configuracion/correo/correo.sh validar
 > configuracion/directorio/ldap.sh validar
 > configuracion/identidad/keycloak.sh validar
-> configuracion/portal/portal.sh validar lab
+> configuracion/portal/portal.sh validar $(PORTAL)
 > configuracion/monitoreo/monitoreo.sh validar
 
-# Portal de trazabilidad (U7). En el laboratorio (ctl01) queda como copia de contingencia de la nube.
+# Portal de trazabilidad (U7). Vive en la nube (make nube-up). PORTAL=lab usa la copia de contingencia de ctl01
+# (make portal la despliega; 'portal.sh detener lab' la para y libera su RAM).
 portal:
 > configuracion/portal/portal.sh desplegar lab
 

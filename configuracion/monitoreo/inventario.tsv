@@ -18,7 +18,7 @@ hq-xal-ldap01-ldaps	directorio	tcp://10.10.1.10:636
 idp01-keycloak	identidad	http://10.10.1.11:9000/health/ready
 idp01-keycloak-oidc	identidad	http://10.10.1.11:8080/realms/litoralcafe/.well-known/openid-configuration
 idp01-grafana	identidad	http://10.10.1.11:3000/api/health
-portal-lab	portal	https-interna://10.10.1.20:8443/salud
+# portal-lab	portal	https-interna://10.10.1.20:8443/salud   (contingencia en ctl01: descomentar con PORTAL=lab)
 # Pendientes (se activan al existir):
 # ben-cor-dc01: llega solo desde variables.tf al habilitarla
 # portal en la nube: se anade solo con la salida url_portal de aprovisionamiento/nube (o NUBE_URL)
