@@ -11,10 +11,11 @@ Infraestructura de laboratorio del caso RAÍZ (UV, Administración Avanzada de S
 | Sistema | Debian 13 (kernel 6.12) | otro Linux puede funcionar, sin probar |
 | CPU | AMD con AMD-V, 12 hilos | Intel (VT-x) sin probar |
 | RAM | 15 GiB | la Capa 0 pide 11 264 MB para las VMs (gw01 512, NAS 1536, hv01 4608, hv02 4608) |
-| Disco libre | ~200 GB (estimado) | el NAS usa 2 discos de 120 GB (dinámicos) |
+| Disco libre | ~200 GB (estimado) | el NAS usa 2 discos de 120 GB (dinámicos). **Usa un SSD**: con los VDI en HDD los nodos se congelaron y HA los reinició (incidentes 18, 29 y 33); en SSD, 18× más escrituras síncronas (bitácora §36). Elige la carpeta con `VBoxManage setproperty machinefolder <ruta>` |
 | VirtualBox | 7.2.22 | con virtualización anidada |
 | OpenTofu | 1.13.10 | proveedor `bpg/proxmox` 0.124.0 (fijado en `.terraform.lock.hcl`) |
-| Otros | `git`, `gitleaks`, `ssh`, `make`, `curl` | |
+| Otros | `git`, `gitleaks`, `ssh`, `make`, `curl`, `jq` | |
+| Azure CLI (solo nube) | 2.94.0 | `curl -sL https://aka.ms/InstallAzureCLIDeb \| sudo bash` y `az login --use-device-code` |
 
 **KVM debe estar descargado en el anfitrión**, porque si no VirtualBox no obtiene AMD-V (`VERR_SVM_IN_USE`):
 
@@ -47,7 +48,7 @@ cp .env.example ~/.raiz_secrets.env && chmod 600 ~/.raiz_secrets.env
 | `TF_ENCRYPTION` | cifrado del estado de OpenTofu (laboratorio y nube) |
 | `ARM_SUBSCRIPTION_ID` | suscripción de Azure (nube); la sesión se abre con `az login` |
 | `TF_VAR_responsable` | matrícula del responsable (etiqueta obligatoria en la nube) |
-| `TF_VAR_admin_cidr` | tu IP pública con `/32`: la única que puede entrar por SSH a la VM de la nube |
+| `TF_VAR_admin_cidr` | tu IP pública con `/32`: la única que puede entrar por SSH a la VM de la nube (actualízala si cambias de red) |
 
 Contraseñas que se piden en el momento (no se guardan): `usuario1` y root de gw01 y NAS (`gw01.sh crear`, `nas01.sh crear`). Las contraseñas de los buzones y la clave DKIM se generan dentro de ctl01 (`/opt/raiz/correo`, permisos 600).
 
@@ -66,8 +67,8 @@ git config core.hooksPath .githooks
 | 3 | **MANUAL** (o desatendido, sin probar): instalar Proxmox en hv01 y hv02 | `hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>`. Alternativa: `hv.sh iso <vm>` prepara una ISO con `answer.toml` (requiere `proxmox-auto-install-assistant` en el anfitrión, o `ASISTENTE=root@<nodo>`; preparación validada en hv01, instalación sin probar) | sin medir |
 | 4 | `aprovisionamiento/bootstrap/pve/pve.sh <paso>` | en orden: `nodo hq-xal-hv01`, `nodo hq-xal-hv02`, `cluster`, `qdevice`, `almacenamiento`, `plantilla`, `api` (con `--simular` primero; después `CONFIRMO=1`) | sin medir |
 | 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **4 min 55 s** (07-12; antes 11 min 12 s) |
-| 6 | `CONFIRMO=1 make servicios` | correo, DNS, portal de contingencia, respaldo diario y monitoreo en ctl01; OpenLDAP en ldap01; Keycloak + Grafana en idp01 | **19 min 54 s** desde VMs nuevas (descargas incluidas; `docs/evidencias/reconstruccion-2.md`); después ~1 min |
-| 7 | `make validar` | correo (13), LDAP (13, con TLS), identidad (8), portal con SSO (10) y monitoreo (21): **65** | 11 s (medido) |
+| 6 | `CONFIRMO=1 make servicios` | correo, DNS, respaldo diario y monitoreo en ctl01 (portal de contingencia solo con `PORTAL=lab`); OpenLDAP en ldap01; Keycloak + Grafana en idp01 | **19 min 54 s** desde VMs nuevas (descargas incluidas; `docs/evidencias/reconstruccion-2.md`); después ~1 min |
+| 7 | `make validar` | correo (13), LDAP (13, con TLS), identidad (8), portal con SSO (10, en `$(PORTAL)`) y monitoreo (21): **65** | 11 s (medido) |
 
 Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pantalla), `pve.sh comprobar` (Proxmox, 31 puntos), `make check` (OpenTofu sin cambios = código 0) y `make as-built` (genera `docs/as-built.md`).
 
@@ -76,12 +77,14 @@ Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pant
 | # | Comando | Qué hace | Tiempo medido |
 |---|---|---|---|
 | 8 | `make nube-requisitos` | comprueba `tofu`, `az login`, variables y acceso a gw01 | segundos |
-| 9 | `CONFIRMO=1 make nube-up` | VM B2ats_v2 (northcentralus), NSG, IP con DNS, Blob, túnel WireGuard con gw01, portal con HTTPS y SSO, registro en Gatus | sin medir (no desplegado aún) |
-| 10 | `configuracion/portal/portal.sh validar nube` | SSO con un usuario LDAP, escritura, API y CSRF | — |
-| 11 | `make carga DESTINO=nube` | prueba de carga escalonada e informe en `docs/evidencias/carga-*` | ~2,5 min (laboratorio) |
+| 9 | `CONFIRMO=1 make nube-up` | VM B2ats_v2 (northcentralus), NSG, IP con DNS, Blob, túnel WireGuard con gw01, portal con HTTPS y SSO, registro en Gatus | ~5 min por partes: `apply` + cloud-init 3 min 46 s; portal y monitoreo 65 s (07-12; de punta a punta sin repetir) |
+| 10 | `configuracion/portal/portal.sh validar nube` (incluido en `make validar`) | SSO con un usuario LDAP, escritura, API y CSRF: **10/10** | segundos |
+| 11 | `make carga` (`DESTINO` = `$(PORTAL)`) | prueba de carga escalonada e informe en `docs/evidencias/carga-*` | ~2,5 min; nube: 141 pet/s con 32 usuarios, p95 269 ms, 0 % errores |
 | 12 | `CONFIRMO=1 make nube-destroy` | destruye todo y guarda la evidencia de C3 | — |
 
-El mismo portal corre en ctl01 como **copia de contingencia** (`make portal`, `https://10.10.1.20:8443`), y lo despliega también `make servicios`. Prueba de carga del laboratorio: `make carga`. Detalles en `docs/adr/ADR-05-nube.md` y `docs/vpn-nube.md`.
+El portal vive en la nube (`PORTAL ?= nube` en el `Makefile`). La copia de contingencia en ctl01 está **detenida** para ahorrar RAM: `make portal` la recrea (`https://10.10.1.20:8443`) y `portal.sh detener lab` la vuelve a parar; con `PORTAL=lab`, `make servicios` y `make validar` usan esa copia (descomenta `portal-lab` en `configuracion/monitoreo/inventario.tsv` para vigilarla).
+
+**Azure for Students** solo permite crear recursos en `northcentralus`, `belgiumcentral`, `swedencentral`, `brazilsouth` y `norwayeast` (política de la suscripción, consultada el 07-12-2026), y `Standard_B1s` no se ofrece en `northcentralus`: por eso `ubicacion` y `tamano_vm` son variables. Detalles en `docs/adr/ADR-05-nube.md` y `docs/vpn-nube.md`.
 
 **Tablero de monitoreo:** `configuracion/monitoreo/monitoreo.sh tablero` muestra el túnel SSH; después abre `http://127.0.0.1:8080`.
 
@@ -90,7 +93,7 @@ El mismo portal corre en ctl01 como **copia de contingencia** (`make portal`, `h
 - **Retirar la NAT temporal** de hv01/hv02 (`RETIRAR_NAT=1 pve.sh nodo <vm>` y quitar la `nic3` en VirtualBox con la VM apagada).
 - **Sin prueba de punta a punta** desde un VirtualBox vacío: gw01 y NAS se validaron en VMs de prueba y `pve.sh` se comprobó contra el clúster existente.
 - **Windows Server 2025 (deuda declarada por RAM).** `variables.tf` reserva 2560 MB para `ben-cor-dc01` en hv02, que tiene unos 1700 MB disponibles (medido el 29-11-2026), y Keycloak en idp01 usará hasta ~1150 MB más. Subir hv02 por encima de 4608 MB dejaría al anfitrión (15 GiB) sin margen. El código de OpenTofu ya contempla la VM (`enabled = false`) y la plantilla 9001 no existe. En un equipo con más RAM (estimado: 24 GB o más, sin probar) faltaría crear la plantilla 9001 y habilitar la VM.
-- **La nube** está en código y probada en el laboratorio (portal en ctl01), pero no se ha desplegado en Azure: falta el CLI de Azure con la sesión iniciada en el anfitrión.
+- **La nube** está desplegada y validada (07-12-2026) y se deja encendida; falta medir el costo real y destruirla con evidencia al final (`make nube-destroy`).
 
 ## 4. Destruir
 
