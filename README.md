@@ -11,17 +11,17 @@ Infraestructura de laboratorio del caso RAÍZ (UV, Administración Avanzada de S
 | Sistema | Debian 13 (kernel 6.12) | otro Linux puede funcionar, sin probar |
 | CPU | AMD con AMD-V, 12 hilos | Intel (VT-x) sin probar |
 | RAM | 15 GiB | la Capa 0 pide 11 264 MB para las VMs (gw01 512, NAS 1536, hv01 4608, hv02 4608) |
-| Disco libre | ~200 GB (estimado) | el NAS usa 2 discos de 120 GB (dinámicos). **Usa un SSD**: con los VDI en HDD los nodos se congelaron y HA los reinició (incidentes 18, 29 y 33); en SSD, 18× más escrituras síncronas (bitácora §36). Elige la carpeta con `VBoxManage setproperty machinefolder <ruta>` |
+| Disco libre | **≥ 50 GB** en la carpeta de VMs (estimado: ~40-45 GB de uso inicial) | discos dinámicos: los de las VMs de Proxmox son `qcow2` y ocupan ~10 GB reales en el NAS (medido el 07-12). En un equipo con poco espacio: `NAS_SYS_GB=10 NAS_RAID_GB=40 CONFIRMO=1 CONFIRMO_RAID=1 make bootstrap` (RAID de 40 GB, 4× lo usado). **Usa un SSD**: con los VDI en HDD los nodos se congelaron y HA los reinició (incidentes 18, 29 y 33); en SSD, 18× más escrituras síncronas (bitácora §36). Carpeta: `VBoxManage setproperty machinefolder <ruta>` |
 | VirtualBox | 7.2.22 | con virtualización anidada |
 | OpenTofu | 1.13.10 | proveedor `bpg/proxmox` 0.124.0 (fijado en `.terraform.lock.hcl`) |
 | Otros | `git`, `gitleaks`, `ssh`, `make`, `curl`, `jq` | |
 | Azure CLI (solo nube) | 2.94.0 | `curl -sL https://aka.ms/InstallAzureCLIDeb \| sudo bash` y `az login --use-device-code` |
 
-**KVM debe estar descargado en el anfitrión**, porque si no VirtualBox no obtiene AMD-V (`VERR_SVM_IN_USE`):
+**KVM debe estar descargado en el anfitrión**, porque si no VirtualBox no obtiene AMD-V o VT-x (`VERR_SVM_IN_USE` / `VERR_VMX_IN_VMX_ROOT_MODE`). El laboratorio se construyó en AMD; en Intel la anidación es `--nested-hw-virt on` igual, pero **no se ha probado**:
 
 ```bash
-sudo modprobe -r kvm_amd kvm
-printf 'install kvm_amd /bin/false\ninstall kvm /bin/false\n' | sudo tee /etc/modprobe.d/raiz-no-kvm.conf
+sudo modprobe -r kvm_amd kvm_intel kvm 2>/dev/null   # AMD o Intel
+printf 'install kvm_amd /bin/false\ninstall kvm_intel /bin/false\ninstall kvm /bin/false\n' | sudo tee /etc/modprobe.d/raiz-no-kvm.conf
 sudo update-initramfs -u
 echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf     # rango permitido para redes host-only
 ```
