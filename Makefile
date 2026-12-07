@@ -48,7 +48,7 @@ servicios:
 > configuracion/correo/correo.sh desplegar
 > configuracion/directorio/ldap.sh desplegar
 > configuracion/identidad/keycloak.sh desplegar
-> [ "$(PORTAL)" != lab ] || configuracion/portal/portal.sh desplegar lab
+> SI_EXISTE=1 configuracion/portal/portal.sh desplegar $(PORTAL)   # nube: re-registra el cliente OIDC si Keycloak se reconstruyo
 > configuracion/almacenamiento/compartido.sh desplegar
 > configuracion/monitoreo/monitoreo.sh desplegar
 

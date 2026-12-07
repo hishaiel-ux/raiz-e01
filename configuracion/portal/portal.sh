@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Portal de trazabilidad (U7): despliegue y validacion.
-# Uso: portal.sh desplegar lab|nube   (exige CONFIRMO=1)
+# Uso: portal.sh desplegar lab|nube   (exige CONFIRMO=1; con SI_EXISTE=1 omite la nube si no esta desplegada)
 #      portal.sh detener   lab        (para la copia de contingencia de ctl01 y libera su RAM; datos intactos)
 #      portal.sh validar   lab|nube   (prueba de extremo a extremo desde ctl01: SSO, escritura, API)
 #   lab  -> ctl01 en https://10.10.1.20:8443 (ensayo en el laboratorio, CA interna de Caddy)
@@ -22,9 +22,12 @@ destino() {
       URL=https://10.10.1.20:8443 SITIO=https://10.10.1.20:8443 HTTPS=8443 HTTP=8088 PROCESOS=1
       en_destino() { en_ctl "$@"; } ;;
     nube)
-      local salida; salida=$(cd "$RAIZ/aprovisionamiento/nube" && { [ ! -f "$HOME/.raiz_secrets.env" ] || . "$HOME/.raiz_secrets.env"; } && tofu output -json) || morir "sin 'tofu output' en aprovisionamiento/nube"
+      local salida; salida=$(cd "$RAIZ/aprovisionamiento/nube" && { [ ! -f "$HOME/.raiz_secrets.env" ] || . "$HOME/.raiz_secrets.env"; } && tofu output -json) || salida="{}"
       NUBE_IP=$(jq -r .ip_publica.value <<<"$salida"); FQDN=$(jq -r .fqdn.value <<<"$salida")
-      case $NUBE_IP in ""|null) morir "la nube no esta desplegada" ;; esac
+      case $NUBE_IP in ""|null)
+        # make servicios: si no hay nube, no es un error (el portal se despliega con make nube-up).
+        [ "${SI_EXISTE:-}" = 1 ] && { echo "AVISO nube sin desplegar: el portal se desplegara con make nube-up"; exit 0; }
+        morir "la nube no esta desplegada" ;; esac
       URL=https://$FQDN SITIO=$FQDN HTTPS=443 HTTP=80 PROCESOS=2
       en_destino() { ssh "${SSH[@]}" -o StrictHostKeyChecking=accept-new \
                        -o UserKnownHostsFile="$HOME/.ssh/known_hosts_raiz_nube" "raizadmin@$NUBE_IP" "$@"; } ;;
