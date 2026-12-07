@@ -1,0 +1,56 @@
+#cloud-config
+# nube-app01: Docker para el portal, WireGuard hacia gw01 y respaldo diario a Blob Storage.
+# El portal se instala despues con configuracion/portal/portal.sh desplegar nube (necesita el secreto
+# OIDC de Keycloak, que no pasa por OpenTofu ni queda en el estado).
+package_update: true
+packages: [docker.io, docker-cli, docker-compose, wireguard-tools, curl, jq]
+swap:
+  filename: /swapfile
+  size: 1073741824
+write_files:
+  - path: /etc/wireguard/wg-lab.conf
+    permissions: "0600"
+    content: |
+      # Extremo de la nube del tunel sitio-a-nube (docs/vpn-nube.md). gw01 inicia la conexion.
+      [Interface]
+      Address = 10.20.15.1/24
+      ListenPort = 51820
+      PostUp = wg set %i private-key /etc/wireguard/nube.key
+
+      [Peer]
+      PublicKey = ${gw01_publica}
+      AllowedIPs = 10.20.15.2/32, 10.10.0.0/16
+  - path: /usr/local/sbin/portal-respaldo-objetos
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      # Sube el volcado de la base de trazabilidad a Blob Storage con la identidad administrada (sin llaves).
+      set -eu
+      CUENTA=${cuenta}
+      CONT=${contenedor}
+      token=$(curl -fsS -H Metadata:true "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://storage.azure.com/" | jq -r .access_token)
+      nombre="trazabilidad-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+      tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+      /usr/local/sbin/portal-volcado > "$tmp"
+      curl -fsS -X PUT -T "$tmp" -H "Authorization: Bearer $token" -H "x-ms-version: 2021-08-06" \
+        -H "x-ms-blob-type: BlockBlob" "https://$CUENTA.blob.core.windows.net/$CONT/$nombre"
+      echo "subido $CONT/$nombre ($(stat -c %s "$tmp") bytes)"
+  - path: /etc/systemd/system/portal-respaldo-objetos.service
+    content: |
+      [Unit]
+      Description=Respaldo de la base de trazabilidad a Blob Storage (A5)
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/portal-respaldo-objetos
+  - path: /etc/systemd/system/portal-respaldo-objetos.timer
+    content: |
+      [Unit]
+      Description=Respaldo diario de la base de trazabilidad
+      [Timer]
+      OnCalendar=*-*-* 03:30:00 UTC
+      Persistent=true
+      [Install]
+      WantedBy=timers.target
+runcmd:
+  - [sh, -c, "umask 077; test -f /etc/wireguard/nube.key || wg genkey > /etc/wireguard/nube.key"]
+  - [systemctl, enable, --now, docker, wg-quick@wg-lab, portal-respaldo-objetos.timer]
