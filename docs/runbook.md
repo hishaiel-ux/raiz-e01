@@ -186,6 +186,22 @@ la VM, `make up` primero (idp01 está en HA y suele volver sola, §3.2). Simulac
 (medido 199 s; Keycloak tarda ~2 min en arrancar por la CPU `x86-64-v2-AES` anidada). Si el despliegue para en
 "idp01 solo tiene N MB disponibles", revisar `free -m` en idp01: el mínimo exigido en el primer despliegue es 1300 MB.
 
+### 3.11 Portal de trazabilidad en la nube destruido o caído
+
+**Detección:** Gatus marca `nube-portal` en rojo y envía un correo.
+
+```bash
+make nube-estado                       # ¿queda VM? /salud, handshake del túnel, recursos en el estado
+CONFIRMO=1 make nube-up                # recrea lo que falte: VM + cloud-init + túnel + portal + monitoreo (idempotente)
+configuracion/portal/portal.sh validar nube    # SSO, escritura y API: fallos=0
+```
+
+Si solo cayó el contenedor: `CONFIRMO=1 configuracion/portal/portal.sh desplegar nube`. Los datos de una VM nueva empiezan vacíos (solo los lotes de semilla). Para recuperarlos, se toma el último volcado (`raiz-respaldo` en ctl01 los guarda en `//10.10.17.12/respaldos/portal`, y la nube en Blob `respaldos`) y se carga con `gunzip -c <archivo> | docker exec -i raiz-portal-db-1 psql -U portal -d trazabilidad` en la VM nueva. **RTO sin medir** (requiere `az login`).
+
+### 3.12 Se cierra la cuenta de la nube (contingencia)
+
+El mismo portal corre en ctl01 como copia de contingencia (`make portal` → `https://10.10.1.20:8443`, CA interna de Caddy, 1 proceso). Para llevarle los datos de la nube: `raiz-respaldo portal-prueba` comprueba el último volcado. Para cargarlo de verdad, usa el mismo `psql` de §3.11 dentro de ctl01. Si la cuenta sigue viva, no olvides `CONFIRMO=1 make nube-destroy` (C3).
+
 ## 4. Después de cualquier recuperación
 
 1. `make check` → código 0. Si aparece `must be replaced` o `to destroy`, **no aplicar**: revisar.

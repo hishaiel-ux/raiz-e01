@@ -47,6 +47,7 @@ servicios:
 > configuracion/directorio/ldap.sh desplegar
 > configuracion/identidad/keycloak.sh desplegar
 > configuracion/portal/portal.sh desplegar lab
+> configuracion/almacenamiento/compartido.sh desplegar
 > configuracion/monitoreo/monitoreo.sh desplegar
 
 validar:

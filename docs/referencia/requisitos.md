@@ -10,9 +10,9 @@
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
-| C1 | Punto de entrada único y documentado que construye desde un entorno vacío | P p.5 | Parcial: `make bootstrap` + `pve.sh` + `make up` + `make servicios` existen; gw01 y NAS validados en VM de prueba (§17, §18); Proxmox se instala a mano (declarado); sin prueba completa desde VirtualBox vacío |
+| C1 | Punto de entrada único y documentado que construye desde un entorno vacío | P p.5 | Parcial: `make bootstrap` + `pve.sh` + `make up` + `make servicios` existen; gw01 y NAS validados en VM de prueba (§17, §18). **Ensayo 2 (07-12):** `make destroy → up → servicios → validar` reconstruyó las 3 VMs y todos los servicios solo con código, 65/65 (`docs/evidencias/reconstruccion-2.md`, §34). Proxmox desatendido en código (`hv.sh iso`), sin probar; sin prueba completa desde VirtualBox vacío |
 | C2 | Ninguna contraseña, token o llave privada en el repositorio ni en su historial | P p.5 | Hecho: Gitleaks sin hallazgos en cada commit (repetir antes de entregar) |
-| C3 | Destruir con código todos los recursos de nube y entregar evidencia | P p.5 | Pendiente (nube a cargo del compañero) |
+| C3 | Destruir con código todos los recursos de nube y entregar evidencia | P p.5 | Parcial: `make nube-destroy` (`nube.sh destruir`) destruye con OpenTofu y guarda la evidencia en `docs/evidencias/nube-destruccion-*.log`; **sin ejecutar** (la nube no se ha desplegado: falta `az login`) (§34) |
 
 ## Servicios
 
@@ -24,12 +24,12 @@
 | S4 | Al menos tres servicios en contenedores | P p.4 | Hecho: correo, DNS y monitoreo en ctl01 (§20, §21) |
 | S5 | Directorio LDAP/AD con unidades organizativas por sede (árbol, `uid`, grupos y cuentas temporales de la ficha) | P p.4; F p.7 | Hecho: OpenLDAP en ldap01 con el árbol de la ficha y TLS obligatorio, 13/13 (§24, §27) |
 | S6 | Active Directory `ad.litoralcafe.mx`, NetBIOS `LITORAL` | F p.7, p.9 | Pendiente |
-| S7 | Proveedor de identidad con SSO al portal y al menos otro servicio; usuario creado por código entra en dos servicios | P p.4 | Parcial: Keycloak 26.8 en idp01 federado con LDAP; Grafana entra por OIDC e imendoza (LDAP) entró con navegador por SSO (§30, §32). Falta el portal en la nube |
+| S7 | Proveedor de identidad con SSO al portal y al menos otro servicio; usuario creado por código entra en dos servicios | P p.4 | Parcial: Keycloak 26.8 en idp01 federado con LDAP; Grafana por OIDC con navegador (§30, §32). **Portal [VALIDADO en el laboratorio]:** imendoza (LDAP) entra por SSO al portal de ctl01 y registra un evento, con prueba automática 10/10 (`portal.sh validar lab`, §33). Falta repetirlo en la nube |
 | S8 | Realm `litoralcafe`, un cliente OIDC por aplicación | F p.7 | Hecho: realm `litoralcafe` con clientes `portal-trazabilidad`, `tienda`, `webmail`, `monitoreo` y `validacion`, claim `groups` (§30) |
 | S9 | Correo con SPF, DKIM y DMARC por código; envío y recepción con DKIM válido | P p.4; F p.7 | Hecho en `lab.litoralcafe.mx`, selector `raiz2026`: 13/13 (§20) |
-| S10 | Portal de trazabilidad (web + base de datos) en nube pública, URL con HTTPS | P p.3-4 | Pendiente (compañero) |
-| S11 | Conexión segura nube-laboratorio (VPN u otra justificada), diagrama y reglas mínimas | P p.4 | Parcial: lado del laboratorio desplegado en gw01 (llave y reglas mínimas `RAIZ-NUBE`, §29) y guía en `docs/vpn-nube.md`; falta el extremo en Azure |
-| S12 | Monitoreo que registra automáticamente todos los nodos (incluidos Windows y nube), tablero en verde | P p.4 | Parcial: Gatus, 20/20 en verde (incluye LDAP, LDAPS, Keycloak y Grafana, §31), VMs registradas desde `variables.tf` (§21); faltan Windows y nube |
+| S10 | Portal de trazabilidad (web + base de datos) en nube pública, URL con HTTPS | P p.3-4 | Parcial: portal (Flask + PostgreSQL 17 + Caddy HTTPS) en `contenedores/portal`, **validado en ctl01** (10/10, §33). OpenTofu de Azure listo (`aprovisionamiento/nube`, `tofu validate` OK); **falta desplegar** con `make nube-up` (requiere `az login`) |
+| S11 | Conexión segura nube-laboratorio (VPN u otra justificada), diagrama y reglas mínimas | P p.4 | Parcial: lado del laboratorio desplegado en gw01 (§29); extremo de Azure **en código** (cloud-init con WireGuard, NSG con UDP 51820 y SSH solo desde `admin_cidr`) y automatizado en `nube.sh vpn`; sin desplegar |
+| S12 | Monitoreo que registra automáticamente todos los nodos (incluidos Windows y nube), tablero en verde | P p.4 | Parcial: Gatus 21/21 en verde, incluido `portal-lab` (§33); el portal de la nube se registra solo desde `tofu output` (sin desplegar); falta Windows |
 | S13 | Alertas por el correo propio al detener un servicio | P p.4 | Hecho: alerta a los 43 s y aviso de recuperación (§21) |
 | S14 | Ubicación de referencia de servicios (`mon01`, `mail01`, `dc01`, `app01`, `db01`, etc.); se puede cambiar si se justifica | F p.9 | Parcial: correo, DNS y monitoreo en ctl01 por RAM (justificar en ADR) |
 
@@ -37,7 +37,7 @@
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
-| R1 | Plan sobre `10.10.0.0/16`, un `/20` por sitio y nube en `10.20.0.0/16` | P p.6; F p.4, p.6 | Parcial: sin la parte de nube |
+| R1 | Plan sobre `10.10.0.0/16`, un `/20` por sitio y nube en `10.20.0.0/16` | P p.6; F p.4, p.6 | Parcial: nube en código con `10.20.0.0/16` (app `10.20.1.0/24`, datos `10.20.2.0/24`, túnel `10.20.15.0/24`); sin desplegar |
 | R2 | Subredes de servidores `.1`, `.17`, `.33`, `.49` | F p.6 | Parcial: gw01 con las cuatro y NAS en la 17 salen a Internet (§18); falta probar tráfico entre sedes |
 | R3 | Subredes de usuarios (`.2`, `.18`, `.34`, `.50`) | F p.6 | Hecho: VLAN 2/18/34/50 con puerta `.1` en gw01, 14/14 (§29) |
 | R4 | Subredes de gestión (`.15`, `.31`, `.47`, `.63`) y laboratorio IaC `10.10.240.0/20` | F p.6 | Parcial: solo `10.10.15.0/24` |
@@ -54,7 +54,7 @@
 | A2 | Recurso compartido accesible desde un cliente Linux **y** uno Windows | P p.4 | Parcial: SMB `sedes` probado desde ctl01 (Linux) (§22); falta cliente Windows |
 | A3 | Cuotas o permisos por área (Calidad y Exportación: solo lectura) | P p.4; F p.7 | Hecho: ACL por sede y calidad solo lectura en evidencias, 11/11 (§22) |
 | A4 | Un respaldo restaurado con éxito | P p.4 | Hecho: `/opt/raiz` de ctl01 respaldado en el NAS, SHA256 correcta y 0 diferencias al restaurar (§22) |
-| A5 | Respaldo automático de la base de trazabilidad al NAS y a almacenamiento de objetos en la nube | P p.4 | Parcial: mecanismo diario al NAS listo (§22); falta la base (nube) y la copia a almacenamiento de objetos |
+| A5 | Respaldo automático de la base de trazabilidad al NAS y a almacenamiento de objetos en la nube | P p.4 | Parcial: **[VALIDADO]** volcado `pg_dump` de la base del portal al NAS (`raiz-respaldo portal`) y restauración en una base temporal (3 lotes, 8 eventos, §33). Copia a Blob Storage con identidad administrada **en código** (`portal-respaldo-objetos.timer`), sin desplegar |
 
 ## HA y recuperación
 
@@ -67,7 +67,7 @@
 | H3 | RTO objetivo y medido por componente | P p.7 | Parcial: medidos HA 167 s, `make up` 11m12s, correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s, identidad (Keycloak + Grafana) 199 s y restauración de ctl01 88 s (§23, §26, §27, §31); el resto estimado o sin medir en `docs/runbook.md` |
 | H4 | Detectar la falla en el monitoreo durante el simulacro | P p.7 | Hecho para servicios con comprobación: alerta en 43 s (§21) |
 | H5 | (Opcional) Nube privada, p. ej. Proxmox en clúster, con el mismo código | P p.9 | Parcial: clúster montado a mano; `pve.sh` coincide con él (§19) |
-| H6 | (Opcional) Integración continua que valide el código de infraestructura | P p.9 | Parcial: `.github/workflows/validar.yml` (Gitleaks, ShellCheck, OpenTofu); pasa en local, falta verlo en GitHub (§29) |
+| H6 | (Opcional) Integración continua que valide el código de infraestructura | P p.9 | Parcial: `.github/workflows/validar.yml` (Gitleaks, ShellCheck, OpenTofu del laboratorio y de la nube, sintaxis de Python); pasa en local, falta verlo en GitHub (§29, §34) |
 
 ## Automatización / repositorio
 
@@ -78,7 +78,7 @@
 | G3 | Estructura sugerida (`README.md`, `Makefile`, `docs/`, `aprovisionamiento/`, `configuracion/`, `contenedores/`, `pruebas/`) | F p.7-8 | Hecho: `README.md`, `Makefile`, `docs/`, `aprovisionamiento/`, `configuracion/`, `contenedores/`, `pruebas/` |
 | G4 | Ningún cambio a la rama principal sin revisión de otro integrante; el historial es evidencia individual | P p.6 | Parcial: plantilla de PR, `CODEOWNERS` y CI (§29); falta activar la protección de rama en GitHub |
 | G5 | H2: el punto de entrada levanta al menos dos sedes y el portal en nube; enlace al repo y video corto | P p.6 | Pendiente |
-| G6 | Nombres `raiz-<equipo>-<sitio>-<recurso>` y etiquetas `proyecto`, `equipo`, `sitio`, `responsable`, `expira` en nube | F p.7 | Pendiente |
+| G6 | Nombres `raiz-<equipo>-<sitio>-<recurso>` y etiquetas `proyecto`, `equipo`, `sitio`, `responsable`, `expira` en nube | F p.7 | Parcial: todos los recursos de Azure llevan nombre `raiz-e01-nube-*` y las cinco etiquetas en código (`main.tf`, `local.etiquetas`); `responsable` es obligatoria (`TF_VAR_responsable`); sin desplegar |
 
 ## Seguridad
 
@@ -89,15 +89,15 @@
 | X3 | MFA obligatorio en cuentas administrativas | F p.5, p.7 | Validado: TOTP obligatorio para el grupo `ti`; rsolis dio de alta TOTP y entró a Grafana con código; con solo contraseña no hay token (§30, §32) |
 | X4 | Cuentas temporales `tmp-` con expiración (fin de febrero) y cuentas de servicio de solo lectura | F p.7 | Hecho en LDAP: `tmp-cosecha01` con `shadowExpire` al 28-02-2027; `keycloak` y `nas` de solo lectura (§24) |
 | X5 | No exponer el laboratorio a internet salvo lo justificado | P p.9 | Parcial: correo, DNS y tablero escuchan solo en `10.10.1.20`; falta justificarlo por escrito |
-| X6 | Solo cuentas educativas propias y control del gasto en la nube | P p.4, p.9 | Pendiente (probablemente Azure for Students) |
+| X6 | Solo cuentas educativas propias y control del gasto en la nube | P p.4, p.9 | Parcial: B1s dentro de las 750 h gratuitas, alerta de presupuesto opcional (`correo_presupuesto`) y destrucción con evidencia en código (ADR-05); cuenta sin confirmar |
 | X7 | Respetar licencias y citar código o plantillas de terceros | P p.9 | Parcial: licencias de imágenes y plantillas citadas en `docs/declaracion-ia.md` §3; falta la parte del compañero |
 
 ## Pruebas
 
 | ID | Requisito | Fuente | Estado |
 |---|---|---|---|
-| T1 | Prueba de carga automatizada contra el portal, con línea base | P p.4; F p.9 | Pendiente |
-| T2 | Informe con gráficas, umbral de capacidad y relación con el monitoreo | P p.4, p.6 | Pendiente |
+| T1 | Prueba de carga automatizada contra el portal, con línea base | P p.4; F p.9 | Hecho en el laboratorio: `make carga` (`pruebas/carga.sh`, 1-32 usuarios), línea base 92 pet/s con p95 17 ms y techo de ~117 pet/s desde 4 usuarios (§33). Falta repetirlo contra la nube (`make carga DESTINO=nube`) |
+| T2 | Informe con gráficas, umbral de capacidad y relación con el monitoreo | P p.4, p.6 | Parcial: `docs/evidencias/carga-lab-20261207-0125/informe.md` con gráficas SVG, umbral (SLO p95 500 ms) y relación con Gatus (3 → 254 ms en el escalón de 32 usuarios); generador y servidor comparten ctl01 (declarado). Falta la versión de la nube |
 | T3 | Ensayo de destrucción y reconstrucción con tiempos | P p.6 | Parcial: tres VMs (`make up` 11m12s); gw01 y NAS en VMs de prueba |
 
 ## Entregables y defensa
@@ -106,9 +106,9 @@
 |---|---|---|---|
 | E1 | README para un tercero: requisitos, variables, crear, destruir y tiempos | P p.6 | Parcial: `README.md` con requisitos, variables, 7 pasos con tiempos medidos, destrucción y deudas; falta la parte de la nube |
 | E2 | Diagrama lógico y de red: sedes, autenticación, respaldos, monitoreo y nube | P p.6 | Parcial: `docs/diagramas/arquitectura.md` (Mermaid) con lo desplegado; identidad y nube como planificado |
-| E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Parcial: `docs/adr/` ADR-01 a ADR-06; falta firmar, y ADR-05 (nube) es un borrador para el compañero |
+| E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Parcial: `docs/adr/` ADR-01 a ADR-06; ADR-05 (nube) completo como propuesta implementada en código (07-12); faltan las firmas y medir el costo real |
 | E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Parcial: `make as-built` genera `docs/as-built.md` (§28); falta adaptarla a la plantilla U6, que no está en el repositorio |
-| E5 | Informe de rendimiento (ver T2) | P p.6 | Pendiente |
+| E5 | Informe de rendimiento (ver T2) | P p.6 | Parcial: ver T2 (informe del laboratorio generado automáticamente) |
 | E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 12 componentes; RTO medido en 9 |
 | E7 | Video completo de la construcción desde vacío hasta el tablero con todos los hosts activos | P p.7 | Pendiente |
 | E8 | Evidencia de costos y destrucción de la nube | P p.7 | Pendiente |

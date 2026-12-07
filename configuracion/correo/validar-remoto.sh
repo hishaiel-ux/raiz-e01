@@ -8,7 +8,8 @@ DOM=lab.litoralcafe.mx SEL=raiz2026 BASE=/opt/raiz/correo
 fallos=0
 probar() {
   local nombre=$1; shift
-  if "$@" >/dev/null 2>&1; then echo "OK    $nombre"; else echo "FALLA $nombre"; fallos=$((fallos+1)); fi
+  # </dev/null: el script llega por stdin (bash -s) y swaks se comeria el resto si lee stdin.
+  if "$@" >/dev/null 2>&1 </dev/null; then echo "OK    $nombre"; else echo "FALLA $nombre"; fallos=$((fallos+1)); fi
 }
 q() { dig +short @"$RAIZ_IP" "$@"; }
 contenedor_ok() { [ "$(docker inspect -f '{{.State.Running}}' "raiz-correo-$1-1" 2>/dev/null)" = true ]; }

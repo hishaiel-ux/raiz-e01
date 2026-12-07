@@ -860,6 +860,56 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 
 ---
 
+## 33. Portal de trazabilidad, nube en código, respaldo del portal y prueba de carga (07-dic-2026, noche)
+
+Trabajo autónomo nocturno (con asistencia de IA, autorizado por el responsable).
+- **Portal [VALIDADO en el laboratorio]:** `contenedores/portal` (Flask + gunicorn, PostgreSQL 17 `nube-db01`, Caddy con HTTPS).
+  La consulta pública por lote no pide sesión; el alta de lotes y eventos exige SSO (cliente `portal-trazabilidad`) y un grupo
+  `ti`, `calidad-exportacion` o `planta-*`. Usa código + PKCE + nonce, valida el `id_token` con JWKS y tiene CSRF.
+  `make portal` lo despliega en ctl01 (`https://10.10.1.20:8443`, CA interna) como **copia de contingencia**.
+  `portal.sh validar lab` = **10/10**: imendoza entra por Keycloak y registra un evento; CSRF falso → 400; tras salir → 401.
+  Idempotente (segundo despliegue: `cambios=0`). En ctl01 usa 1 proceso de gunicorn y deja ~420 MB disponibles.
+- **Secreto OIDC:** `keycloak-cliente.sh` registra la URL del portal y escribe solo el secreto en stdout. Viaja por tubería
+  de idp01 al servidor, sin mostrarse (mismo patrón que Grafana).
+- **Nube [EN CÓDIGO, sin desplegar]:** `aprovisionamiento/nube` (azurerm 4.x): VM B1s Debian 13, NSG con 80/443,
+  UDP 51820 y SSH solo desde `admin_cidr`, IP con DNS `raiz-e01-trazabilidad.<región>.cloudapp.azure.com`, Blob
+  `respaldos` con identidad administrada (sin llaves) y retención de 30 días, y etiquetas de la ficha. `tofu validate` OK.
+  `nube.sh crear` encadena OpenTofu, cloud-init, VPN (`gw01.sh vpn`), portal y monitoreo; `nube.sh destruir` guarda la
+  evidencia de C3. **Bloqueado:** no hay CLI de Azure ni sesión iniciada en el anfitrión.
+- **Respaldo del portal [VALIDADO]:** `raiz-respaldo portal` hace `pg_dump` del portal local y, por la VPN, del de la nube
+  (usuario `respaldo` con la llave de root de ctl01 limitada a `command="portal-volcado"`). Lo sube a
+  `//10.10.17.12/respaldos/portal`. `portal-prueba` lo restauró en una base temporal: 3 lotes y 8 eventos.
+  **Corrección:** el tar de `/opt/raiz` ya no incluye el directorio vivo de PostgreSQL (copia inconsistente);
+  `restaurar-prueba` sigue en 0 diferencias.
+- **Monitoreo:** `portal-lab` (nuevo tipo `https-interna://`: Caddy emite certificados internos de 12 h y la regla
+  `> 48h` fallaría) → 21/21. El portal de la nube se añade solo desde `tofu output url_portal`.
+- **Prueba de carga [MEDIDO, laboratorio]:** `make carga` (1 → 32 usuarios, 20 s por escalón). Línea base: 92 pet/s y
+  p95 17 ms. Techo de ~117 pet/s desde 4 usuarios; con 32, p95 331 ms (SLO 500 ms) y 0 errores. CPU de la app 87 %
+  (1 proceso, límite de un núcleo) y PostgreSQL 23 %. Gatus midió 3 → 254 ms durante el escalón de 32.
+  Límite declarado: el generador y el portal comparten ctl01. Informe: `docs/evidencias/carga-lab-20261207-0125/`.
+- **Proxmox desatendido [PROPUESTO, sin probar]:** `hv.sh iso <vm>` genera el `answer.toml` (NIC por MAC, solo el hash
+  SHA-512 de la contraseña, llave SSH) y prepara la ISO. Falta `proxmox-auto-install-assistant`: el asistente pidió
+  instalarlo en el anfitrión o en hv01 y la política de permisos lo bloqueó; queda para el responsable.
+
+## 34. Ensayo de reconstrucción 2 con servicios e incidente 29 (07-dic-2026, 01:33-02:15)
+
+Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up` 4 min 55 s, `make servicios` 19 min 54 s
+(tercer intento), `make validar` **65/65** y `make check` 0.
+- **Incidente 29 [OBSERVADO, causa probable]:** durante el primer `make servicios` (descarga de imágenes en ctl01), hv02
+  se reinició a las 01:42:18 y hv01 a las 01:43:25 (`VBox.log`: RESET iniciado por el invitado). En hv02 hay 38 s de
+  retraso del reloj virtual al reiniciarse, `lvs`/`vgs` agotan el tiempo (22 s) y el enlace de corosync con hv01 cae
+  desde las 01:40:19. El diario de hv01 se corta a las 01:40:48 con `firewall update time (27.925 seconds)`.
+  Ambos nodos tenían recursos HA (`pve-ha-lrm: watchdog active`). Si pierden el quórum, el watchdog los reinicia.
+  El anfitrión guarda todos los VDI en `/home` (`sda8`, **HDD TOSHIBA MQ04 rotacional**). El NVMe y el SSD
+  del equipo no están montados. Explica también, con probabilidad, el reinicio simultáneo anterior sin causa.
+  **No confirmado:** el mensaje del watchdog no llega al diario (el reinicio es abrupto).
+  Mitigaciones propuestas, sin aplicar: VDI en disco sólido; `token` de corosync de 10 s; quitar HA durante despliegues pesados.
+- **Archivos de 0 bytes tras el corte:** clave DKIM, certificado y zonas en ctl01. `correo/remoto.sh` ya regenera
+  claves vacías o inválidas (`openssl pkey/rsa -check`), y `cuentas.env` se sanea de bytes NUL.
+- **Falso OK en `correo.sh validar`:** `swaks` leía el resto del script (llega por stdin a `bash -s`) y el validador
+  terminaba con 0 tras la primera FALLA. Corregido con `</dev/null` en `probar`.
+- `make servicios` ahora incluye `compartido.sh desplegar` (respaldo diario de ctl01) y el portal.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -892,6 +942,10 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 | 26 | `JSONDecodeError` en un redespliegue (1 vez) | Probable respuesta vacía de `kcadm` al reiniciar Keycloak | `kget`: lectura con 6 reintentos (§31) |
 | 27 | Grafana caía en el primer login OAuth | OOM del cgroup con `mem_limit: 320m` | 448m + `GOMEMLIMIT=300MiB` |
 | 28 | Anfitrión congelado; VMs cortadas | Falta de memoria: 4 VMs + 2 navegadores, swap 1,26 GB | Un solo navegador; arranque ordenado (§32) |
+| 29 | hv01 y hv02 se reinician casi a la vez (01:42 y 01:43) durante `make servicios` | **Probable:** E/S saturada en el HDD rotacional del anfitrión, que congela los nodos; corosync pierde el enlace y el watchdog de HA reinicia los nodos con recursos HA (§34) | HA recuperó 101/102 solo; ctl01 con `qm start 100`; reintento. Propuesto: VDI a disco sólido y `token` de corosync más largo |
+| 30 | `correo.sh desplegar` abortaba tras el corte | Clave DKIM, certificado y zonas de 0 bytes (asignación diferida de ext4) y `cuentas.env` con NUL | Regenerar si la clave no es válida; sanear `cuentas.env` (§34) |
+| 31 | `make validar` daba 0 con el envío de correo roto | `swaks` leía el script que llega por stdin a `bash -s` | `</dev/null` en `probar` (§34) |
+| 32 | `kcadm` no hacía nada en `keycloak-cliente.sh` | `docker exec -i` se comía el script por stdin | `-i` solo en `update -f -` (§33) |
 
 ## Pendientes a confirmar antes de entregar
 

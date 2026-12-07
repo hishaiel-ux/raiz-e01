@@ -44,7 +44,10 @@ cp .env.example ~/.raiz_secrets.env && chmod 600 ~/.raiz_secrets.env
 | `PROXMOX_VE_INSECURE` | `true` (certificado autofirmado del laboratorio) |
 | `TF_VAR_vm_default_password` | contraseña de `raizadmin` en las VMs |
 | `TF_VAR_ssh_public_key` | tu llave pública |
-| `TF_ENCRYPTION` | cifrado del estado de OpenTofu |
+| `TF_ENCRYPTION` | cifrado del estado de OpenTofu (laboratorio y nube) |
+| `ARM_SUBSCRIPTION_ID` | suscripción de Azure (nube); la sesión se abre con `az login` |
+| `TF_VAR_responsable` | matrícula del responsable (etiqueta obligatoria en la nube) |
+| `TF_VAR_admin_cidr` | tu IP pública con `/32`: la única que puede entrar por SSH a la VM de la nube |
 
 Contraseñas que se piden en el momento (no se guardan): `usuario1` y root de gw01 y NAS (`gw01.sh crear`, `nas01.sh crear`). Las contraseñas de los buzones y la clave DKIM se generan dentro de ctl01 (`/opt/raiz/correo`, permisos 600).
 
@@ -60,13 +63,25 @@ git config core.hooksPath .githooks
 |---|---|---|---|
 | 1 | `make bootstrap-plan` | solo lectura: requisitos, redes y VMs que se crearían | segundos |
 | 2 | `CONFIRMO=1 CONFIRMO_RAID=1 make bootstrap` | redes host-only, gw01 y NAS desatendidos, VMs de Proxmox vacías | gw01 ~17 min, NAS ~29 min (en VMs de prueba) |
-| 3 | **MANUAL:** instalar Proxmox en hv01 y hv02 | `aprovisionamiento/bootstrap/hv/hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>` | sin medir |
+| 3 | **MANUAL** (o desatendido, sin probar): instalar Proxmox en hv01 y hv02 | `hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>`. Alternativa: `hv.sh iso <vm>` prepara una ISO con `answer.toml` (requiere `proxmox-auto-install-assistant`) | sin medir |
 | 4 | `aprovisionamiento/bootstrap/pve/pve.sh <paso>` | en orden: `nodo hq-xal-hv01`, `nodo hq-xal-hv02`, `cluster`, `qdevice`, `almacenamiento`, `plantilla`, `api` (con `--simular` primero; después `CONFIRMO=1`) | sin medir |
-| 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **11 min 12 s** |
-| 6 | `CONFIRMO=1 make servicios` | correo, DNS y monitoreo en contenedores sobre ctl01; OpenLDAP en ldap01; Keycloak + Grafana en idp01 | más de 10 min la primera vez, sin medir con precisión (descarga ~1 GB); después ~1 min |
-| 7 | `make validar` | correo (13 comprobaciones), LDAP (13, con TLS), identidad (8) y monitoreo (20) | 13 s (medido) |
+| 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **4 min 55 s** (07-12; antes 11 min 12 s) |
+| 6 | `CONFIRMO=1 make servicios` | correo, DNS, portal de contingencia, respaldo diario y monitoreo en ctl01; OpenLDAP en ldap01; Keycloak + Grafana en idp01 | **19 min 54 s** desde VMs nuevas (descargas incluidas; `docs/evidencias/reconstruccion-2.md`); después ~1 min |
+| 7 | `make validar` | correo (13), LDAP (13, con TLS), identidad (8), portal con SSO (10) y monitoreo (21): **65** | 11 s (medido) |
 
 Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pantalla), `pve.sh comprobar` (Proxmox, 31 puntos), `make check` (OpenTofu sin cambios = código 0) y `make as-built` (genera `docs/as-built.md`).
+
+### Sede NUBE (Azure) y portal de trazabilidad
+
+| # | Comando | Qué hace | Tiempo medido |
+|---|---|---|---|
+| 8 | `make nube-requisitos` | comprueba `tofu`, `az login`, variables y acceso a gw01 | segundos |
+| 9 | `CONFIRMO=1 make nube-up` | VM B1s, NSG, IP con DNS, Blob, túnel WireGuard con gw01, portal con HTTPS y SSO, registro en Gatus | sin medir (no desplegado aún) |
+| 10 | `configuracion/portal/portal.sh validar nube` | SSO con un usuario LDAP, escritura, API y CSRF | — |
+| 11 | `make carga DESTINO=nube` | prueba de carga escalonada e informe en `docs/evidencias/carga-*` | ~2,5 min (laboratorio) |
+| 12 | `CONFIRMO=1 make nube-destroy` | destruye todo y guarda la evidencia de C3 | — |
+
+El mismo portal corre en ctl01 como **copia de contingencia** (`make portal`, `https://10.10.1.20:8443`), y lo despliega también `make servicios`. Prueba de carga del laboratorio: `make carga`. Detalles en `docs/adr/ADR-05-nube.md` y `docs/vpn-nube.md`.
 
 **Tablero de monitoreo:** `configuracion/monitoreo/monitoreo.sh tablero` muestra el túnel SSH; después abre `http://127.0.0.1:8080`.
 
@@ -75,13 +90,14 @@ Comprobaciones de estado que no cambian nada: `make estado` (resumen en una pant
 - **Retirar la NAT temporal** de hv01/hv02 (`RETIRAR_NAT=1 pve.sh nodo <vm>` y quitar la `nic3` en VirtualBox con la VM apagada).
 - **Sin prueba de punta a punta** desde un VirtualBox vacío: gw01 y NAS se validaron en VMs de prueba y `pve.sh` se comprobó contra el clúster existente.
 - **Windows Server 2025 (deuda declarada por RAM).** `variables.tf` reserva 2560 MB para `ben-cor-dc01` en hv02, que tiene unos 1700 MB disponibles (medido el 29-11-2026), y Keycloak en idp01 usará hasta ~1150 MB más. Subir hv02 por encima de 4608 MB dejaría al anfitrión (15 GiB) sin margen. El código de OpenTofu ya contempla la VM (`enabled = false`) y la plantilla 9001 no existe. En un equipo con más RAM (estimado: 24 GB o más, sin probar) faltaría crear la plantilla 9001 y habilitar la VM.
-- **Keycloak + Grafana** se despliegan con `make servicios` (idp01; `make validar` incluye sus 8 pruebas); falta probar el login interactivo y el alta de TOTP. **La nube** es del compañero (ver `docs/referencia/requisitos.md`).
+- **La nube** está en código y probada en el laboratorio (portal en ctl01), pero no se ha desplegado en Azure: falta el CLI de Azure con la sesión iniciada en el anfitrión.
 
 ## 4. Destruir
 
 | Comando | Alcance | Tiempo medido |
 |---|---|---|
-| `make destroy` | quita HA y destruye las VMs 100, 101 y 102 (no toca la plantilla 9000 ni la Capa 0) | **10,1 s** |
+| `make destroy` | quita HA y destruye las VMs 100, 101 y 102 (no toca la plantilla 9000 ni la Capa 0) | **10,1 s** a 36 s |
+| `CONFIRMO=1 make nube-destroy` | destruye todos los recursos de Azure y guarda la evidencia (C3) | sin medir |
 | `VM=<nombre>-test gw01.sh borrar` / `nas01.sh borrar` | borra **solo** VMs de prueba terminadas en `-test` | segundos |
 
 Destruir la Capa 0 (gw01, NAS, hv01, hv02) no está automatizado a propósito: `VBoxManage unregistervm --delete` es irreversible y borra los discos del RAID.
@@ -92,9 +108,15 @@ Destruir la Capa 0 (gw01, NAS, hv01, hv02) no está automatizado a propósito: `
 Makefile                         punto de entrada (bootstrap, up, servicios, validar, destroy)
 aprovisionamiento/               OpenTofu (VMs en Proxmox)
 aprovisionamiento/bootstrap/     Capa 0: redes.sh, gw01/, nas01/, hv/, pve/, bootstrap.sh
+aprovisionamiento/nube/          OpenTofu de Azure (sede NUBE) y nube.sh
 configuracion/correo/            despliegue y validación del correo y el DNS
+configuracion/directorio/        OpenLDAP (ldap01)
+configuracion/identidad/         Keycloak y Grafana (idp01)
+configuracion/portal/            despliegue del portal (lab o nube) y registro en Keycloak
+configuracion/almacenamiento/    Samba en el NAS y respaldo de ctl01 y del portal
 configuracion/monitoreo/         inventario y despliegue de Gatus
-contenedores/                    compose y configuración de los contenedores
+contenedores/                    compose y configuración de los contenedores (correo, identidad, monitoreo, portal)
+pruebas/                         prueba de carga, prueba del portal con SSO, estado y as-built
 docs/bitacora/                   comandos ejecutados, resultados e incidentes
 docs/evidencias/                 RTO de HA y ensayos de reconstrucción
 docs/referencia/requisitos.md    requisitos del proyecto con fuente y estado
