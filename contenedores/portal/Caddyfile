@@ -1,0 +1,11 @@
+# HTTPS automatico: con un nombre DNS publico, Let's Encrypt; con una IP (prueba en el laboratorio), CA interna de Caddy.
+{
+	# Si se entra por IP el cliente no envia SNI: Caddy usa este nombre para elegir el certificado.
+	default_sni {$PORTAL_HOST}
+}
+
+{$PORTAL_SITIO} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:8000
+}

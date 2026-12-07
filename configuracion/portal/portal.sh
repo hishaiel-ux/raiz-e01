@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Portal de trazabilidad (U7): despliegue y validacion.
+# Uso: portal.sh desplegar lab|nube   (exige CONFIRMO=1)
+#      portal.sh validar   lab|nube   (prueba de extremo a extremo desde ctl01: SSO, escritura, API)
+#   lab  -> ctl01 en https://10.10.1.20:8443 (ensayo en el laboratorio, CA interna de Caddy)
+#   nube -> VM de la nube; IP y nombre salen de 'tofu output' en aprovisionamiento/nube
+# El secreto OIDC viaja de idp01 al servidor por tuberia, sin mostrarse (keycloak-cliente.sh).
+set -euo pipefail
+AQUI=$(cd "$(dirname "$0")" && pwd)
+RAIZ=$(cd "$AQUI/../.." && pwd)
+SSH=(-o BatchMode=yes -o ConnectTimeout=10)
+J=root@10.10.15.10
+KC_URL=http://10.10.1.11:8080
+en_idp() { ssh "${SSH[@]}" -J "$J,raizadmin@10.10.15.20" raizadmin@10.10.1.11 "$@"; }
+en_ctl() { ssh "${SSH[@]}" -J "$J" raizadmin@10.10.15.20 "$@"; }
+morir() { echo "ERROR: $*" >&2; exit 1; }
+
+destino() {
+  case ${1:-} in
+    lab)
+      URL=https://10.10.1.20:8443 SITIO=https://10.10.1.20:8443 HTTPS=8443 HTTP=8088
+      en_destino() { en_ctl "$@"; } ;;
+    nube)
+      local salida; salida=$(cd "$RAIZ/aprovisionamiento/nube" && tofu output -json) || morir "sin 'tofu output' en aprovisionamiento/nube"
+      NUBE_IP=$(jq -r .ip_publica.value <<<"$salida"); FQDN=$(jq -r .fqdn.value <<<"$salida")
+      case $NUBE_IP in ""|null) morir "la nube no esta desplegada" ;; esac
+      URL=https://$FQDN SITIO=$FQDN HTTPS=443 HTTP=80
+      en_destino() { ssh "${SSH[@]}" -o StrictHostKeyChecking=accept-new \
+                       -o UserKnownHostsFile="$HOME/.ssh/known_hosts_raiz_nube" "raizadmin@$NUBE_IP" "$@"; } ;;
+    *) morir "destino: lab o nube" ;;
+  esac
+}
+
+desplegar() {
+  [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
+  destino "$1"
+  # Llave de root de ctl01: solo podra pedir el volcado de la base (respaldo al NAS por pull).
+  local llave
+  llave=$(en_ctl 'sudo -n sh -c "test -f /root/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N \"\" -f /root/.ssh/id_ed25519; cat /root/.ssh/id_ed25519.pub"')
+  local tmp; tmp=$(en_destino mktemp -d)
+  tar -C "$RAIZ/contenedores/portal" -cf - . | en_destino "tar -C $tmp -xf -"
+  en_destino "cat > $tmp/remoto.sh" < "$AQUI/remoto.sh"
+  echo "== Keycloak (idp01): URL del portal en el cliente portal-trazabilidad"
+  en_idp "sudo -n env URLS='$URL' bash -s" < "$AQUI/keycloak-cliente.sh" \
+    | en_destino "sudo -n env ORIGEN=$tmp PORTAL_SITIO='$SITIO' PORTAL_URL='$URL' PUERTO_HTTPS=$HTTPS PUERTO_HTTP=$HTTP \
+        KC_URL=$KC_URL VOLCADO_LLAVE='$llave' bash $tmp/remoto.sh; r=\$?; rm -rf $tmp; exit \$r"
+}
+
+validar() {
+  destino "$1"
+  local op=""; [ "$1" = lab ] && op=--inseguro
+  # imendoza (LDAP, grupo planta-coatepec) entra por SSO; la credencial vive en ctl01 (ldap.sh).
+  en_ctl "sudo -n python3 - '$URL' imendoza /root/raiz-ldap/imendoza $op" < "$RAIZ/pruebas/portal_sso.py"
+}
+
+case ${1:-} in
+  desplegar|validar) "$1" "${2:-}" ;;
+  *) sed -n '2,7p' "$0" >&2; exit 2 ;;
+esac
