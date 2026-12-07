@@ -4,7 +4,8 @@ IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
 PVE     := root@10.10.15.10
 BOOT    := aprovisionamiento/bootstrap
-.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built contexto
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built contexto \
+        portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
 bootstrap-plan:
@@ -45,13 +46,39 @@ servicios:
 > configuracion/correo/correo.sh desplegar
 > configuracion/directorio/ldap.sh desplegar
 > configuracion/identidad/keycloak.sh desplegar
+> configuracion/portal/portal.sh desplegar lab
 > configuracion/monitoreo/monitoreo.sh desplegar
 
 validar:
 > configuracion/correo/correo.sh validar
 > configuracion/directorio/ldap.sh validar
 > configuracion/identidad/keycloak.sh validar
+> configuracion/portal/portal.sh validar lab
 > configuracion/monitoreo/monitoreo.sh validar
+
+# Portal de trazabilidad (U7). En el laboratorio (ctl01) queda como copia de contingencia de la nube.
+portal:
+> configuracion/portal/portal.sh desplegar lab
+
+# Sede NUBE (Azure): 'nube-up' crea VM, VPN, portal y monitoreo; 'nube-destroy' guarda la evidencia de C3.
+nube-requisitos:
+> aprovisionamiento/nube/nube.sh requisitos
+
+nube-plan:
+> aprovisionamiento/nube/nube.sh plan
+
+nube-up:
+> aprovisionamiento/nube/nube.sh crear
+
+nube-estado:
+> aprovisionamiento/nube/nube.sh estado
+
+nube-destroy:
+> aprovisionamiento/nube/nube.sh destruir
+
+# Prueba de carga (U2) desde ctl01; DESTINO=lab o nube.
+carga:
+> pruebas/carga.sh $(or $(DESTINO),lab)
 
 # Solo lectura: resumen en una pantalla y ficha as-built generada desde el codigo.
 estado:

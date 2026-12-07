@@ -1,0 +1,6 @@
+{"usuarios": 1, "inicio": 1796628357, "segundos": 20, "peticiones": 1837, "rps": 91.8, "errores_pct": 0.0, "p50_ms": 11.7, "p95_ms": 16.9, "p99_ms": 23.7, "media_ms": 10.9}
+{"usuarios": 2, "inicio": 1796628380, "segundos": 20, "peticiones": 2149, "rps": 107.5, "errores_pct": 0.0, "p50_ms": 18.7, "p95_ms": 30.3, "p99_ms": 39.5, "media_ms": 18.6}
+{"usuarios": 4, "inicio": 1796628403, "segundos": 20, "peticiones": 2259, "rps": 113.0, "errores_pct": 0.0, "p50_ms": 34.3, "p95_ms": 57.2, "p99_ms": 70.1, "media_ms": 35.4}
+{"usuarios": 8, "inicio": 1796628426, "segundos": 20, "peticiones": 2176, "rps": 108.8, "errores_pct": 0.0, "p50_ms": 71.7, "p95_ms": 107.9, "p99_ms": 142.3, "media_ms": 73.6}
+{"usuarios": 16, "inicio": 1796628449, "segundos": 20, "peticiones": 2328, "rps": 116.4, "errores_pct": 0.0, "p50_ms": 136.1, "p95_ms": 180.7, "p99_ms": 208.0, "media_ms": 137.7}
+{"usuarios": 32, "inicio": 1796628472, "segundos": 20, "peticiones": 2333, "rps": 116.7, "errores_pct": 0.0, "p50_ms": 272.6, "p95_ms": 330.6, "p99_ms": 365.0, "media_ms": 275.2}

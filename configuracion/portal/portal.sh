@@ -18,13 +18,13 @@ morir() { echo "ERROR: $*" >&2; exit 1; }
 destino() {
   case ${1:-} in
     lab)
-      URL=https://10.10.1.20:8443 SITIO=https://10.10.1.20:8443 HTTPS=8443 HTTP=8088
+      URL=https://10.10.1.20:8443 SITIO=https://10.10.1.20:8443 HTTPS=8443 HTTP=8088 PROCESOS=1
       en_destino() { en_ctl "$@"; } ;;
     nube)
       local salida; salida=$(cd "$RAIZ/aprovisionamiento/nube" && tofu output -json) || morir "sin 'tofu output' en aprovisionamiento/nube"
       NUBE_IP=$(jq -r .ip_publica.value <<<"$salida"); FQDN=$(jq -r .fqdn.value <<<"$salida")
       case $NUBE_IP in ""|null) morir "la nube no esta desplegada" ;; esac
-      URL=https://$FQDN SITIO=$FQDN HTTPS=443 HTTP=80
+      URL=https://$FQDN SITIO=$FQDN HTTPS=443 HTTP=80 PROCESOS=2
       en_destino() { ssh "${SSH[@]}" -o StrictHostKeyChecking=accept-new \
                        -o UserKnownHostsFile="$HOME/.ssh/known_hosts_raiz_nube" "raizadmin@$NUBE_IP" "$@"; } ;;
     *) morir "destino: lab o nube" ;;
@@ -42,7 +42,7 @@ desplegar() {
   en_destino "cat > $tmp/remoto.sh" < "$AQUI/remoto.sh"
   echo "== Keycloak (idp01): URL del portal en el cliente portal-trazabilidad"
   en_idp "sudo -n env URLS='$URL' bash -s" < "$AQUI/keycloak-cliente.sh" \
-    | en_destino "sudo -n env ORIGEN=$tmp PORTAL_SITIO='$SITIO' PORTAL_URL='$URL' PUERTO_HTTPS=$HTTPS PUERTO_HTTP=$HTTP \
+    | en_destino "sudo -n env ORIGEN=$tmp PORTAL_SITIO='$SITIO' PORTAL_URL='$URL' PUERTO_HTTPS=$HTTPS PUERTO_HTTP=$HTTP PORTAL_PROCESOS=$PROCESOS \
         KC_URL=$KC_URL VOLCADO_LLAVE='$llave' bash $tmp/remoto.sh; r=\$?; rm -rf $tmp; exit \$r"
 }
 

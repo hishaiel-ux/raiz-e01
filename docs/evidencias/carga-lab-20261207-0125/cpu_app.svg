@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" font-family="system-ui,sans-serif" font-size="12">
+<rect width="640" height="300" fill="#ffffff"/>
+<text x="64" y="22" font-size="14" font-weight="600" fill="#191919">CPU del contenedor del portal (app) durante la prueba</text>
+<line x1="64" x2="616" y1="252.0" y2="252.0" stroke="#e6e6e6"/>
+<text x="56" y="256.0" text-anchor="end" fill="#666666">0</text>
+<line x1="64" x2="616" y1="200.0" y2="200.0" stroke="#e6e6e6"/>
+<text x="56" y="204.0" text-anchor="end" fill="#666666">25</text>
+<line x1="64" x2="616" y1="148.0" y2="148.0" stroke="#e6e6e6"/>
+<text x="56" y="152.0" text-anchor="end" fill="#666666">50</text>
+<line x1="64" x2="616" y1="96.0" y2="96.0" stroke="#e6e6e6"/>
+<text x="56" y="100.0" text-anchor="end" fill="#666666">75</text>
+<line x1="64" x2="616" y1="44.0" y2="44.0" stroke="#e6e6e6"/>
+<text x="56" y="48.0" text-anchor="end" fill="#666666">100</text>
+<rect x="74.9" y="44" width="72.6" height="208" fill="#f2f2f2"/>
+<text x="111.2" y="56" text-anchor="middle" fill="#666666" font-size="10">1u</text>
+<rect x="158.4" y="44" width="72.6" height="208" fill="#f2f2f2"/>
+<text x="194.7" y="56" text-anchor="middle" fill="#666666" font-size="10">2u</text>
+<rect x="241.9" y="44" width="72.6" height="208" fill="#f2f2f2"/>
+<text x="278.3" y="56" text-anchor="middle" fill="#666666" font-size="10">4u</text>
+<rect x="325.5" y="44" width="72.6" height="208" fill="#f2f2f2"/>
+<text x="361.8" y="56" text-anchor="middle" fill="#666666" font-size="10">8u</text>
+<rect x="409.0" y="44" width="72.6" height="208" fill="#f2f2f2"/>
+<text x="445.3" y="56" text-anchor="middle" fill="#666666" font-size="10">16u</text>
+<rect x="492.5" y="44" width="72.6" height="208" fill="#f2f2f2"/>
+<text x="528.8" y="56" text-anchor="middle" fill="#666666" font-size="10">32u</text>
+<text x="64.0" y="270" text-anchor="middle" fill="#666666">-3</text>
+<text x="174.4" y="270" text-anchor="middle" fill="#666666">27</text>
+<text x="284.8" y="270" text-anchor="middle" fill="#666666">58</text>
+<text x="395.2" y="270" text-anchor="middle" fill="#666666">88</text>
+<text x="505.6" y="270" text-anchor="middle" fill="#666666">119</text>
+<text x="616.0" y="270" text-anchor="middle" fill="#666666">149</text>
+<text x="340.0" y="292" text-anchor="middle" fill="#666666">segundos desde el inicio</text>
+<text transform="translate(14 148.0) rotate(-90)" text-anchor="middle" fill="#666666">CPU %</text>
+<line x1="64" x2="616" y1="252" y2="252" stroke="#666666"/>
+<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" points="64.0,251.5 74.9,122.9 89.4,121.3 103.9,120.7 118.5,123.8 133.0,127.6 147.5,200.5 162.1,99.8 176.6,101.8 191.1,98.9 205.6,97.6 220.2,112.5 234.7,119.4 249.2,93.0 263.7,80.2 278.3,82.3 292.8,93.3 307.3,194.0 318.2,79.3 332.7,90.8 347.3,88.5 361.8,82.6 376.3,71.1 390.8,251.9 405.4,92.4 419.9,91.0 434.4,81.5 448.9,84.8 463.5,81.8 478.0,233.9 492.5,92.3 507.1,73.9 517.9,83.5 532.5,75.1 547.0,85.5 561.5,251.9 576.1,251.9 590.6,204.0 605.1,251.4 616.0,251.9"/>
+</svg>

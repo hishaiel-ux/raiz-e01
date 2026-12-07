@@ -1,0 +1,160 @@
+1796628354;raiz-portal-caddy-1;0.18%;31.74MiB / 96MiB
+1796628354;raiz-portal-app-1;0.23%;77.08MiB / 256MiB
+1796628354;raiz-portal-db-1;0.04%;60.68MiB / 256MiB
+1796628354;carga1m;0.18;
+1796628357;raiz-portal-caddy-1;20.12%;31.78MiB / 96MiB
+1796628357;raiz-portal-app-1;61.84%;77.14MiB / 256MiB
+1796628357;raiz-portal-db-1;9.26%;60.71MiB / 256MiB
+1796628357;carga1m;0.25;
+1796628361;raiz-portal-caddy-1;17.25%;31.76MiB / 96MiB
+1796628361;raiz-portal-app-1;62.61%;77.12MiB / 256MiB
+1796628361;raiz-portal-db-1;8.60%;60.7MiB / 256MiB
+1796628361;carga1m;0.39;
+1796628365;raiz-portal-caddy-1;18.41%;31.76MiB / 96MiB
+1796628365;raiz-portal-app-1;62.90%;77.13MiB / 256MiB
+1796628365;raiz-portal-db-1;8.92%;60.71MiB / 256MiB
+1796628365;carga1m;0.39;
+1796628369;raiz-portal-caddy-1;16.72%;31.77MiB / 96MiB
+1796628369;raiz-portal-app-1;61.42%;77.13MiB / 256MiB
+1796628369;raiz-portal-db-1;21.19%;60.69MiB / 256MiB
+1796628369;carga1m;0.36;
+1796628373;raiz-portal-caddy-1;20.09%;31.84MiB / 96MiB
+1796628373;raiz-portal-app-1;59.60%;77.14MiB / 256MiB
+1796628373;raiz-portal-db-1;9.52%;60.69MiB / 256MiB
+1796628373;carga1m;0.41;
+1796628377;raiz-portal-caddy-1;0.00%;31.8MiB / 96MiB
+1796628377;raiz-portal-app-1;24.66%;77.11MiB / 256MiB
+1796628377;raiz-portal-db-1;0.06%;60.61MiB / 256MiB
+1796628377;carga1m;0.54;
+1796628381;raiz-portal-caddy-1;22.96%;32.07MiB / 96MiB
+1796628381;raiz-portal-app-1;72.91%;77.13MiB / 256MiB
+1796628381;raiz-portal-db-1;13.18%;60.63MiB / 256MiB
+1796628381;carga1m;0.57;
+1796628385;raiz-portal-caddy-1;22.68%;32.09MiB / 96MiB
+1796628385;raiz-portal-app-1;71.94%;77.14MiB / 256MiB
+1796628385;raiz-portal-db-1;13.07%;60.67MiB / 256MiB
+1796628385;carga1m;0.57;
+1796628389;raiz-portal-caddy-1;23.23%;32.09MiB / 96MiB
+1796628389;raiz-portal-app-1;73.37%;77.14MiB / 256MiB
+1796628389;raiz-portal-db-1;17.63%;60.63MiB / 256MiB
+1796628389;carga1m;0.69;
+1796628393;raiz-portal-caddy-1;21.80%;32.11MiB / 96MiB
+1796628393;raiz-portal-app-1;73.95%;70.6MiB / 256MiB
+1796628393;raiz-portal-db-1;13.11%;54.41MiB / 256MiB
+1796628393;carga1m;1.03;
+1796628397;raiz-portal-caddy-1;21.83%;32.4MiB / 96MiB
+1796628397;raiz-portal-app-1;66.82%;70.59MiB / 256MiB
+1796628397;raiz-portal-db-1;11.62%;54.39MiB / 256MiB
+1796628397;carga1m;1.43;
+1796628401;raiz-portal-caddy-1;20.86%;32.23MiB / 96MiB
+1796628401;raiz-portal-app-1;63.51%;70.61MiB / 256MiB
+1796628401;raiz-portal-db-1;12.07%;54.42MiB / 256MiB
+1796628401;carga1m;1.40;
+1796628405;raiz-portal-caddy-1;24.36%;32.36MiB / 96MiB
+1796628405;raiz-portal-app-1;76.16%;70.61MiB / 256MiB
+1796628405;raiz-portal-db-1;13.59%;54.42MiB / 256MiB
+1796628405;carga1m;1.40;
+1796628409;raiz-portal-caddy-1;23.02%;32.43MiB / 96MiB
+1796628409;raiz-portal-app-1;82.32%;70.61MiB / 256MiB
+1796628409;raiz-portal-db-1;19.90%;54.42MiB / 256MiB
+1796628409;carga1m;1.45;
+1796628413;raiz-portal-caddy-1;23.57%;32.78MiB / 96MiB
+1796628413;raiz-portal-app-1;81.28%;70.63MiB / 256MiB
+1796628413;raiz-portal-db-1;14.84%;54.41MiB / 256MiB
+1796628413;carga1m;1.89;
+1796628417;raiz-portal-caddy-1;23.05%;32.69MiB / 96MiB
+1796628417;raiz-portal-app-1;76.02%;70.63MiB / 256MiB
+1796628417;raiz-portal-db-1;12.79%;54.42MiB / 256MiB
+1796628417;carga1m;1.90;
+1796628421;raiz-portal-caddy-1;7.44%;32.72MiB / 96MiB
+1796628421;raiz-portal-app-1;27.78%;70.6MiB / 256MiB
+1796628421;raiz-portal-db-1;16.60%;54.4MiB / 256MiB
+1796628421;carga1m;1.90;
+1796628424;raiz-portal-caddy-1;23.88%;32.91MiB / 96MiB
+1796628424;raiz-portal-app-1;82.75%;70.64MiB / 256MiB
+1796628424;raiz-portal-db-1;14.43%;54.43MiB / 256MiB
+1796628424;carga1m;1.91;
+1796628428;raiz-portal-caddy-1;25.05%;33.17MiB / 96MiB
+1796628428;raiz-portal-app-1;77.22%;70.65MiB / 256MiB
+1796628428;raiz-portal-db-1;20.34%;54.42MiB / 256MiB
+1796628428;carga1m;2.40;
+1796628432;raiz-portal-caddy-1;24.00%;32.91MiB / 96MiB
+1796628432;raiz-portal-app-1;78.34%;70.64MiB / 256MiB
+1796628432;raiz-portal-db-1;13.39%;54.41MiB / 256MiB
+1796628432;carga1m;2.44;
+1796628436;raiz-portal-caddy-1;22.21%;32.91MiB / 96MiB
+1796628436;raiz-portal-app-1;81.14%;70.63MiB / 256MiB
+1796628436;raiz-portal-db-1;14.23%;54.43MiB / 256MiB
+1796628436;carga1m;2.41;
+1796628440;raiz-portal-caddy-1;22.42%;32.92MiB / 96MiB
+1796628440;raiz-portal-app-1;86.65%;70.65MiB / 256MiB
+1796628440;raiz-portal-db-1;14.98%;54.41MiB / 256MiB
+1796628440;carga1m;2.41;
+1796628444;raiz-portal-caddy-1;0.00%;32.88MiB / 96MiB
+1796628444;raiz-portal-app-1;0.04%;70.63MiB / 256MiB
+1796628444;raiz-portal-db-1;0.00%;54.39MiB / 256MiB
+1796628444;carga1m;2.78;
+1796628448;raiz-portal-caddy-1;22.22%;33.34MiB / 96MiB
+1796628448;raiz-portal-app-1;76.46%;70.7MiB / 256MiB
+1796628448;raiz-portal-db-1;13.94%;54.41MiB / 256MiB
+1796628448;carga1m;3.36;
+1796628452;raiz-portal-caddy-1;23.71%;33.55MiB / 96MiB
+1796628452;raiz-portal-app-1;77.14%;70.72MiB / 256MiB
+1796628452;raiz-portal-db-1;23.29%;54.42MiB / 256MiB
+1796628452;carga1m;3.57;
+1796628456;raiz-portal-caddy-1;23.64%;33.61MiB / 96MiB
+1796628456;raiz-portal-app-1;81.66%;70.73MiB / 256MiB
+1796628456;raiz-portal-db-1;13.91%;54.43MiB / 256MiB
+1796628456;carga1m;3.52;
+1796628460;raiz-portal-caddy-1;24.31%;33.64MiB / 96MiB
+1796628460;raiz-portal-app-1;80.08%;70.7MiB / 256MiB
+1796628460;raiz-portal-db-1;14.88%;54.66MiB / 256MiB
+1796628460;carga1m;3.52;
+1796628464;raiz-portal-caddy-1;21.30%;33.66MiB / 96MiB
+1796628464;raiz-portal-app-1;81.53%;70.7MiB / 256MiB
+1796628464;raiz-portal-db-1;13.79%;54.41MiB / 256MiB
+1796628464;carga1m;3.72;
+1796628468;raiz-portal-caddy-1;6.05%;33.58MiB / 96MiB
+1796628468;raiz-portal-app-1;8.65%;72MiB / 256MiB
+1796628468;raiz-portal-db-1;0.04%;54.39MiB / 256MiB
+1796628468;carga1m;3.42;
+1796628472;raiz-portal-caddy-1;22.57%;33.82MiB / 96MiB
+1796628472;raiz-portal-app-1;76.50%;70.82MiB / 256MiB
+1796628472;raiz-portal-db-1;15.70%;55.26MiB / 256MiB
+1796628472;carga1m;3.31;
+1796628476;raiz-portal-caddy-1;24.44%;33.91MiB / 96MiB
+1796628476;raiz-portal-app-1;85.34%;70.82MiB / 256MiB
+1796628476;raiz-portal-db-1;15.01%;54.43MiB / 256MiB
+1796628476;carga1m;3.92;
+1796628479;raiz-portal-caddy-1;23.13%;34.03MiB / 96MiB
+1796628479;raiz-portal-app-1;80.73%;70.83MiB / 256MiB
+1796628479;raiz-portal-db-1;13.61%;54.42MiB / 256MiB
+1796628479;carga1m;3.92;
+1796628483;raiz-portal-caddy-1;23.70%;34.02MiB / 96MiB
+1796628483;raiz-portal-app-1;84.77%;70.83MiB / 256MiB
+1796628483;raiz-portal-db-1;14.77%;54.43MiB / 256MiB
+1796628483;carga1m;4.33;
+1796628487;raiz-portal-caddy-1;23.63%;34.43MiB / 96MiB
+1796628487;raiz-portal-app-1;79.75%;70.84MiB / 256MiB
+1796628487;raiz-portal-db-1;14.62%;54.43MiB / 256MiB
+1796628487;carga1m;4.30;
+1796628491;raiz-portal-caddy-1;0.06%;34.37MiB / 96MiB
+1796628491;raiz-portal-app-1;0.07%;70.71MiB / 256MiB
+1796628491;raiz-portal-db-1;0.00%;54.39MiB / 256MiB
+1796628491;carga1m;3.96;
+1796628495;raiz-portal-caddy-1;0.00%;34.23MiB / 96MiB
+1796628495;raiz-portal-app-1;0.05%;70.59MiB / 256MiB
+1796628495;raiz-portal-db-1;0.00%;54.39MiB / 256MiB
+1796628495;carga1m;3.96;
+1796628499;raiz-portal-caddy-1;0.00%;34.23MiB / 96MiB
+1796628499;raiz-portal-app-1;23.00%;70.59MiB / 256MiB
+1796628499;raiz-portal-db-1;0.01%;54.39MiB / 256MiB
+1796628499;carga1m;3.64;
+1796628503;raiz-portal-caddy-1;0.23%;34.23MiB / 96MiB
+1796628503;raiz-portal-app-1;0.29%;70.59MiB / 256MiB
+1796628503;raiz-portal-db-1;10.71%;54.39MiB / 256MiB
+1796628503;carga1m;3.35;
+1796628506;raiz-portal-caddy-1;0.03%;34.23MiB / 96MiB
+1796628506;raiz-portal-app-1;0.04%;70.59MiB / 256MiB
+1796628506;raiz-portal-db-1;0.00%;54.39MiB / 256MiB
+1796628506;carga1m;3.08;
