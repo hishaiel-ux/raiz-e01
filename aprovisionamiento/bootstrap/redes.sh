@@ -3,6 +3,7 @@
 # No fija nombres vboxnetN: los detecta o los crea y los guarda en un archivo fuera del repo.
 # Uso: redes.sh detectar   (solo lectura)
 #      redes.sh crear      (crea lo que falte y guarda el archivo)
+#      redes.sh permitir   (agrega 10.10.0.0/16 a /etc/vbox/networks.conf, preguntando antes; crear lo llama)
 set -euo pipefail
 
 ESTADO=${RAIZ_REDES:-$HOME/.config/raiz/redes.env}
@@ -51,8 +52,21 @@ detectar() {
   done
 }
 
+permitir_rango() {   # VirtualBox solo acepta redes host-only en rangos listados en networks.conf
+  rango_permitido && return 0
+  local r=""
+  echo "VirtualBox no permite el rango 10.10.0.0/16: hay que agregar '* 10.10.0.0/16' a /etc/vbox/networks.conf (pide sudo)."
+  [ -t 0 ] && read -r -p "¿Agregarlo ahora? [s/N] " r
+  case $r in
+    s|S|si|sí) sudo mkdir -p /etc/vbox && echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf >/dev/null ;;
+    *) morir "falta permitir el rango; ejecuta: echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf" ;;
+  esac
+  rango_permitido || morir "networks.conf sigue sin permitir 10.10.0.0/16"
+  echo "OK    networks.conf permite 10.10.0.0/16"
+}
+
 crear() {
-  rango_permitido || morir "falta permitir el rango; ejecuta: echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf"
+  permitir_rango
   if [ -f "$ESTADO" ]; then
     # shellcheck disable=SC1090
     . "$ESTADO"
@@ -82,5 +96,6 @@ crear() {
 
 case ${1:-} in
   detectar|crear) "$1" ;;
-  *) echo "Uso: $0 detectar|crear" >&2; exit 2 ;;
+  permitir) permitir_rango ;;
+  *) echo "Uso: $0 detectar|crear|permitir" >&2; exit 2 ;;
 esac
