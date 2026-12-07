@@ -930,6 +930,12 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 - `make validar` a las 11:20:57: **0 fallos en los 5 validadores** (el intento de las 11:20:15 dio 7 fallos de Keycloak/Grafana porque idp01 aún arrancaba).
 - Atenúa los incidentes 18, 29 y 33 (E/S del HDD); falta comprobar en uso que ya no se congelen los nodos. `pve.sh corosync` sigue sin aplicarse.
 
+## 37. Token de corosync de 10 s y limpieza de snapshots (07-dic-2026, 11:40-12:20)
+
+- `pve.sh corosync --simular` mostró el diff esperado (`token: 10000`, `config_version` 3 → 4). `CONFIRMO=1 pve.sh corosync` lo aplicó con quórum; ambos nodos leen `runtime.config.totem.token = 10000` y `config_version = 4`, quórum de 3 votos sin cortes y HA intacta. Segunda ejecución: `OK token de corosync = 10000 ms` (idempotente). `pve.sh comprobar`: `faltan=0`. **Incidentes 29 y 33: mitigación aplicada** (VDI en SSD §36 + token de 10 s); a cambio, HA detecta una caída real unos 7 s más tarde.
+- Snapshots (con confirmación del usuario): apagado ordenado (HA 101/102 a `stopped`, `qm shutdown 100`, ACPI de hv01+hv02, NAS y gw01, en 1 min) y `VBoxManage snapshot <vm> delete` de los 15 más antiguos. Quedan `gw01-listo` y `plantilla-debian` (NAS, hv01, hv02). SSD: 87 → 74 GB usados (38 GB libres). Encendido en orden: NAS listo 12:15:11, quórum y NFS 12:16:12; `make validar` a las 12:18:30: **0 fallos en los 5 validadores**.
+- Retirar la NAT temporal (`nic3`) **sigue pendiente a propósito**: con `RETIRAR_NAT=1`, `nodo-remoto.sh` deja `vmbr0` sin gateway, y hoy la ruta por defecto de los nodos es la NAT (`10.0.4.2`). Hace falta antes una ruta por gw01.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -962,11 +968,11 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 | 26 | `JSONDecodeError` en un redespliegue (1 vez) | Probable respuesta vacía de `kcadm` al reiniciar Keycloak | `kget`: lectura con 6 reintentos (§31) |
 | 27 | Grafana caía en el primer login OAuth | OOM del cgroup con `mem_limit: 320m` | 448m + `GOMEMLIMIT=300MiB` |
 | 28 | Anfitrión congelado; VMs cortadas | Falta de memoria: 4 VMs + 2 navegadores, swap 1,26 GB | Un solo navegador; arranque ordenado (§32) |
-| 29 | hv01 y hv02 se reinician casi a la vez (01:42 y 01:43) durante `make servicios` | **Probable:** E/S saturada en el HDD rotacional del anfitrión, que congela los nodos; corosync pierde el enlace y el watchdog de HA reinicia los nodos con recursos HA (§34) | HA recuperó 101/102 solo; ctl01 con `qm start 100`; reintento. Propuesto: VDI a disco sólido y `token` de corosync más largo |
+| 29 | hv01 y hv02 se reinician casi a la vez (01:42 y 01:43) durante `make servicios` | **Probable:** E/S saturada en el HDD rotacional del anfitrión, que congela los nodos; corosync pierde el enlace y el watchdog de HA reinicia los nodos con recursos HA (§34) | HA recuperó 101/102 solo; ctl01 con `qm start 100`. **Aplicado:** VDI en SSD (§36) y token de 10 s (§37) |
 | 30 | `correo.sh desplegar` abortaba tras el corte | Clave DKIM, certificado y zonas de 0 bytes (asignación diferida de ext4) y `cuentas.env` con NUL | Regenerar si la clave no es válida; sanear `cuentas.env` (§34) |
 | 31 | `make validar` daba 0 con el envío de correo roto | `swaks` leía el script que llega por stdin a `bash -s` | `</dev/null` en `probar` (§34) |
 | 32 | `kcadm` no hacía nada en `keycloak-cliente.sh` | `docker exec -i` se comía el script por stdin | `-i` solo en `update -f -` (§33) |
-| 33 | hv01 reiniciado por HA al preparar la ISO desatendida en él | E/S de ~5 GB (subir, copiar, reempaquetar ISO) congeló el nodo; token de corosync de 3 s | No mover GB por un nodo; `pve.sh corosync` (10 s) o VDI en SSD (§35) |
+| 33 | hv01 reiniciado por HA al preparar la ISO desatendida en él | E/S de ~5 GB (subir, copiar, reempaquetar ISO) congeló el nodo; token de corosync de 3 s | No mover GB por un nodo. **Aplicado:** VDI en SSD (§36) y token de 10 s (§37) |
 
 ## Pendientes a confirmar antes de entregar
 
