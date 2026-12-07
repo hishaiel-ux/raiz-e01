@@ -32,7 +32,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Contenedor `dns` | correo de Gatus (`dns-lab`) | `CONFIRMO=1 make servicios` | **medido 23 s** (§26); alerta por correo medida en 43 s (§21) |
 | Contenedor `gatus` | el tablero no carga; `docker ps` en ctl01 | `CONFIRMO=1 make servicios` | **medido 20 s** (§26) |
 | VM `ldap01` o `idp01` (caída del nodo) | Gatus `vm-hq-xal-*`; `ha-manager status` | **automática por HA** | **medido 167 s** (`docs/evidencias/ha-rto-1.log`) |
-| VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido 11 min 12 s** para las tres (`docs/evidencias/reconstruccion-1.md`); ctl01 + servicios: sin medir |
+| VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido** las tres VMs con todos sus servicios: up 4 min 55 s + servicios 19 min 54 s + validar 11 s, unos **25 min** sin incidentes (`docs/evidencias/reconstruccion-2.md`) |
 | Directorio LDAP (ldap01) | Gatus `hq-xal-ldap01-ldap(s)`; `ldap.sh validar` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` (si se recreó la VM: `make up` antes) | **medido 37 s** con `slapd` detenido (detección 31 s + recuperación 6 s, §27); VM recreada: sin medir |
 | Identidad: Keycloak o Grafana (idp01) | correo de Gatus (`identidad/idp01-*`); `keycloak.sh validar` | `CONFIRMO=1 make servicios` (o solo `keycloak.sh desplegar`) | **medido 199 s** con los contenedores borrados (detección 22 s, reconstrucción 139 s, validación 38 s; §31) |
 | Recurso SMB / permisos | `compartido.sh validar` falla | `CONFIRMO=1 compartido.sh desplegar` | sin medir (~1 min si no instala paquetes) |
@@ -40,7 +40,8 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Router `gw01` | Gatus `hq-xal-gw01`; VLANs sin salida | §3.7 | estimado ~25 min (instalación medida ~17 min, §17) |
 | NAS | Gatus `ben-coa-nas01*`; `pvesm status` inactivo; VMs congeladas | §3.8 **(pérdida de datos)** | sin medir (instalación medida ~29 min, §18, más la Capa 1 completa) |
 | Nodo Proxmox | Gatus `hq-xal-hv0*`; `pvecm status` | §3.9 **[MANUAL]** | sin medir |
-| Portal en la nube | Gatus `nube-portal` (al definir `NUBE_URL`) | código del compañero | pendiente |
+| Portal en ctl01 (contingencia) | Gatus `portal-lab` | `CONFIRMO=1 make portal` | **medido 58 s** con app y caddy borrados (detección 23 s; `docs/evidencias/rto-portal-1.log`) |
+| Portal en la nube | Gatus `nube-portal` (se registra solo desde `tofu output`) | §3.11: `CONFIRMO=1 make nube-up` | sin medir (no desplegado) |
 
 ---
 
