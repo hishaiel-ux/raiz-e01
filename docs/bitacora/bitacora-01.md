@@ -910,6 +910,15 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
   terminaba con 0 tras la primera FALLA. Corregido con `</dev/null` en `probar`.
 - `make servicios` ahora incluye `compartido.sh desplegar` (respaldo diario de ctl01) y el portal.
 
+## 35. ISO desatendida de Proxmox con el asistente en hv01 e incidente 33 (07-dic-2026, 09:25-09:50)
+
+- El usuario instaló `proxmox-auto-install-assistant` y `xorriso` en hv01 (no en el anfitrión). `hv.sh iso` admite ahora `ASISTENTE=root@<nodo>`: sube ISO y `answer.toml` a `/var/tmp`, prepara la ISO allí y la baja; la limpieza va en `trap EXIT`.
+- `redes.sh crear` registró las redes existentes (`~/.config/raiz/redes.env` faltaba; laboratorio ya montado, sin crear interfaces).
+- Prueba 1 (contraseña aleatoria de prueba, no guardada): `validate-answer` OK y `prepare-iso` OK en hv01 (*Final ISO is available*), 254 s. Falló al bajarla: `/tmp` del anfitrión tiene 1,4 GB.
+- Prueba 2 (destino `~/isos`): a los ~7 min **hv01 se reinició** (arranque 09:39:49). En su diario previo: `pvestatd status update time (10.2 s)`, `firewall update time (7.6 s)`; hv02 registró `token timed out (3000ms)` y salida de hv01. HA mantuvo el quórum con el QDevice; ldap01 volvió en hv01; ctl01 (sin HA) se arrancó a mano. `make validar`: 0 fallos en los 5 validadores.
+- **Estado:** el asistente funciona (validado en hv01); la instalación desatendida sigue **sin probar de punta a punta** (falta RAM para una VM de prueba y no se puede reinstalar un nodo en uso). Restos borrados en hv01 y en `~/isos`.
+- **Lección:** mover GB por la E/S de un nodo dispara el incidente 29. No repetir `ASISTENTE=` hasta aplicar `pve.sh corosync` o mover los VDI a disco sólido; mejor instalar el asistente en el anfitrión.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -946,6 +955,7 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 | 30 | `correo.sh desplegar` abortaba tras el corte | Clave DKIM, certificado y zonas de 0 bytes (asignación diferida de ext4) y `cuentas.env` con NUL | Regenerar si la clave no es válida; sanear `cuentas.env` (§34) |
 | 31 | `make validar` daba 0 con el envío de correo roto | `swaks` leía el script que llega por stdin a `bash -s` | `</dev/null` en `probar` (§34) |
 | 32 | `kcadm` no hacía nada en `keycloak-cliente.sh` | `docker exec -i` se comía el script por stdin | `-i` solo en `update -f -` (§33) |
+| 33 | hv01 reiniciado por HA al preparar la ISO desatendida en él | E/S de ~5 GB (subir, copiar, reempaquetar ISO) congeló el nodo; token de corosync de 3 s | No mover GB por un nodo; `pve.sh corosync` (10 s) o VDI en SSD (§35) |
 
 ## Pendientes a confirmar antes de entregar
 

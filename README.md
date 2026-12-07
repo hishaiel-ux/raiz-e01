@@ -63,7 +63,7 @@ git config core.hooksPath .githooks
 |---|---|---|---|
 | 1 | `make bootstrap-plan` | solo lectura: requisitos, redes y VMs que se crearían | segundos |
 | 2 | `CONFIRMO=1 CONFIRMO_RAID=1 make bootstrap` | redes host-only, gw01 y NAS desatendidos, VMs de Proxmox vacías | gw01 ~17 min, NAS ~29 min (en VMs de prueba) |
-| 3 | **MANUAL** (o desatendido, sin probar): instalar Proxmox en hv01 y hv02 | `hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>`. Alternativa: `hv.sh iso <vm>` prepara una ISO con `answer.toml` (requiere `proxmox-auto-install-assistant`) | sin medir |
+| 3 | **MANUAL** (o desatendido, sin probar): instalar Proxmox en hv01 y hv02 | `hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>`. Alternativa: `hv.sh iso <vm>` prepara una ISO con `answer.toml` (requiere `proxmox-auto-install-assistant` en el anfitrión, o `ASISTENTE=root@<nodo>`; preparación validada en hv01, instalación sin probar) | sin medir |
 | 4 | `aprovisionamiento/bootstrap/pve/pve.sh <paso>` | en orden: `nodo hq-xal-hv01`, `nodo hq-xal-hv02`, `cluster`, `qdevice`, `almacenamiento`, `plantilla`, `api` (con `--simular` primero; después `CONFIRMO=1`) | sin medir |
 | 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **4 min 55 s** (07-12; antes 11 min 12 s) |
 | 6 | `CONFIRMO=1 make servicios` | correo, DNS, portal de contingencia, respaldo diario y monitoreo en ctl01; OpenLDAP en ldap01; Keycloak + Grafana en idp01 | **19 min 54 s** desde VMs nuevas (descargas incluidas; `docs/evidencias/reconstruccion-2.md`); después ~1 min |
