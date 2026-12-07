@@ -4,7 +4,7 @@
 - **P** = `ProyectoIntegradorFinal_RAIZComoCodigo_ProyectoRAIZ_Estudiante.pdf`
 - **F** = `CasoRAIZ_GrupoLitoralCafe_FichaMaestra_v2.pdf`. Si contradice a una actividad, prevalece la ficha (F p.3). Sus convenciones de la sección 6 son obligatorias en el proyecto final (F p.3).
 
-**Estado** al 29-11-2026, 22:40 (S10, S11, S12, S14, R1, R6, G6, X5, X6, A5, C3, E8, T2 y H3 actualizados el 07-12-2026), según `docs/contexto/RAIZ_contexto_compacto_v2.md` y `docs/bitacora/bitacora-01.md` (sección indicada como §). Valores: `Hecho`, `Parcial` o `Pendiente`. Sin evidencia = `Pendiente`. "VM de prueba" significa que se validó en una copia aislada (`*-test`), no sobre la VM real.
+**Estado** al 29-11-2026, 22:40 (S10, S11, S12, S14, R1, R6, G6, X5, X6, A5, C3, E8, T2, H3, E3 y E9 actualizados el 07-12-2026), según `docs/contexto/RAIZ_contexto_compacto_v2.md` y `docs/bitacora/bitacora-01.md` (sección indicada como §). Valores: `Hecho`, `Parcial` o `Pendiente`. Sin evidencia = `Pendiente`. "VM de prueba" significa que se validó en una copia aislada (`*-test`), no sobre la VM real.
 
 ## Condiciones de aprobación (sin ellas no se evalúa)
 
@@ -106,13 +106,13 @@
 |---|---|---|---|
 | E1 | README para un tercero: requisitos, variables, crear, destruir y tiempos | P p.6 | Parcial: `README.md` con requisitos, variables, 7 pasos con tiempos medidos, destrucción y deudas; falta la parte de la nube |
 | E2 | Diagrama lógico y de red: sedes, autenticación, respaldos, monitoreo y nube | P p.6 | Parcial: `docs/diagramas/arquitectura.md` (Mermaid) con lo desplegado; identidad y nube como planificado |
-| E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Parcial: `docs/adr/` ADR-01 a ADR-07; ADR-05 (nube) desplegado y validado (07-12); ADR-07 (ubicación, exposición y código `gw`); faltan las firmas y medir el costo real |
+| E3 | ADR por capa (mínimo cuatro: aprovisionamiento, configuración, contenedores, nube), una página, firmados, con contexto, dos o más opciones, criterios, decisión, consecuencias y fuentes | P p.5-6 | Hecho **[firmado 07-12]**: ADR-01 a ADR-07 revisados y firmados por el responsable en el commit `ecbbdb4`, firmado con SSH (ED25519). Pendiente menor: añadir a ADR-05 el costo real cuando exista (E8) |
 | E4 | Ficha as-built (plantilla U6) generada o actualizada desde el código | P p.6 | Parcial: `make as-built` genera `docs/as-built.md` (§28); falta adaptarla a la plantilla U6, que no está en el repositorio |
 | E5 | Informe de rendimiento (ver T2) | P p.6 | Parcial: ver T2 (informe del laboratorio generado automáticamente) |
 | E6 | Runbook por componente: detección, reconstrucción y RTO medido | P p.7 | Parcial: `docs/runbook.md` con 12 componentes; RTO medido en 9 |
 | E7 | Video completo de la construcción desde vacío hasta el tablero con todos los hosts activos | P p.7 | Pendiente |
 | E8 | Evidencia de costos y destrucción de la nube | P p.7 | Pendiente: nube desplegada el 07-12; falta el reporte de costos de Azure (tras 24-48 h) y la destrucción con evidencia |
-| E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Parcial: borrador del laboratorio en `docs/declaracion-ia.md`; falta revisarla, firmarla y la del compañero |
+| E9 | Declaración de fuentes e IA, con cómo se verificó el código generado | P p.7, p.9 | Parcial: `docs/declaracion-ia.md` revisada y firmada por el responsable del laboratorio (commit `ecbbdb4`, firmado); falta la parte del compañero si aportó código |
 | E10 | Coevaluación individual y confidencial | P p.7 | Pendiente |
 | E11 | H1: diagrama, ADR y repositorio inicial (15 min) | P p.6 | Parcial: repositorio, diagrama y ADR existen; falta la presentación |
 | E12 | Defensa de 35 min; cualquiera explica cualquier parte del código | P p.5, p.7 | Parcial: guía en `docs/defensa.md`; falta la parte de la nube y ensayarla |
