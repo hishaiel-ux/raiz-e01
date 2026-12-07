@@ -52,6 +52,7 @@ EOF
 
 ejecutar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1 para crear VMs"
+  "$AQUI/redes.sh" permitir    # la unica pregunta: se hace al inicio para que lo demas corra sin atencion
   "$AQUI/isos.sh" descargar
   "$AQUI/redes.sh" crear
   # shellcheck disable=SC1090

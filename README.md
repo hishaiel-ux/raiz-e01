@@ -23,7 +23,7 @@ Infraestructura de laboratorio del caso RAÍZ (UV, Administración Avanzada de S
 sudo modprobe -r kvm_amd kvm_intel kvm 2>/dev/null   # AMD o Intel
 printf 'install kvm_amd /bin/false\ninstall kvm_intel /bin/false\ninstall kvm /bin/false\n' | sudo tee /etc/modprobe.d/raiz-no-kvm.conf
 sudo update-initramfs -u
-echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf     # rango permitido para redes host-only
+echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf     # rango host-only (opcional: make bootstrap lo pregunta y lo agrega)
 ```
 
 **ISOs:** no hace falta bajarlas a mano. `make bootstrap` (o `make isos`) descarga `debian-13.8.0-amd64-netinst.iso` y `proxmox-ve_9.3-1.iso` de las fuentes oficiales a `~/isos/` (2,5 GB) y **rechaza cualquier archivo cuya SHA256 no coincida con la fijada en `aprovisionamiento/bootstrap/isos.sh`**. No van en el repositorio porque pesan 2,5 GB y son software de terceros.
