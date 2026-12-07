@@ -13,5 +13,6 @@ printf '%s' "$PRUEBA_GW_PASS" | VBoxManage unattended install "$VM" \
   --package-selection-adjustment=minimal \
   --post-install-command="chroot /target touch /etc/raiz-postinstall-ok" \
   --start-vm=none 2>&1 | sed -E 's/(password[[:space:]]*=).*/\1 [oculta]/'
-find "$HOME/VirtualBox VMs/$VM" -maxdepth 1 -name 'Unattended-*' -exec chmod 600 {} +
+BASE="$(VBoxManage list systemproperties | sed -n 's/^Default machine folder: *//p')"
+find "$BASE/$VM" -maxdepth 1 -name 'Unattended-*' -exec chmod 600 {} +
 echo "Configuracion lista. La VM sigue apagada."
