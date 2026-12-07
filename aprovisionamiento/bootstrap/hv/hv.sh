@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # VMs de Proxmox (hv01/hv02) sobre VirtualBox. La instalacion de Proxmox sigue siendo MANUAL:
 # VBoxManage unattended no reconoce la ISO de PVE 9.3 (IsInstallSupported=off).
-# Uso: hv.sh crear <vm> | datos <vm> | expulsar <vm>
+# Uso: hv.sh crear <vm> | datos <vm> | iso <vm> | expulsar <vm>
 #   crear    crea la VM con la ISO de Proxmox (no la arranca)
+#   iso      prepara y monta una ISO desatendida (answer.toml); requiere proxmox-auto-install-assistant
 #   datos    muestra los valores para el instalador (MAC de gestion, IP, FQDN)
 #   expulsar retira la ISO con la VM apagada (evita volver al instalador, incidente 7)
 set -euo pipefail
@@ -62,6 +63,69 @@ Al terminar: apaga la VM y ejecuta '$0 expulsar $VM' antes de volver a arrancarl
 EOF
 }
 
+# ---------- Instalacion desatendida (proxmox-auto-install-assistant, PVE >= 8.2) ----------
+# 'respuesta' escribe el answer.toml del nodo; 'iso' prepara una ISO que instala sola con ese archivo.
+# La contrasena de root llega en RAIZ_PVE_PASS (o se pide sin eco) y solo se guarda su hash SHA-512.
+# La ISO resultante contiene el hash: queda en ~/isos (fuera del repositorio), con permisos 600.
+ISO_AUTO=${ISO_AUTO:-$HOME/isos/pve-auto-$VM.iso}
+LLAVE_PUB=${LLAVE_PUB:-$HOME/.ssh/id_ed25519.pub}
+
+respuesta() {   # $1 = archivo de salida
+  [ -f "$ESTADO" ] || morir "falta $ESTADO (ejecuta redes.sh crear)"
+  VBoxManage showvminfo "$VM" >/dev/null 2>&1 || morir "crea antes la VM (la MAC de gestion sale de ella)"
+  [ -f "$LLAVE_PUB" ] || morir "no esta la llave publica $LLAVE_PUB"
+  if [ -z "${RAIZ_PVE_PASS:-}" ]; then
+    [ -t 0 ] || morir "define RAIZ_PVE_PASS o ejecuta en una terminal"
+    read -rsp "Contrasena de root para $VM (no se muestra): " RAIZ_PVE_PASS; echo
+  fi
+  [ ${#RAIZ_PVE_PASS} -ge 8 ] || morir "la contrasena debe tener al menos 8 caracteres"
+  local hash mac
+  hash=$(printf '%s' "$RAIZ_PVE_PASS" | openssl passwd -6 -stdin)
+  mac=$(info macaddress1 | tr 'A-F' 'a-f')
+  umask 077
+  cat > "$1" <<EOF
+# answer.toml generado por hv.sh para $VM (no se versiona: contiene el hash de la contrasena).
+[global]
+keyboard = "es"
+country = "mx"
+fqdn = "$VM.int.litoralcafe.mx"
+mailto = "root@localhost"
+timezone = "America/Mexico_City"
+root-password-hashed = "$hash"
+root-ssh-keys = ["$(cat "$LLAVE_PUB")"]
+reboot-on-error = false
+
+[network]
+source = "from-answer"
+cidr = "$IP/24"
+gateway = "10.10.15.1"
+dns = "1.1.1.1"
+# La NIC de gestion se elige por MAC (regla 8: nunca por nombre enp*/eth*).
+filter.ID_NET_NAME_MAC = "*$mac"
+
+[disk-setup]
+filesystem = "ext4"
+disk-list = ["sda"]
+EOF
+  unset RAIZ_PVE_PASS hash
+}
+
+iso() {
+  command -v proxmox-auto-install-assistant >/dev/null \
+    || morir "falta proxmox-auto-install-assistant (paquete de Proxmox; ver docs/runbook.md, instalacion desatendida)"
+  [ -f "$ISO" ] || morir "no esta la ISO: $ISO"
+  local tmp; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' RETURN
+  respuesta "$tmp/answer.toml"
+  proxmox-auto-install-assistant validate-answer "$tmp/answer.toml"
+  proxmox-auto-install-assistant prepare-iso "$ISO" --fetch-from iso --answer-file "$tmp/answer.toml" --output "$ISO_AUTO"
+  chmod 600 "$ISO_AUTO"
+  echo "ISO desatendida: $ISO_AUTO"
+  if VBoxManage showvminfo "$VM" --machinereadable | grep -q '^VMState="poweroff"'; then
+    VBoxManage storageattach "$VM" --storagectl SATA --port 1 --device 0 --type dvddrive --medium "$ISO_AUTO"
+    echo "montada en $VM: al arrancarla se instala sola y reinicia desde el disco (el disco va primero en el arranque)"
+  fi
+}
+
 expulsar() {
   [ "$(info VMState)" = poweroff ] || morir "apaga $VM primero"
   VBoxManage storageattach "$VM" --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive
@@ -69,6 +133,6 @@ expulsar() {
 }
 
 case ${1:-} in
-  crear|datos|expulsar) "$1" ;;
-  *) echo "Uso: $0 crear|datos|expulsar <hq-xal-hv01|hq-xal-hv02>" >&2; exit 2 ;;
+  crear|datos|iso|expulsar) "$1" ;;
+  *) echo "Uso: $0 crear|datos|iso|expulsar <hq-xal-hv01|hq-xal-hv02>" >&2; exit 2 ;;
 esac
