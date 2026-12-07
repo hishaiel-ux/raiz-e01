@@ -40,8 +40,8 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Router `gw01` | Gatus `hq-xal-gw01`; VLANs sin salida | §3.7 | estimado ~25 min (instalación medida ~17 min, §17) |
 | NAS | Gatus `ben-coa-nas01*`; `pvesm status` inactivo; VMs congeladas | §3.8 **(pérdida de datos)** | sin medir (instalación medida ~29 min, §18, más la Capa 1 completa) |
 | Nodo Proxmox | Gatus `hq-xal-hv0*`; `pvecm status` | §3.9 **[MANUAL]** | sin medir |
-| Portal en ctl01 (contingencia) | Gatus `portal-lab` | `CONFIRMO=1 make portal` | **medido 58 s** con app y caddy borrados (detección 23 s; `docs/evidencias/rto-portal-1.log`) |
-| Portal en la nube | Gatus `nube-portal` (se registra solo desde `tofu output`) | §3.11: `CONFIRMO=1 make nube-up` | sin medir (no desplegado) |
+| Portal en ctl01 (contingencia, detenido desde el 07-12) | Gatus `portal-lab` (comentado en `inventario.tsv`) | `CONFIRMO=1 make portal` | **medido 58 s** con app y caddy borrados (detección 23 s; `docs/evidencias/rto-portal-1.log`) |
+| Portal en la nube | Gatus `nube-portal` (se registra solo desde `tofu output`) | §3.11: `CONFIRMO=1 configuracion/portal/portal.sh desplegar nube` (contenedores); `CONFIRMO=1 make nube-up` (VM entera) | **medido 52 s** con app y caddy borrados (detección 19 s; `docs/evidencias/rto-portal-nube-1.log`); VM entera: ~5 min por partes, sin medir de punta a punta |
 
 ---
 
@@ -201,7 +201,7 @@ Si solo cayó el contenedor: `CONFIRMO=1 configuracion/portal/portal.sh desplega
 
 ### 3.12 Se cierra la cuenta de la nube (contingencia)
 
-El mismo portal corre en ctl01 como copia de contingencia (`make portal` → `https://10.10.1.20:8443`, CA interna de Caddy, 1 proceso). Para llevarle los datos de la nube: `raiz-respaldo portal-prueba` comprueba el último volcado. Para cargarlo de verdad, usa el mismo `psql` de §3.11 dentro de ctl01. Si la cuenta sigue viva, no olvides `CONFIRMO=1 make nube-destroy` (C3).
+El mismo portal puede correr en ctl01 como copia de contingencia (`make portal` → `https://10.10.1.20:8443`, CA interna de Caddy, 1 proceso); desde el 07-12 está detenida para ahorrar RAM y se usa con `PORTAL=lab`. Para llevarle los datos de la nube: `raiz-respaldo portal-prueba` comprueba el último volcado. Para cargarlo de verdad, usa el mismo `psql` de §3.11 dentro de ctl01. Si la cuenta sigue viva, no olvides `CONFIRMO=1 make nube-destroy` (C3).
 
 ## 4. Después de cualquier recuperación
 

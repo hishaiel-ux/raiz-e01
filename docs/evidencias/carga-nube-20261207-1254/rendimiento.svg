@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" font-family="system-ui,sans-serif" font-size="12">
+<rect width="640" height="300" fill="#ffffff"/>
+<text x="64" y="22" font-size="14" font-weight="600" fill="#191919">Peticiones por segundo segun usuarios concurrentes</text>
+<line x1="64" x2="616" y1="252.0" y2="252.0" stroke="#e6e6e6"/>
+<text x="56" y="256.0" text-anchor="end" fill="#666666">0</text>
+<line x1="64" x2="616" y1="200.0" y2="200.0" stroke="#e6e6e6"/>
+<text x="56" y="204.0" text-anchor="end" fill="#666666">41</text>
+<line x1="64" x2="616" y1="148.0" y2="148.0" stroke="#e6e6e6"/>
+<text x="56" y="152.0" text-anchor="end" fill="#666666">81</text>
+<line x1="64" x2="616" y1="96.0" y2="96.0" stroke="#e6e6e6"/>
+<text x="56" y="100.0" text-anchor="end" fill="#666666">122</text>
+<line x1="64" x2="616" y1="44.0" y2="44.0" stroke="#e6e6e6"/>
+<text x="56" y="48.0" text-anchor="end" fill="#666666">162</text>
+<text x="64.0" y="270" text-anchor="middle" fill="#666666">1</text>
+<text x="81.8" y="270" text-anchor="middle" fill="#666666">2</text>
+<text x="117.4" y="270" text-anchor="middle" fill="#666666">4</text>
+<text x="188.6" y="270" text-anchor="middle" fill="#666666">8</text>
+<text x="331.1" y="270" text-anchor="middle" fill="#666666">16</text>
+<text x="616.0" y="270" text-anchor="middle" fill="#666666">32</text>
+<text x="340.0" y="292" text-anchor="middle" fill="#666666">usuarios concurrentes</text>
+<text transform="translate(14 148.0) rotate(-90)" text-anchor="middle" fill="#666666">peticiones/s</text>
+<line x1="64" x2="616" y1="252" y2="252" stroke="#666666"/>
+<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" points="64.0,245.7 81.8,239.5 117.4,227.5 188.6,202.1 331.1,158.4 616.0,71.1"/>
+<circle cx="64.0" cy="245.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 1 · peticiones/s: 4.9</title></circle>
+<circle cx="81.8" cy="239.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 2 · peticiones/s: 9.7</title></circle>
+<circle cx="117.4" cy="227.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 4 · peticiones/s: 19.1</title></circle>
+<circle cx="188.6" cy="202.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 8 · peticiones/s: 38.9</title></circle>
+<circle cx="331.1" cy="158.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 16 · peticiones/s: 72.9</title></circle>
+<circle cx="616.0" cy="71.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>usuarios concurrentes: 32 · peticiones/s: 140.9</title></circle>
+</svg>

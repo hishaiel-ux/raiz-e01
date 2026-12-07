@@ -80,9 +80,9 @@ nube-estado:
 nube-destroy:
 > aprovisionamiento/nube/nube.sh destruir
 
-# Prueba de carga (U2) desde ctl01; DESTINO=lab o nube.
+# Prueba de carga (U2) desde ctl01; DESTINO=lab o nube (por defecto $(PORTAL)).
 carga:
-> pruebas/carga.sh $(or $(DESTINO),lab)
+> pruebas/carga.sh $(or $(DESTINO),$(PORTAL))
 
 # Solo lectura: resumen en una pantalla y ficha as-built generada desde el codigo.
 estado:

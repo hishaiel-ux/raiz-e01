@@ -946,7 +946,7 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 - **Validación:** `/salud` → `{"base_de_datos":"ok","estado":"ok","lotes":3,"sso":true}`; túnel con handshake reciente; `portal.sh validar nube` 10/10 en 4 de 5 ejecuciones (una tuvo 4 FALLA en salud y redirección a Keycloak, sin causa identificada); `make validar` 0 fallos con `OK nube-portal` en Gatus. Respaldo a objetos programado (timer diario 03:30 UTC). La VM usa ~430 de 898 MiB.
 - **Estado:** desplegado y validado; falta medir costo y destruir con evidencia (`make nube-destroy`, E8/C3). `nube.sh crear` completo de punta a punta, tras las correcciones, aún sin repetir.
 
-## 39. Copia del portal en ctl01 detenida y respaldos de la nube validados (07-dic-2026, 12:45-13:00)
+## 39. Copia del portal en ctl01 detenida y respaldos de la nube validados (07-dic-2026, 12:45-12:52)
 
 - Decisión del usuario: la nube queda encendida y el portal vive allí; la copia de ctl01 sobraba (~116 MiB). `portal.sh detener lab` hace `compose down` y renombra `compose.yaml` → `compose.yaml.detenido`, para que `raiz-respaldo restaurar` no la vuelva a arrancar (datos intactos; `desplegar lab` la recrea). ctl01: 427 → **566 MB disponibles**.
 - `Makefile`: `PORTAL ?= nube`. `make validar` valida el portal de `$(PORTAL)`; `make servicios` despliega la copia local solo con `PORTAL=lab`. Gatus: `portal-lab` comentado en `inventario.tsv`.
@@ -954,6 +954,13 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 - **Incidente 38:** `raiz-respaldo portal-prueba` usaba el contenedor de la base de ctl01 y fallaba con `No such container`. **Solución:** restaura en un `postgres:17-alpine` temporal (`--network none`, 128 MiB, se borra al salir), esperando a que responda por TCP (el servidor de inicialización solo usa socket).
 - **A5 validado:** volcado de la nube al NAS por la VPN (SHA256 correcta), restauración temporal `lotes=3 eventos=12`; `portal-respaldo-objetos.service` en la nube subió `trazabilidad-20261207-185025.sql.gz` a Blob (`Result=success`).
 - `make validar` 0 fallos (portal de la nube incluido), `portal.sh validar nube` 0 fallos tras redesplegar `portal-volcado`, `make check` = 0.
+
+## 40. Carga y RTO del portal en la nube; diagrama, README y ADR-07 (07-dic-2026, 12:53-12:58)
+
+- `pruebas/carga.sh` y `pruebas/rto-portal.sh` cargan `TF_ENCRYPTION` para leer `tofu output` (mismo fallo que el incidente 36). `rto-portal.sh` acepta `lab|nube` (por defecto `nube`), y `make carga` usa `$(PORTAL)`.
+- **Carga (T2)**, desde ctl01 hacia la URL pública: 1-32 usuarios, 20 s por nivel, hasta **141 pet/s con p95 269 ms y 0 % de errores**. Ningún nivel salió del SLO (p95 ≤ 500 ms). CPU del contenedor app hasta 91 % de un núcleo, PostgreSQL 9 %, app 103 MiB; Gatus midió el portal entre 64 y 72 ms durante la prueba. La latencia base de ~205 ms es constante desde 1 usuario: probablemente es el establecimiento de conexión TLS por petición hasta Azure, no saturación (sin verificar). Informe: `docs/evidencias/carga-nube-20261207-1254/`.
+- **RTO (H3)** con `docker rm -f` de app y caddy en la nube: Gatus lo detecta en **19 s**, redesplegado en 38 s, validado 10/10 y Gatus en verde a los **52 s** (`docs/evidencias/rto-portal-nube-1.log`).
+- Documentos: diagrama (`docs/diagramas/arquitectura.md`) con la nube como desplegada y la copia de ctl01 como detenida; README con SSD recomendado, Azure CLI, regiones permitidas y tiempos de la nube; runbook con el RTO medido; **ADR-07** (ubicación de servicios frente a la referencia, exposición a Internet y código de función `gw`), pendiente de firma.
 
 ## Resumen de incidentes (para la defensa)
 
