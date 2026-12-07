@@ -5,7 +5,7 @@
 
 | Campo | Valor |
 |---|---|
-| Integrante | ______________________ (laboratorio: hipervisor, IaC y servicios) |
+| Integrante | Horus Shaiel Hernandez Iriarte - S24013078 (laboratorio: hipervisor, IaC y servicios) |
 | Herramientas de IA | Claude (Anthropic) en conversación web para el montaje inicial (27-28/11/2026); **Claude Code** (CLI, modelos Sonnet 5.5 y Opus 5.5) en el anfitrión del laboratorio (29/11/2026) |
 | Modo de uso | La IA propuso y escribió código y documentación; ejecutó comandos **en el laboratorio del integrante con su autorización**; el integrante decidió alcance y herramientas, tecleó las contraseñas y confirmó las acciones destructivas o de riesgo |
 | Datos compartidos con la IA | Salidas de comandos del laboratorio y los PDF del curso. **No** se compartieron contraseñas, tokens ni llaves privadas (una contraseña desechable apareció una vez en una salida y se cambió; incidente 10) |
@@ -46,4 +46,4 @@ Se registran por transparencia (bitácora, tabla de incidentes):
 
 Declaro que revisé el contenido generado con IA antes de integrarlo y que las verificaciones descritas se ejecutaron en el laboratorio.
 
-Firma: ______________________   Fecha: ____________
+Firma: Horus Shaiel Hernandez Iriarte - S24013078   Fecha: 07-12-2026

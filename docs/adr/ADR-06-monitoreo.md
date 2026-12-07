@@ -5,7 +5,7 @@
 | Estado | Aceptada |
 | Fecha | 29-11-2026 |
 | Capa | Monitoreo (U1); servicio en contenedor (ADR-04) |
-| Responsable y firma | ______________________ |
+| Responsable y firma | Horus Shaiel Hernandez Iriarte - S24013078 |
 
 ## Contexto
 Se pide una plataforma de monitoreo ("Zabbix u otra") que registre automáticamente todos los nodos, incluidos Windows y la nube, con un tablero en verde y alertas por el correo propio al detener un servicio (P p.4). La ficha sugiere `hq-xal-mon01`, de 2 GB (F p.9), pero hv02 solo tiene unos 1,7 GB libres y hv01 menos de 900 MB. La única VM con margen es ctl01 (1 GB, ~550 MB libres con correo y DNS).
@@ -43,4 +43,4 @@ Cabe en ~500 MB junto al correo · configuración como código, generable desde 
 - Prometheus documentation: https://prometheus.io/docs/
 - Evidencia propia: bitácora §21 y §23.
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

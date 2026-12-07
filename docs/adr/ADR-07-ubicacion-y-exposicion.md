@@ -5,7 +5,7 @@
 | Estado | Aceptada |
 | Fecha | 07-12-2026 |
 | Capa | Transversal: red (U6), servicios (U1, U3, U5, U7) y nombres (F 6.2) |
-| Responsable y firma | ______________________ |
+| Responsable y firma | Horus Shaiel Hernandez Iriarte - S24013078 |
 
 ## Contexto
 La ficha fija una ubicación de referencia por servicio y permite otra distribución si se justifica (F p.9, 7.1). También pide no exponer el laboratorio a Internet salvo lo justificado (X5) y registrar los códigos de función nuevos (F 6.2). El laboratorio corre en **un solo anfitrión de 15 GiB**: gw01 (512 MB), NAS (1536 MB) y dos nodos Proxmox de 4608 MB cada uno. Con todo encendido, el anfitrión queda con ~6,8 GB disponibles (medido el 07-12, `free -m`). Dentro de los nodos ya no queda margen: hv01 ~650 MB y hv02 ~1,7 GB libres (medido el 29-11).
@@ -55,4 +55,4 @@ El SSO del portal pasa por el túnel, sin publicar Keycloak (ADR-05, `docs/vpn-n
 - Ficha Maestra v2.0: 6.2 (códigos de función), 7.1 (arquitectura de referencia), p. 7 (nube).
 - Evidencia propia: `aprovisionamiento/variables.tf`, bitácora §21, §23, §36, §38 y §39; ADR-04, ADR-05 y ADR-06.
 
-*Borrador preparado con asistencia de IA (Claude) a partir del código y la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA (Claude) a partir del código y la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

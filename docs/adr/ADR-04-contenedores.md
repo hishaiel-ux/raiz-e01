@@ -5,7 +5,7 @@
 | Estado | Aceptada |
 | Fecha | 29-11-2026 |
 | Capa | Contenedores (U6) |
-| Responsable y firma | ______________________ |
+| Responsable y firma | Horus Shaiel Hernandez Iriarte - S24013078 |
 
 ## Contexto
 Al menos tres servicios deben correr en contenedores, dentro de las VMs o en la nube (P p.4). El ADR debe decir qué se contenedoriza, qué no y por qué (P p.5). La VM disponible para servicios, `hq-xal-ctl01`, tiene **1 GB de RAM** y los nodos Proxmox no tienen margen para VMs nuevas.
@@ -52,4 +52,4 @@ Previstos en contenedor: LDAP en ldap01 y Keycloak en idp01. **No se contenedori
 - CoreDNS manual: https://coredns.io/manual/toc/
 - Evidencia propia: bitácora §20, §21 y §23 (validaciones 13/13 y 15/15; RTO 107 s).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

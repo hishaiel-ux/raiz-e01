@@ -5,7 +5,7 @@
 | Estado | Aceptada |
 | Fecha | 29-11-2026 |
 | Capa | Plataforma / hipervisor (U6) |
-| Responsable y firma | ______________________ |
+| Responsable y firma | Horus Shaiel Hernandez Iriarte - S24013078 |
 
 ## Contexto
 El proyecto exige VMs por sede creadas desde código sobre un hipervisor elegido, con un nodo Debian 13 y uno Windows Server 2025 (P p.4), y la ficha sitúa el hipervisor en `hq-xal-hv01`, tipo 1 a elección (F p.9). Solo hay **un portátil**: Debian 13, CPU AMD de 12 hilos, **15 GiB de RAM** y los discos virtuales en un HDD. El diseño original (2 nodos de 12 GB y anfitrión de 32 GB o más) no cabe.
@@ -44,4 +44,4 @@ Hipervisor tipo 1 y clúster con HA demostrable · que funcione en el único equ
 - Oracle VM VirtualBox User Manual (virtualización anidada, instalación desatendida): https://www.virtualbox.org/manual/
 - Mediciones propias: `docs/bitacora/bitacora-01.md` (§12, incidentes 2 y 18) y `docs/evidencias/ha-rto-1.log` (RTO de HA 167 s).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*
