@@ -18,8 +18,6 @@ OIDC_PORTAL_SECRET=$(r)
 OIDC_GRAFANA_SECRET=$(r)
 GRAFANA_ADMIN_PASSWORD=$(r)
 USUARIOS_PASSWORD=
-ZBX_DB_PASSWORD=$(r)
-ZBX_ADMIN_PASSWORD=$(r)
 EOT
 chmod 600 .env
 echo ".env creado (permisos 600). No lo subas a Git."

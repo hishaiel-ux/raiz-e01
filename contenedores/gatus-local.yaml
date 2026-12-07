@@ -1,0 +1,27 @@
+# Gatus SOLO para desarrollo local: vigila el portal de este compose y manda las alertas
+# a Mailpit (http://localhost:8025), que no entrega correo real.
+# El monitoreo real lo genera configuracion/monitoreo/monitoreo.sh en hq-xal-ctl01.
+storage:
+  type: memory
+
+alerting:
+  email:
+    from: "monitoreo@litoralcafe.mx"
+    host: "mailpit"
+    port: 1025
+    to: "ti@litoralcafe.mx"
+    default-alert:
+      failure-threshold: 2
+      success-threshold: 2
+      send-on-resolved: true
+
+endpoints:
+  - name: portal-trazabilidad
+    group: local
+    url: "http://portal:8000/health"
+    interval: 15s
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: email
+        description: "Portal de trazabilidad no responde"

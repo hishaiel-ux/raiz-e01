@@ -65,7 +65,7 @@ Firma: ______________________   Fecha: ____________
 | Nube (`aprovisionamiento/nube/`) | OpenTofu, cloud-init, `nube.sh` | `crear`/`destruir` reales en westus2: 13 recursos, HTTPS con Let's Encrypt a los 150 s; registros en `docs/evidencias/nube/` |
 | Identidad (`configuracion/directorio/`) | Script LDAP/Keycloak | 6 usuarios importados (0 fallidos), 4 clientes OIDC, TOTP para `ti`; SSO probado en portal y Grafana |
 | Carga (`pruebas/carga.py`) | Generador de carga y gráficas | Corrida de 40 a 240 usuarios; `docs/evidencias/carga/20261130-002042/` |
-| Monitoreo local (`contenedores/gatus-local.yaml`, `pruebas/prueba_alerta.sh`) | Configuración de Gatus local y simulacro de alerta | <completa: salida de prueba_alerta.sh en docs/evidencias/monitoreo/> |
+| Monitoreo local (`contenedores/gatus-local.yaml`, `pruebas/prueba_alerta.sh`) | Configuración de Gatus local y simulacro de alerta | Simulacro real: alerta en 24 s y recuperación en 30 s (docs/evidencias/monitoreo/) |
 
 **Errores de la IA detectados y corregidos:** el esquema se creaba en paralelo con 2 workers de gunicorn (se resolvió con un candado de PostgreSQL); propuso Zabbix sin medir la RAM disponible y se reemplazó por Gatus (ADR-06); usó Mailpit como si fuera correo real (ahora solo se usa en local).
 

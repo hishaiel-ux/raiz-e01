@@ -63,20 +63,20 @@ python pruebas/carga.py --url http://localhost:8000 --pasos 5,10,20,40,80,160 --
 Genera en `docs/evidencias/carga/<fecha>/`: `pasos.csv`, `latencia.png`, `rendimiento.png`, `resumen.json` (línea base y umbral).
 Para un resultado válido, correla contra la URL de la nube (`--url https://...`) y, si puedes, desde otra máquina. Si corres cliente y servidor en la misma PC, dilo en el informe.
 
-## 5. Zabbix (rama `feat/monitoreo`)
+## 5. Monitoreo (rama `feat/monitoreo`)
+El monitoreo real es **Gatus en hq-xal-ctl01** (`contenedores/monitoreo/`, ADR-06). Vigila el portal de la nube (`NUBE_URL`) y avisa por **correo real desde ctl01** (`10.10.1.20:587`, con SPF, DKIM y DMARC) a través de la VPN, que gw01 ya permite. Zabbix se descartó por su consumo de RAM.
+
+Para desarrollar en tu equipo hay un Gatus local que manda las alertas a **Mailpit**, que atrapa el correo y no lo entrega. **Mailpit es solo para uso local**: la nube no activa este perfil.
 ```bash
-cd contenedores
-docker compose --profile monitoreo up -d --build
-docker compose logs -f aprovisionar-zabbix          # espera "[zabbix] listo"
+cd contenedores && docker compose --profile monitoreo-local up -d
 ```
-Zabbix: http://localhost:8080 (usuario `Admin`, contraseña `ZBX_ADMIN_PASSWORD` de tu .env). Buzón de pruebas: http://localhost:8025.
-Prueba (el "terminada cuando"): `./pruebas/prueba_alerta.sh` detiene el portal, espera el correo de alerta, lo restaura y espera el de recuperación; guarda esa salida en el PR.
-El SMTP es Mailpit (de pruebas). Cuando exista el correo propio (S9/S13) solo cambian `SMTP_HOST`/`SMTP_PORT` en el compose.
+Gatus local: http://localhost:8082 · Mailpit: http://localhost:8025.
+Prueba: `./pruebas/prueba_alerta.sh` detiene el portal, espera el correo de alerta, lo restaura y espera el de recuperación.
 
 ## Qué NO está hecho (dilo en los PR)
 - Nada de esto se ejecutó contra Azure real ni contra las imágenes de Docker (ver "Estado de pruebas" abajo).
 - VPN nube-laboratorio, monitoreo de las VMs del laboratorio, correo propio, respaldos a objeto en la nube, MFA en la nube.
-- Zabbix aún no monitorea LDAP/Keycloak ni hay tablero de todos los nodos (S12).
+- La alerta real desde ctl01 hacia el portal de la nube depende de la VPN nube-laboratorio.
 - Contraseñas iniciales de usuarios LDAP son aleatorias; los usuarios mlopez y tmp-jlara son ejemplos ficticios.
 
 ## Estado de pruebas (honesto)
@@ -85,5 +85,5 @@ El SMTP es Mailpit (de pruebas). Cuando exista el correo propio (S9/S13) solo ca
 | Portal | Con Postgres 16 real: esquema (con 2 workers), alta, consulta, validaciones, /health 200/503 | Construcción de la imagen Docker |
 | Carga | Corrida real contra el portal local, CSV y gráficas | Contra la nube |
 | LDAP (script) | Contra OpenLDAP real: árbol, usuarios, grupos, idempotencia, bind de usuarios | Imagen osixia |
-| Keycloak/SSO, Grafana, Zabbix | Solo sintaxis y revisión | Todo en ejecución: es lo primero que tendrás que depurar |
+| Keycloak/SSO, Grafana | Solo sintaxis y revisión | Todo en ejecución: es lo primero que tendrás que depurar |
 | Nube | cloud-init renderizado y validado como YAML, `tofu fmt` | `tofu validate/apply` (sin acceso al registro de proveedores) |

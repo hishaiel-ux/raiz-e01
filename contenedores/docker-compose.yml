@@ -1,7 +1,7 @@
 # Despliegues en contenedores de RAÍZ (equipo e01).
 #   docker compose up -d --build                       -> portal + base de datos (tarea 1)
 #   docker compose --profile identidad up -d --build   -> + LDAP, Keycloak, Grafana (tarea 3)
-#   docker compose --profile monitoreo up -d --build   -> + Zabbix y buzón de pruebas (tarea 5)
+#   docker compose --profile monitoreo-local up -d     -> + Gatus y Mailpit SOLO en local (tarea 5)
 # Variables: copiar .env.example a .env (o ./generar-env.sh). El .env NO se sube a Git.
 
 name: raiz
@@ -118,62 +118,27 @@ services:
     restart: unless-stopped
 
   # ------------------------------------------------------------ tarea 5
-  zabbix-db:
-    profiles: [monitoreo]
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: zabbix
-      POSTGRES_USER: zabbix
-      POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD:?define ZBX_DB_PASSWORD}
+  # SOLO DESARROLLO LOCAL. El monitoreo real es el Gatus de hq-xal-ctl01
+  # (contenedores/monitoreo/, ADR-06): vigila el portal de la nube y envía correo
+  # real por ctl01 (10.10.1.20:587, por la VPN). Mailpit atrapa el correo y nunca lo
+  # entrega; este perfil no se activa en la nube.
+  gatus-local:
+    profiles: [monitoreo-local]
+    image: twinproduction/gatus:v5.38.0
     volumes:
-      - zabbix-db:/var/lib/postgresql/data
-    restart: unless-stopped
-
-  zabbix-server:
-    profiles: [monitoreo]
-    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
-    environment:
-      DB_SERVER_HOST: zabbix-db
-      POSTGRES_DB: zabbix
-      POSTGRES_USER: zabbix
-      POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD}
-    depends_on: [zabbix-db]
-    restart: unless-stopped
-
-  zabbix-web:
-    profiles: [monitoreo]
-    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
-    environment:
-      ZBX_SERVER_HOST: zabbix-server
-      DB_SERVER_HOST: zabbix-db
-      POSTGRES_DB: zabbix
-      POSTGRES_USER: zabbix
-      POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD}
-      PHP_TZ: America/Mexico_City
+      - ./gatus-local.yaml:/config/config.yaml:ro
     ports:
-      - "8082:8080"
-    depends_on: [zabbix-server]
+      - "127.0.0.1:8082:8080"
+    depends_on: [portal, mailpit]
     restart: unless-stopped
+    mem_limit: 64m
 
-  mailpit:      # buzón SMTP de pruebas; se sustituye por el correo propio (S9) más adelante
-    profiles: [monitoreo]
+  mailpit:
+    profiles: [monitoreo-local]
     image: axllent/mailpit:v1.21
     ports:
-      - "8025:8025"
+      - "127.0.0.1:8025:8025"
     restart: unless-stopped
-
-  aprovisionar-zabbix:
-    profiles: [monitoreo]
-    build: ../configuracion/monitoreo
-    environment:
-      ZABBIX_URL: http://zabbix-web:8080
-      ZBX_ADMIN_PASSWORD: ${ZBX_ADMIN_PASSWORD:?define ZBX_ADMIN_PASSWORD}
-      PORTAL_HEALTH_URL: http://portal:8000/health
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
-      ALERTA_CORREO: ti@litoralcafe.mx
-    depends_on: [zabbix-web, portal]
-    restart: "no"
 
 volumes:
   portal-db:
@@ -181,4 +146,3 @@ volumes:
   ldap-config:
   keycloak-data:
   grafana-data:
-  zabbix-db:

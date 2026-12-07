@@ -1,0 +1,8 @@
+== Simulacro de alerta (Gatus local + Mailpit), 2026-12-07 03:18:28
+[03:18:28] correos antes: 0. Deteniendo el portal...
+[03:18:53] ALERTA recibida 24 s después de detener el portal:
+  - local/portal-trazabilidad: Alert triggered
+[03:18:53] Restaurando el portal...
+[03:19:23] RECUPERACIÓN notificada 30 s después de restaurar:
+  - local/portal-trazabilidad: Alert resolved
+OK
