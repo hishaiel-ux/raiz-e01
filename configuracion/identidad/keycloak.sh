@@ -7,6 +7,8 @@ set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
 RAIZ=$(cd "$AQUI/../.." && pwd)
 IDP_IP=${IDP_IP:-10.10.1.11}
+# Minutos de espera al primer arranque de Keycloak: mas sin KVM (perfil del equipo, SIN_KVM=1 en Intel).
+ESPERA=${ESPERA_KEYCLOAK_MIN:-$([ "${SIN_KVM:-0}" = 1 ] && echo 45 || echo 10)}
 SSH=(-o BatchMode=yes -o ConnectTimeout=10)
 en_idp() { ssh "${SSH[@]}" -J root@10.10.15.10,raizadmin@10.10.15.20 "raizadmin@$IDP_IP" "$@"; }
 en_ldap() { ssh "${SSH[@]}" -J root@10.10.15.10,raizadmin@10.10.15.20 raizadmin@10.10.1.10 "$@"; }
@@ -28,7 +30,7 @@ desplegar() {
   # El script remoto va como archivo temporal porque stdin queda para la contrasena.
   en_idp "cat > $tmp/remoto.sh" < "$AQUI/remoto.sh"
   en_ldap 'sudo -n sed -n "s/^svc-keycloak=//p" /root/raiz-ldap.env' \
-    | en_idp "sudo -n env ORIGEN=$tmp RAIZ_IP=$IDP_IP bash $tmp/remoto.sh; r=\$?; rm -rf $tmp; exit \$r"
+    | en_idp "sudo -n env ORIGEN=$tmp RAIZ_IP=$IDP_IP ESPERA_MIN=$ESPERA bash $tmp/remoto.sh; r=\$?; rm -rf $tmp; exit \$r"
   echo "== cliente ctl01 (credencial de rsolis para probar el MFA)"
   # shellcheck disable=SC2016  # se expande en ctl01
   en_ldap 'sudo -n sed -n "s/^rsolis=//p" /root/raiz-ldap.env' | en_cliente 'sudo -n bash -c "

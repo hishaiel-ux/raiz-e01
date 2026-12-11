@@ -55,11 +55,13 @@ cd "$B"
 # Sin "pull": "up -d" descarga solo las imagenes que falten (no consulta el registro si ya estan).
 "${DC[@]}" up -d db keycloak
 echo "esperando a Keycloak (el primer arranque compila; puede tardar varios minutos)..."
-for _ in $(seq 120); do
+# ESPERA_MIN: 10 con KVM; keycloak.sh pasa 45 en equipos sin KVM (emulacion TCG, laptop Intel: incidente 39).
+ESPERA_MIN=${ESPERA_MIN:-10}
+for _ in $(seq $(( ESPERA_MIN * 12 ))); do
   curl -fsS "http://$RAIZ_IP:9000/health/ready" 2>/dev/null | grep -q '"UP"' && break
   sleep 5
 done
-curl -fsS "http://$RAIZ_IP:9000/health/ready" | grep -q '"UP"' || morir "Keycloak no quedo listo en 10 min"
+curl -fsS "http://$RAIZ_IP:9000/health/ready" | grep -q '"UP"' || morir "Keycloak no quedo listo en $ESPERA_MIN min"
 
 KC=(docker exec -i raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
 ADMIN_PW=$(sed -n 's/^KC_BOOTSTRAP_ADMIN_PASSWORD=//p' "$B/keycloak.env")
