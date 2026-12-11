@@ -61,11 +61,19 @@ git config core.hooksPath .githooks
 
 ## 3. Construir desde cero
 
+**Un solo comando** (pregunta solo al inicio: sudo y una contraseña para gw01, NAS y root de Proxmox; después corre sin atención y retoma si se corta):
+
+```bash
+CONFIRMO=1 CONFIRMO_RAID=1 make reconstruir          # equipo con poco disco: NAS_SYS_GB=10 NAS_RAID_GB=40 ...
+```
+
+Encadena `make herramientas`, `make bootstrap` (ISOs, redes, gw01, NAS, **Proxmox desatendido** en hv01/hv02, `pve.sh` completo, `~/.raiz_secrets.env` generado y token de la API guardado sin mostrarse), `make up`, `make check`, `make servicios` y `make validar`, y deja los tiempos en `docs/evidencias/reconstruccion-<fecha>.txt`. Sin estado de la nube, el portal se valida en ctl01 (`PORTAL=lab`). La tabla siguiente son los mismos pasos por separado.
+
 | # | Comando | Qué hace | Tiempo medido |
 |---|---|---|---|
 | 1 | `make bootstrap-plan` | solo lectura: requisitos, redes y VMs que se crearían | segundos |
 | 2 | `CONFIRMO=1 CONFIRMO_RAID=1 make bootstrap` | redes host-only, gw01 y NAS desatendidos, VMs de Proxmox vacías | gw01 ~17 min, NAS ~29 min (en VMs de prueba) |
-| 3 | **MANUAL** (o desatendido, sin probar): instalar Proxmox en hv01 y hv02 | `hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>`. Alternativa: `hv.sh iso <vm>` prepara una ISO con `answer.toml` (requiere `proxmox-auto-install-assistant` en el anfitrión, o `ASISTENTE=root@<nodo>`; preparación validada en hv01, instalación sin probar) | sin medir |
+| 3 | Proxmox en hv01 y hv02: **desatendido** dentro de `make bootstrap` (`hv.sh instalar`; validado en la laptop Intel el 10-12-2026). A mano sigue disponible: | `hv.sh datos <vm>` muestra los valores; al terminar, `hv.sh expulsar <vm>` y `ssh-copy-id root@<ip>`. Alternativa: `hv.sh iso <vm>` prepara una ISO con `answer.toml` (requiere `proxmox-auto-install-assistant` en el anfitrión, o `ASISTENTE=root@<nodo>`; preparación validada en hv01, instalación sin probar) | sin medir |
 | 4 | `aprovisionamiento/bootstrap/pve/pve.sh <paso>` | en orden: `nodo hq-xal-hv01`, `nodo hq-xal-hv02`, `cluster`, `qdevice`, `almacenamiento`, `plantilla`, `api` (con `--simular` primero; después `CONFIRMO=1`) | sin medir |
 | 5 | `make up` | VMs ctl01, ldap01 e idp01 con OpenTofu y HA para 101/102 | **4 min 55 s** (07-12; antes 11 min 12 s) |
 | 6 | `CONFIRMO=1 make servicios` | correo, DNS, respaldo diario y monitoreo en ctl01 (portal de contingencia solo con `PORTAL=lab`); OpenLDAP en ldap01; Keycloak + Grafana en idp01 | **19 min 54 s** desde VMs nuevas (descargas incluidas; `docs/evidencias/reconstruccion-2.md`); después ~1 min |

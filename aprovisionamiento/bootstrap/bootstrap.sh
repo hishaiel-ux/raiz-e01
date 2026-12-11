@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Capa 0 desde VirtualBox vacio: redes -> gw01 -> NAS -> VMs de Proxmox.
+# Capa 0 desde VirtualBox vacio, sin atencion: herramientas -> ISOs -> redes -> gw01 -> NAS -> Proxmox desatendido
+# en hv01/hv02 -> pve.sh (red, cluster, QDevice, NFS, plantilla, corosync) -> secretos y token de la API.
 # Uso: bootstrap.sh plan            (solo lectura: muestra pasos y requisitos)
-#      CONFIRMO=1 bootstrap.sh ejecutar
-# El RAID del NAS se crea solo si ademas se define CONFIRMO_RAID=1.
-# Proxmox: ISO desatendida con hv/hv.sh iso (PROPUESTO, sin probar) o a mano con hv/hv.sh datos. Despues, pve/pve.sh
-# configura red, cluster, QDevice, NFS, plantilla 9000 y API (paso a paso, con CONFIRMO=1).
+#      CONFIRMO=1 CONFIRMO_RAID=1 bootstrap.sh ejecutar
+# Solo pregunta al inicio: sudo y una contrasena (usuario1/root de gw01 y NAS, root de Proxmox; RAIZ_GW_PASS,
+# RAIZ_NAS_PASS o RAIZ_PVE_PASS la sustituyen por separado). Retoma: lo que ya existe se comprueba y se omite.
 set -euo pipefail
 
 AQUI=$(cd "$(dirname "$0")" && pwd)
@@ -48,36 +48,87 @@ plan() {
   1. redes.sh crear
   2. gw01.sh crear/instalar/configurar/validar  (VM=$GW, trunk host-only, SSH 2201)
   3. nas01.sh crear/instalar/configurar/validar (VM=$NAS, discos ${NAS_SYS_GB:-20}+2x${NAS_RAID_GB:-120} GB, SSH 2202)
-  4. hv.sh crear para $HVS
-  5. Proxmox: 'hv.sh iso <vm>' (desatendida con answer.toml; requiere proxmox-auto-install-assistant)
-     o MANUAL con 'hv.sh datos <vm>'; despues 'hv.sh expulsar <vm>' (la llave SSH ya va en answer.toml)
-  6. pve/pve.sh nodo <vm> | cluster | qdevice | almacenamiento | plantilla | api; luego pve.sh comprobar
+  4. hv.sh crear e instalar para $HVS (Proxmox desatendido con answer.toml; expulsa la ISO al terminar)
+  5. pve/pve.sh nodo x2, cluster, qdevice, almacenamiento, plantilla, corosync
+  6. secretos.sh completar y pve.sh api con GUARDAR (el token va a ~/.raiz_secrets.env sin mostrarse); pve.sh comprobar
 EOF
+}
+
+medio() { VBoxManage showvminfo "$1" --machinereadable | sed -n 's/^"SATA-1-0"="\(.*\)"$/\1/p'; }
+encendida() { VBoxManage showvminfo "$1" --machinereadable | grep -q '^VMState="running"'; }
+# gw01 y NAS existentes pero apagados (p. ej. tras reiniciar el anfitrion): se encienden y se espera su SSH.
+asegurar() {   # $1 = VM, $2 = puerto SSH local
+  encendida "$1" && return 0
+  VBoxManage startvm "$1" --type headless >/dev/null; echo "$(date +%T) $1 encendida"
+  local fin=$(( SECONDS + 300 ))
+  until ssh -o BatchMode=yes -o ConnectTimeout=5 -p "$2" usuario1@127.0.0.1 true 2>/dev/null; do
+    [ $SECONDS -lt $fin ] || morir "$1 no responde por SSH en el puerto $2"; sleep 5
+  done
+}
+paso() { echo; echo "== $* ($(date +%T))"; }
+
+# Una sola pregunta para todo lo que falte instalar; solo si hace falta.
+contrasenas() {
+  local hace=0 v a b
+  existe "$GW" || hace=1
+  existe "$NAS" || hace=1
+  for v in $HVS; do existe "$v" || { hace=1; continue; }
+    case $(medio "$v") in emptydrive|none|""|*pve-auto-*) ;; *) hace=1 ;; esac
+  done
+  [ $hace = 1 ] || return 0
+  if [ -n "${RAIZ_GW_PASS:-}" ] && [ -n "${RAIZ_NAS_PASS:-}" ] && [ -n "${RAIZ_PVE_PASS:-}" ]; then return 0; fi
+  [ -t 0 ] || morir "define RAIZ_GW_PASS, RAIZ_NAS_PASS y RAIZ_PVE_PASS o ejecuta en una terminal"
+  read -rsp "Contrasena para usuario1/root de gw01 y NAS y root de Proxmox (min. 8, no se muestra): " a; echo
+  read -rsp "Repitela: " b; echo
+  [ "$a" = "$b" ] || morir "no coinciden"
+  [ ${#a} -ge 8 ] || morir "minimo 8 caracteres"
+  export RAIZ_GW_PASS=${RAIZ_GW_PASS:-$a} RAIZ_NAS_PASS=${RAIZ_NAS_PASS:-$a} RAIZ_PVE_PASS=${RAIZ_PVE_PASS:-$a}
 }
 
 ejecutar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1 para crear VMs"
-  "$AQUI/redes.sh" permitir    # la unica pregunta: se hace al inicio para que lo demas corra sin atencion
-  "$AQUI/isos.sh" descargar
-  "$AQUI/redes.sh" crear
+  local inicio=$SECONDS v
+  # Preguntas al inicio, para que lo demas corra sin atencion.
+  "$AQUI/herramientas.sh" comprobar >/dev/null || { paso herramientas; "$AQUI/herramientas.sh" instalar; }
+  "$AQUI/redes.sh" permitir
+  contrasenas
+  paso ISOs; "$AQUI/isos.sh" descargar
+  paso redes; "$AQUI/redes.sh" crear
   # shellcheck disable=SC1090
   . "$ESTADO"
 
-  if existe "$GW"; then echo "Se omite $GW: ya existe"; else
+  paso "$GW"
+  if existe "$GW"; then echo "Se omite $GW: ya existe"; asegurar "$GW" 2201; else
     export VM=$GW TRUNK="hostonly:$RAIZ_TRUNK_IF" SSH_PORT=2201
     for p in crear instalar configurar validar; do "$AQUI/gw01/gw01.sh" "$p"; done
   fi
 
-  if existe "$NAS"; then echo "Se omite $NAS: ya existe"; else
+  paso "$NAS"
+  if existe "$NAS"; then echo "Se omite $NAS: ya existe"; asegurar "$NAS" 2202; else
     export VM=$NAS ADMIN="hostonly:$RAIZ_ADMIN_IF" TRUNK="hostonly:$RAIZ_TRUNK_IF" \
            SSH_PORT=2202 SYS_GB="${NAS_SYS_GB:-20}" RAID_GB="${NAS_RAID_GB:-120}" RAM_FINAL=1536
     for p in crear instalar configurar validar; do "$AQUI/nas01/nas01.sh" "$p"; done
   fi
+  unset VM TRUNK ADMIN SSH_PORT
 
   for v in $HVS; do
-    if existe "$v"; then echo "Se omite $v: ya existe"; else "$AQUI/hv/hv.sh" crear "$v"; fi
+    paso "Proxmox en $v"
+    existe "$v" || "$AQUI/hv/hv.sh" crear "$v" >/dev/null
+    "$AQUI/hv/hv.sh" instalar "$v"
   done
-  echo "Capa 0 lista hasta la instalacion manual de Proxmox; despues: pve/pve.sh (ver plan)."
+  unset RAIZ_GW_PASS RAIZ_NAS_PASS RAIZ_PVE_PASS
+
+  local P="$AQUI/pve/pve.sh"
+  for v in $HVS; do paso "pve.sh nodo $v"; CONFIRMO=1 "$P" nodo "$v"; done
+  for p in cluster qdevice almacenamiento plantilla corosync; do paso "pve.sh $p"; CONFIRMO=1 "$P" "$p"; done
+
+  paso "secretos y token de la API"
+  "$AQUI/secretos.sh" completar
+  GUARDAR=${SECRETS:-$HOME/.raiz_secrets.env} CONFIRMO=1 "$P" api
+
+  paso "comprobacion final"
+  "$P" comprobar
+  echo "Capa 0 y Proxmox listos en $(( (SECONDS - inicio) / 60 )) min. Siguiente: make up (o make reconstruir hace todo)."
 }
 
 case ${1:-plan} in
