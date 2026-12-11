@@ -39,7 +39,7 @@ crear() {
   VBoxManage createvm --name "$VM" --ostype Debian_64 --basefolder "$base" --register
   VBoxManage modifyvm "$VM" --memory "$HV_RAM" --cpus "$HV_CPUS" --vram 16 --graphicscontroller vmsvga \
     --nested-hw-virt on --boot1 disk --boot2 dvd --boot3 none --boot4 none \
-    --nic1 hostonly --hostonlyadapter1 "$RAIZ_ADMIN_IF" --nictype1 82540EM \
+    --nic1 hostonly --hostonlyadapter1 "$RAIZ_ADMIN_IF" --nictype1 82540EM --nicpromisc1 allow-all \
     --nic2 hostonly --hostonlyadapter2 "$RAIZ_TRUNK_IF" --nictype2 82540EM --nicpromisc2 allow-all \
     --nic3 nat --nictype3 82540EM
   VBoxManage createmedium disk --filename "$disco" --size $(( HV_DISCO_GB * 1024 ))
@@ -180,7 +180,17 @@ apagar() {
     sleep 3
   done
 }
+# NIC 1 (gestion) en allow-all: ctl01 sale a 10.10.15.0/24 por el puente de su nodo con SU MAC y VirtualBox
+# descarta tramas de MAC ajena sin modo promiscuo (Gatus no llegaba a hv02 ni al NAS en la laptop). En el equipo
+# original se habia puesto a mano. Se aplica en caliente si la VM esta encendida.
+promiscuo() {
+  VBoxManage showvminfo "$VM" | grep -E '^NIC 1:' | grep -q 'Promisc Policy: allow-all' && return 0
+  if [ "$(info VMState)" = running ]; then VBoxManage controlvm "$VM" nicpromisc1 allow-all
+  else VBoxManage modifyvm "$VM" --nicpromisc1 allow-all; fi
+  echo "CAMBIO $VM: NIC 1 en modo promiscuo allow-all"
+}
 instalar() {
+  promiscuo
   local medio; medio=$(info '"SATA-1-0"')
   case $medio in
     emptydrive|none|"") echo "OK    $VM ya instalado (sin ISO)"; arrancar; esperar 10; return 0 ;;
