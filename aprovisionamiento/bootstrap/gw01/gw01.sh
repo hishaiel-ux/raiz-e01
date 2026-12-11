@@ -45,7 +45,7 @@ apagada() {
 }
 
 esperar_ssh() {   # $1 = minutos
-  local fin=$(( SECONDS + $1 * 60 )) m aviso=0
+  local fin=$(( SECONDS + $1 * 60 )) m aviso=0 lento=$(( SECONDS + 25 * 60 ))
   while [ $SECONDS -lt $fin ]; do
     m=$(disponible)
     if [ "$m" -lt "$RAM_MINIMA" ]; then
@@ -58,6 +58,10 @@ esperar_ssh() {   # $1 = minutos
     fi
     if [ $SECONDS -ge $aviso ]; then
       echo "$(date +%T) esperando; RAM disponible $m MB"; aviso=$(( SECONDS + 60 ))
+      if [ $lento -gt 0 ] && [ $SECONDS -ge $lento ]; then lento=0
+        echo "AVISO mas de 25 min sin SSH. Mira la pantalla: VBoxManage controlvm $VM screenshotpng /tmp/$VM.png"
+        echo "      Una pantalla roja (\"Failed to run preseeded command\") es un instalador detenido: Ctrl+C y revisar."
+      fi
     fi
     sleep 5
   done

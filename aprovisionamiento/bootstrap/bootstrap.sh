@@ -14,6 +14,7 @@ NAS=ben-coa-nas01
 HVS="hq-xal-hv01 hq-xal-hv02"
 # Presupuesto medido (MB): gw01 512, NAS 1536, hv01 4608, hv02 4608
 RAM_TOTAL=$(( 512 + 1536 + 4608 + 4608 ))
+VBOX_PROBADA=7.2.22   # version con la que se valido la Capa 0
 
 morir() { echo "ERROR: $*" >&2; exit 1; }
 existe() { VBoxManage showvminfo "$1" >/dev/null 2>&1; }
@@ -27,6 +28,10 @@ plan() {
   for c in VBoxManage ssh ssh-keygen base64 gitleaks; do
     command -v "$c" >/dev/null && echo "OK    $c" || echo "FALTA $c"
   done
+  local vb; vb=$(VBoxManage --version 2>/dev/null | cut -dr -f1)
+  [ "$vb" = "$VBOX_PROBADA" ] && echo "OK    VirtualBox $vb" \
+    || echo "AVISO VirtualBox $vb; probado con $VBOX_PROBADA (con 7.2.6 la post-instalacion de Debian fallo en gw01)"
+  command -v tofu >/dev/null && echo "OK    tofu" || echo "FALTA tofu (se necesita desde make up)"
   lsmod | grep -qE '^kvm(_amd|_intel)? ' && echo "FALTA descargar KVM del anfitrion (VERR_SVM_IN_USE)" || echo "OK    KVM descargado"
   echo "RAM total $total MB; las VMs de Capa 0 piden $RAM_TOTAL MB"
   local maximo=$(( 10 + ${NAS_SYS_GB:-20} + 2 * ${NAS_RAID_GB:-120} + 2 * 32 ))
