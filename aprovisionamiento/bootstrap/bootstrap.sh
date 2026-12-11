@@ -61,7 +61,7 @@ asegurar() {   # $1 = VM, $2 = puerto SSH local
   encendida "$1" && return 0
   VBoxManage startvm "$1" --type headless >/dev/null; echo "$(date +%T) $1 encendida"
   local fin=$(( SECONDS + 300 ))
-  until ssh -o BatchMode=yes -o ConnectTimeout=5 -p "$2" usuario1@127.0.0.1 true 2>/dev/null; do
+  until ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new -p "$2" usuario1@127.0.0.1 true 2>/dev/null; do
     [ $SECONDS -lt $fin ] || morir "$1 no responde por SSH en el puerto $2"; sleep 5
   done
 }
