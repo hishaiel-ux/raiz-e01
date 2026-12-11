@@ -26,7 +26,9 @@ comprobar() {
 
 instalar() {
   local e n v s u tmp a
-  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+  tmp=$(mktemp -d)
+  # shellcheck disable=SC2064  # la ruta se fija ahora: al salir, 'tmp' (local) ya no existe
+  trap "rm -rf '$tmp'" EXIT
   chmod 755 "$tmp"   # apt descarga como _apt: necesita leer el .deb
   for e in "${LISTA[@]}"; do
     IFS='|' read -r n v s u <<<"$e"

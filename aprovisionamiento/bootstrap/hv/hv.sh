@@ -115,7 +115,11 @@ EOF
 ASISTENTE=${ASISTENTE:-}
 iso() {
   [ -f "$ISO" ] || morir "no esta la ISO: $ISO"
-  local tmp; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT   # EXIT: tambien si morir() corta
+  local tmp; tmp=$(mktemp -d)
+  # Comillas dobles: la ruta se fija ahora; con simples, al salir 'tmp' (local) ya no existe y set -u
+  # corta la limpieza (el answer.toml con el hash quedaba en /tmp; visto en la laptop). EXIT: tambien si morir() corta.
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
   respuesta "$tmp/answer.toml"
   if [ -z "$ASISTENTE" ]; then
     command -v proxmox-auto-install-assistant >/dev/null \
