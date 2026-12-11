@@ -23,7 +23,10 @@ IMG_URL=https://cloud.debian.org/images/cloud/trixie/$IMG_DIR
 VECINOS="$HV1 hq-xal-hv01.int.litoralcafe.mx hq-xal-hv01;$HV2 hq-xal-hv02.int.litoralcafe.mx hq-xal-hv02;$NAS ben-coa-nas01.int.litoralcafe.mx ben-coa-nas01"
 
 morir() { echo "ERROR: $*" >&2; exit 1; }
-en() { local h=$1; shift; ssh -o BatchMode=yes -o ConnectTimeout=8 "root@$h" "$@"; }
+# accept-new: en un equipo nuevo la primera conexion a un nodo o al NAS no tiene su llave de host y BatchMode
+# la rechazaba en silencio (QDevice en la laptop, 10-12); una llave CAMBIADA se sigue rechazando.
+SSH_OPC=(-o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new)
+en() { local h=$1; shift; ssh "${SSH_OPC[@]}" "root@$h" "$@"; }
 simular() { [ "${OPCION:-}" = --simular ]; }
 permiso() { simular || [ "${CONFIRMO:-}" = 1 ] || morir "usa --simular o define CONFIRMO=1"; }
 hacer() {   # muestra o ejecuta un comando en un nodo
@@ -89,16 +92,17 @@ qdevice() {
   if en $HV1 'pvecm status | grep -q "Flags:.*Qdevice"'; then echo "OK     QDevice activo"; return 0; fi
   local llave; llave=$(en $HV1 'cat /root/.ssh/id_rsa.pub')
   # El NAS bootstrapeado (nas01.sh) acepta la llave del anfitrion con sudo sin contrasena.
-  if ssh -o BatchMode=yes -o ConnectTimeout=8 "usuario1@$NAS" true 2>/dev/null; then
+  if ssh "${SSH_OPC[@]}" "usuario1@$NAS" true 2>/dev/null; then
     if simular; then echo "SIMULA [NAS] anadir la llave de root de hv01 a /root/.ssh/authorized_keys"
     else
-      echo "$llave" | ssh -o BatchMode=yes "usuario1@$NAS" \
+      echo "$llave" | ssh "${SSH_OPC[@]}" "usuario1@$NAS" \
         'sudo -n install -d -m 700 /root/.ssh && sudo -n touch /root/.ssh/authorized_keys && \
          l=$(cat); sudo -n grep -qF "$l" /root/.ssh/authorized_keys || echo "$l" | sudo -n tee -a /root/.ssh/authorized_keys >/dev/null'
       echo "EJECUTA [NAS] llave de root de hv01 en authorized_keys"
     fi
   else
     echo "AVISO  sin acceso por llave a usuario1@$NAS: la llave de root de hv01 debe estar ya en root del NAS"
+    echo "       (prueba: ssh usuario1@$NAS true; el NAS de nas01.sh acepta la llave del anfitrion)"
   fi
   hacer $HV1 "ssh-keyscan -H $NAS >> /root/.ssh/known_hosts 2>/dev/null"
   hacer $HV1 pvecm qdevice setup "$NAS"

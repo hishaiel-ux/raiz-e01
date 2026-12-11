@@ -42,6 +42,7 @@ init:
 
 up: doctor init
 > source $(SECRETS) && cd $(IAC) && tofu apply -auto-approve -input=false
+> $(IAC)/llaves-host.sh
 > $(MAKE) ha
 
 ha:
