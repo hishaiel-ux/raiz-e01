@@ -6,9 +6,11 @@
 set -euo pipefail
 DIR=${ISOS:-$HOME/isos}
 
-# nombre|sha256|url1 url2 ...  (la segunda URL cubre el paso de Debian a 'archive' cuando sale otra version)
+# nombre|sha256|url1 url2 ...  Debian: primero mirrors oficiales de debian-cd cercanos a America (cdimage
+# redirige a Suecia y desde Mexico corta las conexiones largas), luego cdimage y al final 'archive' para
+# cuando salga otra version. La SHA256 fijada vale igual para cualquier mirror.
 ISOS_LISTA=(
-  "debian-13.8.0-amd64-netinst.iso|3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e|https://cdimage.debian.org/cdimage/release/13.8.0/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso https://cdimage.debian.org/cdimage/archive/13.8.0/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso"
+  "debian-13.8.0-amd64-netinst.iso|3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e|https://mirrors.edge.kernel.org/debian-cd/13.8.0/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso https://mirrors.ocf.berkeley.edu/debian-cd/13.8.0/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso https://cdimage.debian.org/cdimage/release/13.8.0/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso https://cdimage.debian.org/cdimage/archive/13.8.0/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso"
   "proxmox-ve_9.3-1.iso|cc4fc97b9ac3a5712ad5b665195753571923a18e11f5c2ebb113fdc29a50bd36|https://enterprise.proxmox.com/iso/proxmox-ve_9.3-1.iso"
 )
 
@@ -35,12 +37,13 @@ descargar() {
     # Un .part ya completo (corte justo al final) se acepta sin volver a descargar.
     if valida "$DIR/$n.part" "$s"; then mv "$DIR/$n.part" "$DIR/$n"; echo "OK    ISO $n (SHA256 verificada)"; continue; fi
     for u in $urls; do
-      # Hasta 5 intentos por URL: un corte de TLS (curl 56) no lo cubre --retry, asi que se reintenta aqui.
+      # Hasta 5 intentos por URL: un corte de TLS (curl 56) o una descarga colgada (<10 KB/s en 60 s, curl 28)
+      # no los cubre --retry, asi que se reintenta aqui. Ver la lista de mirrors arriba.
       # -C - retoma desde lo ya bajado; .part evita dejar una ISO a medias con su nombre final.
       for intento in 1 2 3 4 5; do
         echo "descargando $n de $u (intento $intento/5)"
         rc=0
-        curl -fL --retry 3 --retry-delay 5 -C - -o "$DIR/$n.part" "$u" || rc=$?
+        curl -fL --retry 3 --retry-delay 5 --speed-limit 10240 --speed-time 60 -C - -o "$DIR/$n.part" "$u" || rc=$?
         if [ $rc = 0 ]; then
           if valida "$DIR/$n.part" "$s"; then mv "$DIR/$n.part" "$DIR/$n"; ok=1; echo "OK    ISO $n (SHA256 verificada)"; fi
           [ $ok = 1 ] || { echo "AVISO: SHA256 distinta en $u; se descarta"; rm -f "$DIR/$n.part"; }
