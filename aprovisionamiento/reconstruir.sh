@@ -35,8 +35,8 @@ etapa() {   # $1 = nombre; resto = comando
 # memoria a VirtualBox y hv01 se congela (RCU stall, laptop 10-12 con 1,1 GB libres). Se corta antes.
 ram() {   # $1 = etapa
   local m; m=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
-  [ "$m" -ge "${RAM_LIBRE_MINIMA:-2000}" ] && return 0
-  morir "antes de '$1' el anfitrion tiene $m MB disponibles (< ${RAM_LIBRE_MINIMA:-2000}): cierra el navegador y otras aplicaciones y vuelve a lanzar (retoma)"
+  [ "$m" -ge "${RAM_LIBRE_MINIMA:-1500}" ] && return 0
+  morir "antes de '$1' el anfitrion tiene $m MB disponibles (< ${RAM_LIBRE_MINIMA:-1500}): cierra el navegador y otras aplicaciones y vuelve a lanzar (retoma)"
 }
 
 etapa "capa 0 + Proxmox"   aprovisionamiento/bootstrap/bootstrap.sh ejecutar
