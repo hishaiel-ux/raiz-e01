@@ -24,6 +24,7 @@ escanear() {   # $1 = como ejecutar (texto), $2 = ip; devuelve las llaves por st
 }
 registrar() {   # $1 = ip, $2 = llaves
   local actual
+  [ -n "$2" ] || morir "sin llave de host de $1"
   actual=$(ssh-keygen -F "$1" -f "$KH" 2>/dev/null | grep -v '^#' | awk '{print $2, $3}' | sort || true)
   if [ "$actual" = "$(awk '{print $2, $3}' <<<"$2" | sort)" ]; then echo "OK     llave de host de $1"; return 0; fi
   ssh-keygen -R "$1" -f "$KH" >/dev/null 2>&1 || true
@@ -33,7 +34,11 @@ registrar() {   # $1 = ip, $2 = llaves
 
 touch "$KH"; chmod 600 "$KH"
 ssh "${S[@]}" "$HV1" true || morir "sin acceso a $HV1"
-registrar "$CTL" "$(escanear "ssh ${S[*]} $HV1" "$CTL")"
+# k=$(...) y no "$(...)" como argumento: asi set -e corta si el escaneo falla.
+k=$(escanear "ssh ${S[*]} $HV1" "$CTL"); registrar "$CTL" "$k"
+# Los escaneos internos saltan por ctl01: si no acepta la llave del anfitrion, no tiene sentido esperar.
+ssh "${S[@]}" -J "$HV1" "raizadmin@$CTL" true \
+  || morir "ctl01 rechaza la llave del anfitrion: revisa TF_VAR_ssh_public_key y cloud-init de ctl01 (qm guest exec 100 -- cloud-init status)"
 for ip in $INTERNAS; do
-  registrar "$ip" "$(escanear "ssh ${S[*]} -J $HV1 raizadmin@$CTL" "$ip")"
+  k=$(escanear "ssh ${S[*]} -J $HV1 raizadmin@$CTL" "$ip"); registrar "$ip" "$k"
 done
