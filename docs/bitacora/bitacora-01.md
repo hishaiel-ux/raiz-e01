@@ -962,6 +962,25 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 - **RTO (H3)** con `docker rm -f` de app y caddy en la nube: Gatus lo detecta en **19 s**, redesplegado en 38 s, validado 10/10 y Gatus en verde a los **52 s** (`docs/evidencias/rto-portal-nube-1.log`).
 - Documentos: diagrama (`docs/diagramas/arquitectura.md`) con la nube como desplegada y la copia de ctl01 como detenida; README con SSD recomendado, Azure CLI, regiones permitidas y tiempos de la nube; runbook con el RTO medido; **ADR-07** (ubicación de servicios frente a la referencia, exposición a Internet y código de función `gw`), pendiente de firma.
 
+## 41. Reproducción en otra máquina: laptop Intel (10/11-dic-2026) [PARCIAL, con evidencia]
+
+Equipo: Debian 13, i5-1235U (Intel 12ª gen, VT-x), 15 GB RAM, NVMe; VirtualBox 7.2.22. Primera prueba en Intel.
+
+**Validado en la laptop:**
+- Capa 0 completa con `make bootstrap`: ISOs con SHA256 verificada, redes detectadas por IP/MAC (quedaron `vboxnet2/3` porque ya existían `vboxnet0/1`: la regla 8 funcionó), gw01 configurado, NAS 18/18 (RAID1 `[UU]`, NFS, QDevice).
+- **Proxmox desatendido de punta a punta** (`hv.sh iso`, después `hv.sh instalar`): hv01 y hv02 instalados solos (~5 min cada uno), NIC de gestión elegida por MAC y llave SSH de root desde `answer.toml`. Ya no es "sin probar".
+- `pve.sh`: nodos (`cambios=0` al repetir), clúster de 2 nodos, QDevice, NFS, plantilla 9000, token de corosync y token de la API guardado sin mostrarse: `pve.sh comprobar` **faltan=0**.
+- `make reconstruir` retoma lo que ya existe, sin pedir contraseña.
+
+**Corregido en el código a raíz del ensayo** (cada uno es un commit): descarga de ISOs con reintentos y mirrors cercanos (cdimage redirige a Suecia y cortaba); aviso de versión de VirtualBox (con 7.2.6 la post-instalación de gw01 falló); validación de Internet por ICMP o TCP 443; `make herramientas`; limpieza del `answer.toml` temporal; espera a quórum tras `pvecm create`; `accept-new` y `llaves-host.sh` (sustituye el `ssh-keygen -R` manual del ensayo 2); `secretos.sh` detecta una llave pública ajena (el archivo venía de otro equipo); mínimo de RAM libre; `PARALELO` en `make up`.
+
+**No logrado:** `make up` no termina estable en la laptop. hv01 se colgó tres veces al crear o arrancar ctl01/ldap01; hv02 nunca falló con idp01.
+
+- **Incidente 39 (causa raíz vista):** consola de hv01: `RIP: vmx_vmexit+0x6 [kvm_intel]` y `CPU 1/KVM exited with irqs disabled` a los 388 s de arrancar. El KVM de Proxmox **anidado sobre VirtualBox en Intel** falla en el `vmexit` de una VM; ese CPU queda bloqueado y después vienen `rcu stall`, la pérdida de SSH (el ping sigue respondiendo) y la caída de la API. Descartados con medición: RAM del anfitrión (1,7-1,8 GB libres, sin swap), RAM de hv01 (2 GB de VMs en 4,6), NFS/NAS (carga 0, RAID sin resync, sin errores) y *split lock* (sin trampas en `dmesg`). Es la misma familia que los *Guru Meditation* en AMD (regla 4). **Sin resolver.** Correlación sin probar: las VMs de hv01 usan CPU `kvm64` y la de hv02 (estable) `x86-64-v2-AES`. El log de VirtualBox muestra además un `SUSPENDED` de hv01 a las 02:26 (¿suspensión de la laptop?).
+- Hubo un primer congelamiento con 1,1 GB libres en el anfitrión (navegador abierto): `make reconstruir` ahora se detiene con menos de 1500 MB.
+
+**Conclusión para C1:** el código reproduce la Capa 0 y Proxmox en otra máquina y en otra arquitectura sin pasos manuales. La capa de VMs depende de la virtualización anidada de VirtualBox, que en Intel no fue estable en este equipo.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -1004,6 +1023,7 @@ Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up`
 | 36 | `portal.sh` no leía `tofu output`; Gatus omitía la nube | Estado cifrado sin `TF_ENCRYPTION` en esos scripts | Cargar `~/.raiz_secrets.env` en un subshell (§38) |
 | 37 | Volcado `portal-lab` vacío subido al NAS | `pg_dump \| gzip` en `sh` sin `pipefail` sale con 0 | Comprobar que la base corre antes del volcado (§39) |
 | 38 | `portal-prueba` fallaba sin el portal de ctl01 | Restauraba dentro del contenedor del portal local | PostgreSQL temporal sin red (§39) |
+| 39 | hv01 se cuelga al crear/arrancar VMs en la laptop Intel | Oops de `kvm_intel` en `vmx_vmexit` (KVM anidado sobre VirtualBox en Intel) | Sin resolver; diagnóstico y mitigaciones en §41 |
 
 ## Pendientes a confirmar antes de entregar
 
