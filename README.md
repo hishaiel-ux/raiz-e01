@@ -15,6 +15,7 @@ Infraestructura de laboratorio del caso RAÍZ (UV, Administración Avanzada de S
 | VirtualBox | 7.2.22 | con virtualización anidada |
 | OpenTofu | 1.13.10 | proveedor `bpg/proxmox` 0.124.0 (fijado en `.terraform.lock.hcl`) |
 | Otros | `git`, `gitleaks`, `ssh`, `make`, `curl`, `jq` | |
+| Herramientas fijadas | OpenTofu 1.13.10, gitleaks 8.16.0, `proxmox-auto-install-assistant` 9.2.9 | `make herramientas` las descarga de la fuente oficial, verifica la SHA256 fijada en `aprovisionamiento/bootstrap/herramientas.sh` e instala (pide sudo) |
 | Azure CLI (solo nube) | 2.94.0 | `curl -sL https://aka.ms/InstallAzureCLIDeb \| sudo bash` y `az login --use-device-code` |
 
 **KVM debe estar descargado en el anfitrión**, porque si no VirtualBox no obtiene AMD-V o VT-x (`VERR_SVM_IN_USE` / `VERR_VMX_IN_VMX_ROOT_MODE`). El laboratorio se construyó en AMD; en Intel la anidación es `--nested-hw-virt on` igual, pero **no se ha probado**:
