@@ -63,7 +63,9 @@ for _ in $(seq $(( ESPERA_MIN * 12 ))); do
 done
 curl -fsS "http://$RAIZ_IP:9000/health/ready" | grep -q '"UP"' || morir "Keycloak no quedo listo en $ESPERA_MIN min"
 
-KC=(docker exec -i raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
+# KC_OPTS_CLI: opciones de la JVM de kcadm. Sin KVM (emulacion TCG) el JIT del cliente muere con SIGSEGV
+# (laptop Intel, incidente 40): keycloak.sh pasa -Xint. Vacio = comportamiento de siempre.
+KC=(docker exec -i -e KC_OPTS="${KC_OPTS_CLI:-}" raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
 ADMIN_PW=$(sed -n 's/^KC_BOOTSTRAP_ADMIN_PASSWORD=//p' "$B/keycloak.env")
 "${KC[@]}" config credentials --server http://localhost:8080 --realm master --user admin --password "$ADMIN_PW" >/dev/null
 unset ADMIN_PW
