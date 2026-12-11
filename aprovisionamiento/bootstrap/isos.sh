@@ -26,19 +26,31 @@ comprobar() {
 }
 
 descargar() {
-  local e n s urls u ok
+  local e n s urls u ok intento rc
   mkdir -p "$DIR"
   for e in "${ISOS_LISTA[@]}"; do
     IFS='|' read -r n s urls <<<"$e"
     if valida "$DIR/$n" "$s"; then echo "OK    ISO $n ya estaba"; continue; fi
     ok=0
+    # Un .part ya completo (corte justo al final) se acepta sin volver a descargar.
+    if valida "$DIR/$n.part" "$s"; then mv "$DIR/$n.part" "$DIR/$n"; echo "OK    ISO $n (SHA256 verificada)"; continue; fi
     for u in $urls; do
-      echo "descargando $n de $u"
-      # -C - retoma una descarga cortada; .part evita dejar una ISO a medias con su nombre final
-      if curl -fL --retry 3 -C - -o "$DIR/$n.part" "$u"; then
-        if valida "$DIR/$n.part" "$s"; then mv "$DIR/$n.part" "$DIR/$n"; ok=1; echo "OK    ISO $n (SHA256 verificada)"; break; fi
-        echo "AVISO: SHA256 distinta en $u; se descarta"; rm -f "$DIR/$n.part"
-      fi
+      # Hasta 5 intentos por URL: un corte de TLS (curl 56) no lo cubre --retry, asi que se reintenta aqui.
+      # -C - retoma desde lo ya bajado; .part evita dejar una ISO a medias con su nombre final.
+      for intento in 1 2 3 4 5; do
+        echo "descargando $n de $u (intento $intento/5)"
+        rc=0
+        curl -fL --retry 3 --retry-delay 5 -C - -o "$DIR/$n.part" "$u" || rc=$?
+        if [ $rc = 0 ]; then
+          if valida "$DIR/$n.part" "$s"; then mv "$DIR/$n.part" "$DIR/$n"; ok=1; echo "OK    ISO $n (SHA256 verificada)"; fi
+          [ $ok = 1 ] || { echo "AVISO: SHA256 distinta en $u; se descarta"; rm -f "$DIR/$n.part"; }
+          break
+        fi
+        # 22 = error HTTP (p. ej. 404): no existe en esta URL, se pasa a la siguiente.
+        [ $rc = 22 ] && break
+        sleep 5
+      done
+      [ $ok = 1 ] && break
     done
     [ $ok = 1 ] || { echo "ERROR: no se pudo obtener $n verificada" >&2; exit 1; }
   done
