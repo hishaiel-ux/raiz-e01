@@ -50,7 +50,7 @@ variable "ssh_public_key" {
 }
 
 variable "gw01_wg_pubkey" {
-  description = "Llave publica WireGuard de gw01 (gw01.sh vpn la muestra; es publica)"
+  description = "Llave publica WireGuard de gw01 (es publica). nube.sh la lee del gw01 de este equipo; el valor fijo es el del equipo original"
   type        = string
   default     = "Ko6lt65aCAXNoTZYnLJt2mzc8R7L8wV0fdCFHk4MGjs="
 }

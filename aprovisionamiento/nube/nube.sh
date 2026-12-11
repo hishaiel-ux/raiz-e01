@@ -18,6 +18,22 @@ morir() { echo "ERROR: $*" >&2; exit 1; }
 # shellcheck disable=SC1090
 [ -f "$SECRETS" ] && . "$SECRETS"
 tf() { (cd "$AQUI" && tofu "$@"); }
+
+# ---------- Lo que depende del equipo se deduce aqui (antes estaba fijo o a mano: laptop, 11-12) ----------
+# Suscripcion: la de la sesion de az si no se definio.
+if [ -z "${ARM_SUBSCRIPTION_ID:-}" ] && command -v az >/dev/null; then
+  ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv 2>/dev/null || true); export ARM_SUBSCRIPTION_ID
+fi
+# IP publica de este equipo (cambia con la red: casa, universidad). TF_VAR_admin_cidr definida manda.
+ip_propia() { curl -fsS -m 10 https://api.ipify.org 2>/dev/null | grep -E '^[0-9]+(\.[0-9]+){3}$' || true; }
+if [ -z "${TF_VAR_admin_cidr:-}" ]; then
+  IP_PROPIA=$(ip_propia); [ -z "$IP_PROPIA" ] || export TF_VAR_admin_cidr="$IP_PROPIA/32"
+fi
+# Llave WireGuard del gw01 de ESTE equipo (cada gw01 genera la suya). Sin gw01 queda el valor de variables.tf.
+llave_gw01() {
+  local k; k=$("${GW[@]}" llave-vpn 2>/dev/null | tail -n1)
+  [[ "$k" =~ ^[A-Za-z0-9+/]{42,43}=$ ]] && export TF_VAR_gw01_wg_pubkey="$k"
+}
 salida() { tf output -raw "$1" 2>/dev/null; }
 en_nube() {
   ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
@@ -32,16 +48,23 @@ requisitos() {
     az account show --query '{suscripcion:name, estado:state}' -o tsv >/dev/null 2>&1 \
       && echo "OK    sesion de Azure (az account show)" || { echo "FALTA az login"; f=1; }
   elif [ -n "${ARM_CLIENT_ID:-}" ]; then echo "OK    principal de servicio (ARM_CLIENT_ID)"
-  else echo "FALTA az (CLI de Azure) o ARM_CLIENT_ID/ARM_CLIENT_SECRET/ARM_TENANT_ID"; f=1; fi
+  else echo "FALTA az (instalar: sudo apt install -y pipx && pipx install azure-cli && az login)"; f=1; fi
   for v in ARM_SUBSCRIPTION_ID TF_VAR_responsable TF_VAR_admin_cidr TF_VAR_ssh_public_key TF_ENCRYPTION; do
     [ -n "${!v:-}" ] && echo "OK    $v definida" || { echo "FALTA $v"; f=1; }
   done
+  [ -n "${TF_VAR_responsable:-}" ] || echo "      (agrega a $SECRETS: export TF_VAR_responsable=\"<matricula>\")"
+  local ip; ip=$(ip_propia)
+  if [ -n "$ip" ] && [ "${TF_VAR_admin_cidr:-}" != "$ip/32" ]; then
+    echo "AVISO TF_VAR_admin_cidr (${TF_VAR_admin_cidr:-vacia}) no es la IP publica actual ($ip/32): SSH a la nube fallara"
+  fi
+  if llave_gw01; then echo "OK    llave WireGuard de gw01 de este equipo"
+  else echo "AVISO gw01 aun sin llave WireGuard ('crear' la genera)"; fi
   ssh -o BatchMode=yes -o ConnectTimeout=5 -p 2201 usuario1@127.0.0.1 true 2>/dev/null \
     && echo "OK    gw01 accesible (VPN)" || echo "AVISO gw01 no responde: la VPN no se podra configurar"
   [ $f -eq 0 ]
 }
 
-plan() { requisitos >/dev/null || morir "faltan requisitos (nube.sh requisitos)"; tf init -input=false >/dev/null; tf plan -input=false; }
+plan() { requisitos >/dev/null || morir "faltan requisitos (nube.sh requisitos)"; llave_gw01 || true; tf init -input=false >/dev/null; tf plan -input=false; }
 
 esperar_vm() {
   echo "esperando SSH y cloud-init en $(salida ip_publica)..."
@@ -65,6 +88,9 @@ crear() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
   requisitos || morir "faltan requisitos"
   local t0=$SECONDS
+  # gw01 genera su llave (idempotente, sin tunel aun) y la VM de la nube la recibe por cloud-init.
+  NUBE_ENDPOINT='' NUBE_PUBKEY='' "${GW[@]}" vpn | grep -E '^(CAMBIO|cambios=)' || true
+  llave_gw01 || morir "no pude leer la llave WireGuard de gw01"
   tf init -input=false >/dev/null
   tf apply -auto-approve -input=false
   esperar_vm
