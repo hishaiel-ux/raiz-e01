@@ -26,7 +26,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   cpu {
     cores = each.value.cores
-    type  = each.value.cpu_type
+    type  = coalesce(each.value.cpu_type, var.cpu_type_defecto)
   }
 
   memory {

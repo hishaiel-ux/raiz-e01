@@ -1,3 +1,9 @@
+variable "cpu_type_defecto" {
+  description = "CPU de las VMs que no fijan cpu_type. kvm64 por estabilidad de la anidacion AMD (ADR-01, regla 4). Solo para probar otro equipo: TF_VAR_cpu_type_defecto=x86-64-v2-AES (laptop Intel, incidente 39)."
+  type        = string
+  default     = "kvm64"
+}
+
 variable "ssh_public_key" {
   type = string
 }
@@ -27,7 +33,7 @@ variable "vms" {
     ha       = bool
     enabled  = bool
     admin_ip = optional(string)
-    cpu_type = optional(string, "kvm64") # kvm64 por estabilidad de la anidacion AMD (ADR-01)
+    cpu_type = optional(string) # sin valor: var.cpu_type_defecto
   }))
   default = {
     "hq-xal-ctl01"   = { vm_id = 100, node = "hq-xal-hv01", os = "linux", cores = 2, mem = 1024, disk_gb = 20, vlan = 1, ip = "10.10.1.20/24", gw = "10.10.1.1", ha = false, enabled = true, admin_ip = "10.10.15.20/24" }
