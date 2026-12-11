@@ -8,8 +8,9 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 : "${URLS:?}"
 B=/opt/raiz/identidad REALM=litoralcafe CLIENTE=portal-trazabilidad
 # Sin -i: el script llega por stdin (bash -s) y docker exec -i se lo comeria. Solo update -f - lo usa.
-KC=(docker exec raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
-KCI=(docker exec -i raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
+# KC_OPTS_CLI: -Xint sin KVM (incidente 40); vacio = comportamiento de siempre.
+KC=(docker exec -e KC_OPTS="${KC_OPTS_CLI:-}" raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
+KCI=(docker exec -i -e KC_OPTS="${KC_OPTS_CLI:-}" raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
 ADMIN_PW=$(sed -n 's/^KC_BOOTSTRAP_ADMIN_PASSWORD=//p' "$B/keycloak.env")
 "${KC[@]}" config credentials --server http://localhost:8080 --realm master --user admin --password "$ADMIN_PW" >/dev/null
 unset ADMIN_PW
