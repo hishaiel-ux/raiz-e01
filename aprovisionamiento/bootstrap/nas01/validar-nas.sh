@@ -8,6 +8,12 @@ probar() {
   local nombre=$1; shift
   if "$@" >/dev/null 2>&1 </dev/null; then echo "OK    $nombre"; else echo "FALLA $nombre"; fallos=$((fallos+1)); fi
 }
+# Internet: ICMP o, si la red del anfitrion o el NAT de VirtualBox bloquean ICMP, TCP 443 (dice cual paso).
+internet() {
+  if ping -c 2 -W 3 1.1.1.1 >/dev/null 2>&1; then echo "OK    salida a Internet${1:-} (ICMP)"
+  elif timeout 5 bash -c "exec 3<>/dev/tcp/1.1.1.1/443" 2>/dev/null; then echo "OK    salida a Internet${1:-} (TCP 443; ICMP bloqueado)"
+  else echo "FALLA salida a Internet${1:-} (ni ICMP ni TCP 443)"; fallos=$((fallos+1)); fi
+}
 por_mac() { ip -o link | grep -v '@' | grep -i "link/ether $1" | awk -F': ' '{print $2; exit}'; }
 A=$(por_mac "$MAC_ADMIN"); T=$(por_mac "$MAC_TRUNK")
 MD=$(readlink -f "$(findmnt -no SOURCE /srv/storage 2>/dev/null)" 2>/dev/null)
@@ -41,6 +47,6 @@ probar "$ADMIN_IP en $A"                   tiene_ip "$A" "$ADMIN_IP"
 probar "$SEDE_IP en $T.$SEDE_VLAN"         tiene_ip "$T.$SEDE_VLAN" "$SEDE_IP"
 probar "una sola ruta default por $GW"     ruta
 probar "ping a la puerta $GW"              ping -c 2 -W 3 "$GW"
-probar "salida a Internet por $GW"         ping -c 2 -W 3 1.1.1.1
+internet " por $GW"
 echo "fallos=$fallos"
 [ "$fallos" -eq 0 ]
