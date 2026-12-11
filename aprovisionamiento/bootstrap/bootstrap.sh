@@ -25,13 +25,13 @@ plan() {
   local carpeta; carpeta=$(VBoxManage list systemproperties | sed -n 's/^Default machine folder: *//p')
   libre=$(df -BG --output=avail "$carpeta" | tail -1 | tr -dc 0-9)
   echo "== Requisitos"
-  for c in VBoxManage ssh ssh-keygen base64 gitleaks; do
+  for c in VBoxManage ssh ssh-keygen base64 curl; do
     command -v "$c" >/dev/null && echo "OK    $c" || echo "FALTA $c"
   done
+  "$AQUI/herramientas.sh" comprobar || true
   local vb; vb=$(VBoxManage --version 2>/dev/null | cut -dr -f1)
   [ "$vb" = "$VBOX_PROBADA" ] && echo "OK    VirtualBox $vb" \
     || echo "AVISO VirtualBox $vb; probado con $VBOX_PROBADA (con 7.2.6 la post-instalacion de Debian fallo en gw01)"
-  command -v tofu >/dev/null && echo "OK    tofu" || echo "FALTA tofu (se necesita desde make up)"
   lsmod | grep -qE '^kvm(_amd|_intel)? ' && echo "FALTA descargar KVM del anfitrion (VERR_SVM_IN_USE)" || echo "OK    KVM descargado"
   echo "RAM total $total MB; las VMs de Capa 0 piden $RAM_TOTAL MB"
   local maximo=$(( 10 + ${NAS_SYS_GB:-20} + 2 * ${NAS_RAID_GB:-120} + 2 * 32 ))

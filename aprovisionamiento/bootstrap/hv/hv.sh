@@ -119,7 +119,7 @@ iso() {
   respuesta "$tmp/answer.toml"
   if [ -z "$ASISTENTE" ]; then
     command -v proxmox-auto-install-assistant >/dev/null \
-      || morir "falta proxmox-auto-install-assistant: instalalo o define ASISTENTE=root@<nodo Proxmox>"
+      || morir "falta proxmox-auto-install-assistant: make herramientas, o define ASISTENTE=root@<nodo Proxmox>"
     proxmox-auto-install-assistant validate-answer "$tmp/answer.toml"
     proxmox-auto-install-assistant prepare-iso "$ISO" --fetch-from iso --answer-file "$tmp/answer.toml" --output "$ISO_AUTO"
   else
