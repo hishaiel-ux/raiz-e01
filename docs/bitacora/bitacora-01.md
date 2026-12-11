@@ -984,6 +984,22 @@ Equipo: Debian 13, i5-1235U (Intel 12ª gen, VT-x), 15 GB RAM, NVMe; VirtualBox 
 
 **Conclusión para C1:** el código reproduce la Capa 0 y Proxmox en otra máquina y en otra arquitectura (Intel) sin pasos manuales (`make reconstruir`, una sola pregunta al inicio). La capa de VMs depende de la virtualización anidada de VirtualBox, que en Intel falla en `kvm_intel` dentro de hv01; reproducible solo en AMD por ahora. Opción para quien reproduzca en Intel: Proxmox en metal o en otro hipervisor con VT-x anidado (sin probar).
 
+## 42. Laboratorio completo en la laptop Intel sin KVM (11-dic-2026, 02:40-05:50) [VALIDADO, con evidencia]
+
+Solución del incidente 39: las VMs de Proxmox corren **sin KVM** (`kvm: 0`, emulación TCG de QEMU). hv01 ya no ejecuta VMX anidado, así que el `vmexit` corrupto de VirtualBox no puede ocurrir. Prueba a mano: con `qm set --kvm 0` ctl01 respondió por SSH en 2 min. Pasado al código (`9aa7768`): `bootstrap.sh` crea `~/.config/raiz/equipo.env` según el fabricante de la CPU (en Intel `SIN_KVM=1` y `TF_VAR_cpu_type_defecto=x86-64-v2-AES`; en AMD nada cambia), `pve.sh` pone `kvm: 0` en la plantilla 9000 (los clones lo heredan) y lo comprueba, y el `Makefile` incluye el perfil.
+
+**Resultado (`make reconstruir`, 05:21-05:49):** `make validar` **64/64** (correo 13, LDAP 13, identidad 8, portal 10, monitoreo 20), `make check` sin cambios. Evidencia: `docs/evidencias/reconstruccion-20261211-0521.txt` (en la laptop). Desde las 02:40, hv01 no volvió a fallar.
+
+Esa última pasada encontró las VMs ya creadas y retomó (servicios 1600 s, casi todo Keycloak sin JIT). La cadena desde vacío se completó **en varias pasadas**, corrigiendo un fallo en cada una. **Falta medir una pasada única desde vacío en modo TCG.**
+
+Fallos encontrados en el camino:
+- Docker de ctl01: `unable to find user nonroot` en CoreDNS. El almacén de imágenes quedó corrupto porque ctl01 murió dos veces a mitad de una descarga (incidente 39). Solución: `docker system prune -a` (ctl01 sin datos aún) y repetir.
+- **Incidente 40:** el primer arranque de Keycloak pasó de los 10 min fijos (288 s solo el bootstrap; más la compilación). `ESPERA_KEYCLOAK_MIN` (45 sin KVM; `c3db7d1`).
+- **Incidente 41:** `kcadm.sh` (cliente Java) murió con `SIGSEGV` (código 134) en código compilado por C1 (`LinkedHashMap.get`). El JIT no tolera la emulación TCG; el servidor Keycloak sí arrancó. Con `KC_OPTS=-Xint` y con `-XX:TieredStopAtLevel=1` funcionó (rc=0); se usa `-Xint` solo cuando `SIN_KVM=1` (`2fe4b2b`).
+- **Incidente 42:** Gatus no llegaba a hv02 ni al NAS (5 fallos de monitoreo). ctl01 sale a la red de gestión por el puente de hv01 con su propia MAC, y VirtualBox descarta esas tramas si la NIC 1 no está en modo promiscuo. En el equipo original se había puesto a mano. `hv.sh` lo pone al crear y lo corrige en caliente en `instalar` (`3737907`).
+
+**Conclusión para C1:** el laboratorio se reproduce completo en otra máquina y en otra arquitectura (Intel) solo con código, con un costo: más lentitud sin KVM, sobre todo Keycloak.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -1026,7 +1042,10 @@ Equipo: Debian 13, i5-1235U (Intel 12ª gen, VT-x), 15 GB RAM, NVMe; VirtualBox 
 | 36 | `portal.sh` no leía `tofu output`; Gatus omitía la nube | Estado cifrado sin `TF_ENCRYPTION` en esos scripts | Cargar `~/.raiz_secrets.env` en un subshell (§38) |
 | 37 | Volcado `portal-lab` vacío subido al NAS | `pg_dump \| gzip` en `sh` sin `pipefail` sale con 0 | Comprobar que la base corre antes del volcado (§39) |
 | 38 | `portal-prueba` fallaba sin el portal de ctl01 | Restauraba dentro del contenedor del portal local | PostgreSQL temporal sin red (§39) |
-| 39 | hv01 se cuelga al crear/arrancar VMs en la laptop Intel | Oops de `kvm_intel` en `vmx_vmexit`: VirtualBox devuelve estado de CPU corrupto al salir de la VM anidada (Intel) | Sin solución en el código; `x86-64-v2-AES` lo retrasa (388 → 751 s) pero no lo evita; requisito: anfitrión AMD (§41) |
+| 39 | hv01 se cuelga al crear/arrancar VMs en la laptop Intel | Oops de `kvm_intel` en `vmx_vmexit`: VirtualBox devuelve estado de CPU corrupto al salir de la VM anidada (Intel) | `x86-64-v2-AES` solo lo retrasa (388 → 751 s). Resuelto: en Intel las VMs de Proxmox corren sin KVM (`SIN_KVM=1`, TCG) (§41, §42) |
+| 40 | Keycloak no quedó listo en 10 min | Sin KVM el primer arranque es más lento | `ESPERA_KEYCLOAK_MIN` (45 sin KVM) (§42) |
+| 41 | `kcadm` sale con 134 (SIGSEGV de la JVM) | El JIT C1 falla bajo emulación TCG | `KC_OPTS=-Xint` cuando `SIN_KVM=1` (§42) |
+| 42 | Gatus no alcanza hv02 ni el NAS en la laptop | NIC 1 de hv01/hv02 sin modo promiscuo (en el equipo original estaba a mano) | `hv.sh` la pone en `allow-all` (§42) |
 
 ## Pendientes a confirmar antes de entregar
 
