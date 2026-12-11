@@ -979,7 +979,10 @@ Equipo: Debian 13, i5-1235U (Intel 12ª gen, VT-x), 15 GB RAM, NVMe; VirtualBox 
 - **Incidente 39 (causa raíz vista):** consola de hv01: `RIP: vmx_vmexit+0x6 [kvm_intel]` y `CPU 1/KVM exited with irqs disabled` a los 388 s de arrancar. El KVM de Proxmox **anidado sobre VirtualBox en Intel** falla en el `vmexit` de una VM; ese CPU queda bloqueado y después vienen `rcu stall`, la pérdida de SSH (el ping sigue respondiendo) y la caída de la API. Descartados con medición: RAM del anfitrión (1,7-1,8 GB libres, sin swap), RAM de hv01 (2 GB de VMs en 4,6), NFS/NAS (carga 0, RAID sin resync, sin errores) y *split lock* (sin trampas en `dmesg`). Es la misma familia que los *Guru Meditation* en AMD (regla 4). **Sin resolver.** Correlación sin probar: las VMs de hv01 usan CPU `kvm64` y la de hv02 (estable) `x86-64-v2-AES`. El log de VirtualBox muestra además un `SUSPENDED` de hv01 a las 02:26 (¿suspensión de la laptop?).
 - Hubo un primer congelamiento con 1,1 GB libres en el anfitrión (navegador abierto): `make reconstruir` ahora se detiene con menos de 1500 MB.
 
-**Conclusión para C1:** el código reproduce la Capa 0 y Proxmox en otra máquina y en otra arquitectura sin pasos manuales. La capa de VMs depende de la virtualización anidada de VirtualBox, que en Intel no fue estable en este equipo.
+- **Experimento de CPU (02:09-02:50):** con `TF_VAR_cpu_type_defecto=x86-64-v2-AES` (y `PARALELO=1`), `make up` terminó (9 min), `make check` sin cambios y `make servicios` llegó a descargar imágenes de Docker en ctl01. hv01 volvió a fallar dos veces con **el mismo oops** (`vmx_vmexit+0x6`, ahora a los 751 s): el modelo de CPU lo **retrasa, no lo evita**. La instrucción que falla (`8f 00`, `pop (%rax)`) es la primera escritura de KVM tras la salida de la VM anidada, con un puntero basura leído de su pila: VirtualBox devuelve un estado de CPU corrupto a hv01 al salir de la VM anidada. Es un fallo de la emulación de VT-x anidado de VirtualBox 7.2.22 en Intel, no del código.
+- **HA validado de paso:** al caer hv01, `vm:101` (ldap01) se reubicó sola en hv02 (`service vm:101 (hq-xal-hv02, started)`), con quórum gracias al QDevice.
+
+**Conclusión para C1:** el código reproduce la Capa 0 y Proxmox en otra máquina y en otra arquitectura (Intel) sin pasos manuales (`make reconstruir`, una sola pregunta al inicio). La capa de VMs depende de la virtualización anidada de VirtualBox, que en Intel falla en `kvm_intel` dentro de hv01; reproducible solo en AMD por ahora. Opción para quien reproduzca en Intel: Proxmox en metal o en otro hipervisor con VT-x anidado (sin probar).
 
 ## Resumen de incidentes (para la defensa)
 
@@ -1023,7 +1026,7 @@ Equipo: Debian 13, i5-1235U (Intel 12ª gen, VT-x), 15 GB RAM, NVMe; VirtualBox 
 | 36 | `portal.sh` no leía `tofu output`; Gatus omitía la nube | Estado cifrado sin `TF_ENCRYPTION` en esos scripts | Cargar `~/.raiz_secrets.env` en un subshell (§38) |
 | 37 | Volcado `portal-lab` vacío subido al NAS | `pg_dump \| gzip` en `sh` sin `pipefail` sale con 0 | Comprobar que la base corre antes del volcado (§39) |
 | 38 | `portal-prueba` fallaba sin el portal de ctl01 | Restauraba dentro del contenedor del portal local | PostgreSQL temporal sin red (§39) |
-| 39 | hv01 se cuelga al crear/arrancar VMs en la laptop Intel | Oops de `kvm_intel` en `vmx_vmexit` (KVM anidado sobre VirtualBox en Intel) | Sin resolver; diagnóstico y mitigaciones en §41 |
+| 39 | hv01 se cuelga al crear/arrancar VMs en la laptop Intel | Oops de `kvm_intel` en `vmx_vmexit`: VirtualBox devuelve estado de CPU corrupto al salir de la VM anidada (Intel) | Sin solución en el código; `x86-64-v2-AES` lo retrasa (388 → 751 s) pero no lo evita; requisito: anfitrión AMD (§41) |
 
 ## Pendientes a confirmar antes de entregar
 
