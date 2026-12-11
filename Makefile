@@ -2,6 +2,8 @@
 SHELL   := /bin/bash
 IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
+# Perfil del equipo (bootstrap.sh lo crea): en Intel exporta SIN_KVM=1 y TF_VAR_cpu_type_defecto=x86-64-v2-AES.
+-include $(HOME)/.config/raiz/equipo.env
 # Donde vive el portal de trazabilidad: nube (Azure, por defecto) o lab (copia de contingencia en ctl01).
 PORTAL ?= nube
 PVE     := root@10.10.15.10

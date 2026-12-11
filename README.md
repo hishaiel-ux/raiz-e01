@@ -9,7 +9,7 @@ Infraestructura de laboratorio del caso RAÍZ (UV, Administración Avanzada de S
 | Recurso | Valor probado | Notas |
 |---|---|---|
 | Sistema | Debian 13 (kernel 6.12) | otro Linux puede funcionar, sin probar |
-| CPU | AMD con AMD-V, 12 hilos | Intel (VT-x) sin probar |
+| CPU | AMD con AMD-V, 12 hilos (KVM anidado) · Intel 12ª gen con VT-x (laptop, 10-12-2026) | En **Intel** el KVM anidado sobre VirtualBox corrompe el estado de la CPU (incidente 39): `make bootstrap` lo detecta y crea `~/.config/raiz/equipo.env` con `SIN_KVM=1`, así las VMs de Proxmox corren **sin KVM** (emulación TCG: más lentas, estables) y con CPU `x86-64-v2-AES` |
 | RAM | 15 GiB | la Capa 0 pide 11 264 MB para las VMs (gw01 512, NAS 1536, hv01 4608, hv02 4608) |
 | Disco libre | **≥ 50 GB** en la carpeta de VMs (estimado: ~40-45 GB de uso inicial) | discos dinámicos: los de las VMs de Proxmox son `qcow2` y ocupan ~10 GB reales en el NAS (medido el 07-12). En un equipo con poco espacio: `NAS_SYS_GB=10 NAS_RAID_GB=40 CONFIRMO=1 CONFIRMO_RAID=1 make bootstrap` (RAID de 40 GB, 4× lo usado). **Usa un SSD**: con los VDI en HDD los nodos se congelaron y HA los reinició (incidentes 18, 29 y 33); en SSD, 18× más escrituras síncronas (bitácora §36). Carpeta: `VBoxManage setproperty machinefolder <ruta>` |
 | VirtualBox | 7.2.22 | con virtualización anidada |

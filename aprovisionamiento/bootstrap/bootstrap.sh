@@ -15,8 +15,24 @@ HVS="hq-xal-hv01 hq-xal-hv02"
 # Presupuesto medido (MB): gw01 512, NAS 1536, hv01 4608, hv02 4608
 RAM_TOTAL=$(( 512 + 1536 + 4608 + 4608 ))
 VBOX_PROBADA=7.2.22   # version con la que se valido la Capa 0
+EQUIPO=${RAIZ_EQUIPO:-$HOME/.config/raiz/equipo.env}
 
 morir() { echo "ERROR: $*" >&2; exit 1; }
+# Perfil del equipo (lo leen el Makefile y pve.sh). En Intel, KVM anidado sobre VirtualBox corrompe el estado de la
+# CPU al salir de las VMs de Proxmox (incidente 39): las VMs corren sin KVM (emulacion TCG, mas lenta pero estable)
+# y con CPU x86-64-v2-AES. En AMD se mantiene KVM con kvm64 (regla 4). Se puede editar a mano.
+perfil() {
+  [ -f "$EQUIPO" ] && return 0
+  local v; v=$(awk -F': ' '/^vendor_id/{print $2; exit}' /proc/cpuinfo)
+  mkdir -p "$(dirname "$EQUIPO")"
+  if [ "$v" = GenuineIntel ]; then
+    printf '%s\n' "# Generado por bootstrap.sh ($v): Proxmox sin KVM en las VMs (incidente 39)" \
+      "export SIN_KVM=1" "export TF_VAR_cpu_type_defecto=x86-64-v2-AES" > "$EQUIPO"
+  else
+    printf '%s\n' "# Generado por bootstrap.sh ($v): KVM anidado (validado en AMD)" "export SIN_KVM=0" > "$EQUIPO"
+  fi
+  echo "CREADO $EQUIPO ($v)"
+}
 existe() { VBoxManage showvminfo "$1" >/dev/null 2>&1; }
 
 plan() {
@@ -32,6 +48,8 @@ plan() {
   local vb; vb=$(VBoxManage --version 2>/dev/null | cut -dr -f1)
   [ "$vb" = "$VBOX_PROBADA" ] && echo "OK    VirtualBox $vb" \
     || echo "AVISO VirtualBox $vb; probado con $VBOX_PROBADA (con 7.2.6 la post-instalacion de Debian fallo en gw01)"
+  if [ -f "$EQUIPO" ]; then echo "OK    perfil $EQUIPO: $(grep -h '^export' "$EQUIPO" | tr '\n' ' ')"
+  else echo "AVISO sin perfil de equipo: 'ejecutar' lo crea ($(awk -F': ' '/^vendor_id/{print $2; exit}' /proc/cpuinfo); Intel = VMs sin KVM)"; fi
   lsmod | grep -qE '^kvm(_amd|_intel)? ' && echo "FALTA descargar KVM del anfitrion (VERR_SVM_IN_USE)" || echo "OK    KVM descargado"
   echo "RAM total $total MB; las VMs de Capa 0 piden $RAM_TOTAL MB"
   local maximo=$(( 10 + ${NAS_SYS_GB:-20} + 2 * ${NAS_RAID_GB:-120} + 2 * 32 ))
@@ -88,6 +106,9 @@ contrasenas() {
 ejecutar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1 para crear VMs"
   local inicio=$SECONDS v
+  perfil
+  # shellcheck disable=SC1090
+  . "$EQUIPO"
   # Preguntas al inicio, para que lo demas corra sin atencion.
   "$AQUI/herramientas.sh" comprobar >/dev/null || { paso herramientas; "$AQUI/herramientas.sh" instalar; }
   "$AQUI/redes.sh" permitir
