@@ -162,6 +162,9 @@ vpn() {
   en_vm "sudo -n env NUBE_ENDPOINT=${NUBE_ENDPOINT:-} NUBE_PUBKEY=${NUBE_PUBKEY:-} bash -s" < "$AQUI/configurar-vpn.sh"
 }
 
+# Solo lectura: llave publica WireGuard de gw01 (vacia si 'vpn' aun no la genero). La usa nube.sh.
+llave_vpn() { en_vm "sudo -n sh -c 'wg pubkey < /etc/wireguard/raiz.key' 2>/dev/null" || true; }
+
 borrar() {
   case $VM in *-test) ;; *) morir "borrar solo admite VMs terminadas en -test" ;; esac
   existe || morir "no existe $VM"
@@ -177,5 +180,6 @@ borrar() {
 
 case ${1:-} in
   crear|instalar|configurar|validar|vpn|borrar) "$1" ;;
-  *) echo "Uso: $0 crear|instalar|configurar|validar|vpn|borrar" >&2; exit 2 ;;
+  llave-vpn) llave_vpn ;;
+  *) echo "Uso: $0 crear|instalar|configurar|validar|vpn|llave-vpn|borrar" >&2; exit 2 ;;
 esac
