@@ -17,6 +17,10 @@ ALMACEN=nfs-proxmox-shared
 EXPORT=/srv/storage/proxmox
 SNIPPET=vendor-qga.yaml
 TPL_ID=9000 TPL_NOMBRE=tpl-debian13-cloud
+# Perfil del equipo (bootstrap.sh perfil): SIN_KVM=1 en Intel. La plantilla lleva 'kvm: 0' y los clones lo heredan.
+# shellcheck disable=SC1090
+[ -f "${RAIZ_EQUIPO:-$HOME/.config/raiz/equipo.env}" ] && . "${RAIZ_EQUIPO:-$HOME/.config/raiz/equipo.env}"
+SIN_KVM=${SIN_KVM:-0}
 IMG_DIR=${IMG_DIR:-20261123-2671}
 IMG=debian-13-genericcloud-amd64-$IMG_DIR.qcow2
 IMG_URL=https://cloud.debian.org/images/cloud/trixie/$IMG_DIR
@@ -132,7 +136,12 @@ almacenamiento() {
 plantilla() {
   permiso
   if en $HV1 "qm config $TPL_ID >/dev/null 2>&1"; then
-    echo "OK     VM $TPL_ID existe (no se recrea)"; return 0
+    echo "OK     VM $TPL_ID existe (no se recrea)"
+    local sin=0; en $HV1 "qm config $TPL_ID | grep -q '^kvm: 0'" && sin=1
+    if [ "$sin" = "$SIN_KVM" ]; then echo "OK     $TPL_ID con SIN_KVM=$SIN_KVM"
+    elif [ "$SIN_KVM" = 1 ]; then hacer $HV1 qm set $TPL_ID --kvm 0
+    else hacer $HV1 qm set $TPL_ID --delete kvm; fi
+    return 0
   fi
   # Sin virt-customize (causo Guru Meditation): el agente se instala con el snippet de cloud-init.
   hacer $HV1 "install -d /root/raiz-img && cd /root/raiz-img && \
@@ -143,6 +152,7 @@ plantilla() {
   hacer $HV1 qm set $TPL_ID --scsi0 "$ALMACEN:0,import-from=/root/raiz-img/$IMG,discard=on,iothread=1"
   hacer $HV1 qm set $TPL_ID --ide2 "$ALMACEN:cloudinit" --boot order=scsi0 \
     --cicustom "vendor=$ALMACEN:snippets/$SNIPPET"
+  [ "$SIN_KVM" = 1 ] && hacer $HV1 qm set $TPL_ID --kvm 0
   hacer $HV1 qm template $TPL_ID
 }
 
@@ -240,6 +250,8 @@ comprobar() {
            "^ide2: $ALMACEN:.*cloudinit" "^cicustom: vendor=$ALMACEN:snippets/$SNIPPET"; do
     grep -qE "$e" <<<"$c" && ok "${e#^}" || mal "${e#^}"
   done
+  if [ "$SIN_KVM" = 1 ]; then grep -q '^kvm: 0' <<<"$c" && ok "kvm: 0 (SIN_KVM=1)" || mal "kvm: 0 (SIN_KVM=1)"
+  else grep -q '^kvm: 0' <<<"$c" && mal "kvm: 0 con SIN_KVM=0" || ok "con KVM"; fi
   echo "== API"
   en $HV1 'pveum user token list opentofu@pve 2>/dev/null | grep -q raiz-iac' && ok "token opentofu@pve!raiz-iac" || mal "token de la API"
   en $HV1 'pveum acl list --output-format json | grep -q "\"path\":\"/\",\"propagate\":1,\"roleid\":\"Administrator\",\"type\":\"user\",\"ugid\":\"opentofu@pve\""' \
