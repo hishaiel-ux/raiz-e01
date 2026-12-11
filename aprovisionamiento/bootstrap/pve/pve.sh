@@ -61,6 +61,15 @@ cluster() {
   else
     hacer $HV1 pvecm create "$CLUSTER" --link0 "$HV1"
   fi
+  # Tras 'pvecm create', pmxcfs se reinicia y /etc/pve (donde apunta /root/.ssh/authorized_keys) queda unos
+  # segundos en solo lectura: escribir la llave de hv02 en ese momento daba 'Permission denied' (laptop, 10-12).
+  if ! simular; then
+    local fin=$(( SECONDS + 120 ))
+    until en $HV1 'pvecm status 2>/dev/null | grep -q "Quorate: *Yes" && touch /etc/pve/priv/.raiz-escritura && rm -f /etc/pve/priv/.raiz-escritura'; do
+      [ $SECONDS -lt $fin ] || morir "/etc/pve de hv01 sigue sin quorum o en solo lectura tras 2 min"
+      sleep 5
+    done
+  fi
   if en $HV2 'test -f /etc/pve/corosync.conf'; then
     echo "OK     hv02 ya pertenece al cluster"
     return 0
