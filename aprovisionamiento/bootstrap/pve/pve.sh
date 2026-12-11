@@ -159,15 +159,40 @@ corosync() {
 }
 
 # ---------------------------------------------------------------- api
+# GUARDAR=<archivo de secretos>: el token va directo a ese archivo (600) y no se muestra; sin GUARDAR se
+# muestra una vez y solo en una terminal. Con GUARDAR, si el token ya existe pero el del archivo no funciona
+# contra la API (archivo nuevo, otro equipo), se borra y se crea otro.
+token_sirve() {   # el archivo se carga en un subshell; el valor no sale de el
+  ( set +u; # shellcheck disable=SC1090
+    . "$1"; [ -n "${PROXMOX_VE_API_TOKEN:-}" ] || exit 1
+    curl -fsk --max-time 10 -o /dev/null -H "Authorization: PVEAPIToken=$PROXMOX_VE_API_TOKEN" \
+      "https://$HV1:8006/api2/json/version" )
+}
 api() {
-  [ -t 1 ] || morir "este paso muestra un token: ejecutalo tu en tu terminal, no a traves de un asistente"
+  local g=${GUARDAR:-} valor t
+  [ -n "$g" ] || [ -t 1 ] || morir "este paso muestra un token: ejecutalo tu en tu terminal o usa GUARDAR=<archivo de secretos>"
   if en $HV1 'pveum user token list opentofu@pve 2>/dev/null | grep -q raiz-iac'; then
-    echo "OK     token opentofu@pve!raiz-iac ya existe (no se puede volver a mostrar)"; return 0
+    if [ -z "$g" ]; then echo "OK     token opentofu@pve!raiz-iac ya existe (no se puede volver a mostrar)"; return 0; fi
+    if token_sirve "$g"; then echo "OK     token opentofu@pve!raiz-iac en $g y aceptado por la API"; return 0; fi
+    [ "${CONFIRMO:-}" = 1 ] || morir "el token de $g no sirve; define CONFIRMO=1 para crear otro"
+    en $HV1 'pveum user token remove opentofu@pve raiz-iac'
+    echo "CAMBIO token anterior borrado (el de $g no servia)"
   fi
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
   en $HV1 'pveum user list | grep -q opentofu@pve || pveum user add opentofu@pve; pveum acl modify / --users opentofu@pve --roles Administrator'
-  echo "Copia el valor de 'value' a PROXMOX_VE_API_TOKEN en ~/.raiz_secrets.env (opentofu@pve!raiz-iac=<valor>):"
-  en $HV1 'pveum user token add opentofu@pve raiz-iac --privsep 0'
+  if [ -z "$g" ]; then
+    echo "Copia el valor de 'value' a PROXMOX_VE_API_TOKEN en ~/.raiz_secrets.env (opentofu@pve!raiz-iac=<valor>):"
+    en $HV1 'pveum user token add opentofu@pve raiz-iac --privsep 0'; return 0
+  fi
+  valor=$(en $HV1 'pveum user token add opentofu@pve raiz-iac --privsep 0 --output-format json' \
+    | sed -n 's/.*"value" *: *"\([^"]*\)".*/\1/p')
+  [ -n "$valor" ] || morir "no se obtuvo el valor del token"
+  t=$(mktemp "$g.XXXX")
+  { grep -v '^export PROXMOX_VE_API_TOKEN=' "$g" || true
+    printf 'export PROXMOX_VE_API_TOKEN="opentofu@pve!raiz-iac=%s"\n' "$valor"; } > "$t"
+  chmod 600 "$t"; mv "$t" "$g"; unset valor
+  token_sirve "$g" || morir "el token nuevo no lo acepta la API"
+  echo "CAMBIO token opentofu@pve!raiz-iac creado y guardado en $g (no se muestra); la API lo acepta"
 }
 
 # ---------------------------------------------------------------- comprobar

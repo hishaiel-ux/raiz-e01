@@ -6,7 +6,7 @@ SECRETS ?= $(HOME)/.raiz_secrets.env
 PORTAL ?= nube
 PVE     := root@10.10.15.10
 BOOT    := aprovisionamiento/bootstrap
-.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap isos herramientas servicios validar estado as-built contexto \
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap reconstruir isos herramientas servicios validar estado as-built contexto \
         portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
@@ -15,6 +15,10 @@ bootstrap-plan:
 
 bootstrap:
 > $(BOOT)/bootstrap.sh ejecutar
+
+# Todo de una vez, desde VirtualBox vacio hasta 'make validar' (pregunta solo al inicio). Exige CONFIRMO=1 CONFIRMO_RAID=1.
+reconstruir:
+> aprovisionamiento/reconstruir.sh
 
 # tofu, gitleaks y proxmox-auto-install-assistant (version y SHA256 fijadas; pide sudo).
 herramientas:

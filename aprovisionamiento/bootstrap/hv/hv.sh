@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# VMs de Proxmox (hv01/hv02) sobre VirtualBox. La instalacion de Proxmox sigue siendo MANUAL:
-# VBoxManage unattended no reconoce la ISO de PVE 9.3 (IsInstallSupported=off).
-# Uso: hv.sh crear <vm> | datos <vm> | iso <vm> | expulsar <vm>
+# VMs de Proxmox (hv01/hv02) sobre VirtualBox. VBoxManage unattended no reconoce la ISO de PVE 9.3; en su lugar
+# 'iso'/'instalar' usan answer.toml (validado en la laptop Intel el 10-12-2026). 'datos' queda para hacerlo a mano.
+# Uso: hv.sh crear <vm> | datos <vm> | iso <vm> | instalar <vm> | expulsar <vm>
 #   crear    crea la VM con la ISO de Proxmox (no la arranca)
 #   iso      prepara y monta una ISO desatendida (answer.toml); requiere proxmox-auto-install-assistant
 #   datos    muestra los valores para el instalador (MAC de gestion, IP, FQDN)
+#   instalar todo sin atencion: ISO desatendida, instalacion, expulsar y arrancar (retoma segun el estado)
 #   expulsar retira la ISO con la VM apagada (evita volver al instalador, incidente 7)
 set -euo pipefail
 
@@ -147,6 +148,52 @@ iso() {
   fi
 }
 
+# ---------- Instalacion completa sin atencion (retoma segun el estado) ----------
+# DVD con la ISO original -> prepara la desatendida; con pve-auto-* -> arranca y espera la instalacion;
+# despues apaga, expulsa (si no, un disco que no arranque reinstalaria el nodo: incidente 7) y arranca.
+# Vacio -> ya instalado: solo se asegura de que este encendido y responda.
+ssh_ok() { ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "root@$IP" true 2>/dev/null; }
+arrancar() {
+  [ "$(info VMState)" = running ] && return 0
+  local m; m=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
+  [ "$m" -ge "${HV_RAM_MINIMA:-2500}" ] || morir "RAM disponible $m MB: no se arranca $VM (minimo ${HV_RAM_MINIMA:-2500})"
+  VBoxManage startvm "$VM" --type headless >/dev/null
+  echo "$(date +%T) $VM arrancada (RAM disponible antes: $m MB)"
+}
+esperar() {   # $1 = minutos
+  local fin=$(( SECONDS + $1 * 60 )) aviso=$(( SECONDS + 25 * 60 )) cada=0
+  until ssh_ok; do
+    [ $SECONDS -lt $fin ] || morir "$VM sin SSH tras $1 min; pantalla: VBoxManage controlvm $VM screenshotpng /tmp/$VM.png"
+    [ "$(info VMState)" = running ] || morir "$VM se apago sola"
+    if [ $SECONDS -ge $cada ]; then echo "$(date +%T) esperando a $VM ($IP)"; cada=$(( SECONDS + 120 )); fi
+    if [ $aviso -gt 0 ] && [ $SECONDS -ge $aviso ]; then aviso=0
+      echo "AVISO mas de 25 min; mira la pantalla: VBoxManage controlvm $VM screenshotpng /tmp/$VM.png"; fi
+    sleep 15
+  done
+  echo "$(date +%T) $VM responde por SSH"
+}
+apagar() {
+  ssh -o BatchMode=yes "root@$IP" poweroff 2>/dev/null || true
+  local fin=$(( SECONDS + 180 ))
+  until [ "$(info VMState)" = poweroff ]; do
+    [ $SECONDS -lt $fin ] || { VBoxManage controlvm "$VM" poweroff; sleep 3; break; }
+    sleep 3
+  done
+}
+instalar() {
+  local medio; medio=$(info '"SATA-1-0"')
+  case $medio in
+    emptydrive|none|"") echo "OK    $VM ya instalado (sin ISO)"; arrancar; esperar 10; return 0 ;;
+    *pve-auto-*) echo "ISO desatendida ya montada en $VM" ;;
+    *) [ "$(info VMState)" = poweroff ] || morir "$VM esta encendida con la ISO original: apagala para preparar la desatendida"
+       iso ;;
+  esac
+  arrancar; esperar 45
+  echo "$(date +%T) instalado; se apaga $VM para retirar la ISO"
+  apagar; expulsar; arrancar; esperar 10
+  echo "LISTO $VM: Proxmox instalado sin atencion"
+}
+
 expulsar() {
   [ "$(info VMState)" = poweroff ] || morir "apaga $VM primero"
   VBoxManage storageattach "$VM" --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive
@@ -154,6 +201,6 @@ expulsar() {
 }
 
 case ${1:-} in
-  crear|datos|iso|expulsar) "$1" ;;
-  *) echo "Uso: $0 crear|datos|iso|expulsar <hq-xal-hv01|hq-xal-hv02>" >&2; exit 2 ;;
+  crear|datos|iso|instalar|expulsar) "$1" ;;
+  *) echo "Uso: $0 crear|datos|iso|instalar|expulsar <hq-xal-hv01|hq-xal-hv02>" >&2; exit 2 ;;
 esac
