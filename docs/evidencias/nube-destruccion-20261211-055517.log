@@ -1,0 +1,554 @@
+# Destruccion de la sede NUBE (C3) - 2026-12-11T05:55:17-06:00
+## recursos antes
+data.azurerm_subscription.actual
+azurerm_linux_virtual_machine.app
+azurerm_network_interface.app
+azurerm_network_security_group.nsg
+azurerm_public_ip.app
+azurerm_resource_group.rg
+azurerm_role_assignment.vm_respaldos
+azurerm_storage_account.respaldos
+azurerm_storage_container.respaldos
+azurerm_storage_management_policy.retencion
+azurerm_subnet.app
+azurerm_subnet.datos
+azurerm_subnet_network_security_group_association.app
+azurerm_virtual_network.vnet
+## tofu destroy
+Acquiring state lock. This may take a few moments...
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+OpenTofu will perform the following actions:
+
+  # azurerm_linux_virtual_machine.app will be destroyed
+  - resource "azurerm_linux_virtual_machine" "app" {
+      - admin_username                                         = "raizadmin" -> null
+      - allow_extension_operations                             = true -> null
+      - bypass_platform_safety_checks_on_user_schedule_enabled = false -> null
+      - computer_name                                          = "nube-app01" -> null
+      - custom_data                                            = (sensitive value) -> null
+      - disable_password_authentication                        = true -> null
+      - disk_controller_type                                   = "SCSI" -> null
+      - encryption_at_host_enabled                             = false -> null
+      - extensions_time_budget                                 = "PT1H30M" -> null
+      - id                                                     = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/virtualMachines/raiz-e01-nube-app01" -> null
+      - location                                               = "northcentralus" -> null
+      - max_bid_price                                          = -1 -> null
+      - name                                                   = "raiz-e01-nube-app01" -> null
+      - network_interface_ids                                  = [
+          - "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkInterfaces/raiz-e01-nube-app01-nic",
+        ] -> null
+      - os_managed_disk_id                                     = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/disks/raiz-e01-nube-app01-disco" -> null
+      - patch_assessment_mode                                  = "ImageDefault" -> null
+      - patch_mode                                             = "ImageDefault" -> null
+      - platform_fault_domain                                  = -1 -> null
+      - priority                                               = "Regular" -> null
+      - private_ip_address                                     = "10.20.1.10" -> null
+      - private_ip_addresses                                   = [
+          - "10.20.1.10",
+        ] -> null
+      - provision_vm_agent                                     = true -> null
+      - public_ip_address                                      = "172.183.19.197" -> null
+      - public_ip_addresses                                    = [
+          - "172.183.19.197",
+        ] -> null
+      - resource_group_name                                    = "raiz-e01-nube-rg" -> null
+      - secure_boot_enabled                                    = false -> null
+      - size                                                   = "Standard_B2ats_v2" -> null
+      - tags                                                   = {
+          - "equipo"      = "e01"
+          - "expira"      = "2026-12-31"
+          - "proyecto"    = "raiz"
+          - "responsable" = "S24013078"
+          - "sitio"       = "nube"
+        } -> null
+      - virtual_machine_id                                     = "fdedeb7b-5c2d-484b-aba0-a83cfe9476ff" -> null
+      - vm_agent_platform_updates_enabled                      = true -> null
+      - vtpm_enabled                                           = false -> null
+
+      - admin_ssh_key {
+          - public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDIU6OglHwDij3bb8oOqGTyclJ5VOYAfCAqsNrKBdnLx raiz-iac" -> null
+          - username   = "raizadmin" -> null
+        }
+
+      - boot_diagnostics {}
+
+      - identity {
+          - identity_ids = [] -> null
+          - principal_id = "e8138a4a-14ee-4335-ae91-cb5bd512e813" -> null
+          - tenant_id    = "3c907651-d8c6-4ca6-a8a4-6a242430e653" -> null
+          - type         = "SystemAssigned" -> null
+        }
+
+      - os_disk {
+          - caching                   = "ReadWrite" -> null
+          - disk_size_gb              = 30 -> null
+          - id                        = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/disks/raiz-e01-nube-app01-disco" -> null
+          - name                      = "raiz-e01-nube-app01-disco" -> null
+          - storage_account_type      = "Standard_LRS" -> null
+          - write_accelerator_enabled = false -> null
+        }
+
+      - source_image_reference {
+          - offer     = "debian-13" -> null
+          - publisher = "Debian" -> null
+          - sku       = "13-gen2" -> null
+          - version   = "latest" -> null
+        }
+    }
+
+  # azurerm_network_interface.app will be destroyed
+  - resource "azurerm_network_interface" "app" {
+      - accelerated_networking_enabled = false -> null
+      - applied_dns_servers            = [] -> null
+      - dns_servers                    = [] -> null
+      - id                             = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkInterfaces/raiz-e01-nube-app01-nic" -> null
+      - internal_domain_name_suffix    = "25ohwcomdr5uxbgtkbkbbhyn4g.ex.internal.cloudapp.net" -> null
+      - ip_forwarding_enabled          = false -> null
+      - location                       = "northcentralus" -> null
+      - mac_address                    = "00-0D-3A-D2-DC-C0" -> null
+      - name                           = "raiz-e01-nube-app01-nic" -> null
+      - private_ip_address             = "10.20.1.10" -> null
+      - private_ip_addresses           = [
+          - "10.20.1.10",
+        ] -> null
+      - resource_group_name            = "raiz-e01-nube-rg" -> null
+      - tags                           = {
+          - "equipo"      = "e01"
+          - "expira"      = "2026-12-31"
+          - "proyecto"    = "raiz"
+          - "responsable" = "S24013078"
+          - "sitio"       = "nube"
+        } -> null
+      - virtual_machine_id             = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/virtualMachines/raiz-e01-nube-app01" -> null
+
+      - ip_configuration {
+          - name                          = "principal" -> null
+          - primary                       = true -> null
+          - private_ip_address            = "10.20.1.10" -> null
+          - private_ip_address_allocation = "Static" -> null
+          - private_ip_address_version    = "IPv4" -> null
+          - public_ip_address_id          = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/publicIPAddresses/raiz-e01-nube-app01-ip" -> null
+          - subnet_id                     = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-app" -> null
+        }
+    }
+
+  # azurerm_network_security_group.nsg will be destroyed
+  - resource "azurerm_network_security_group" "nsg" {
+      - id                  = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkSecurityGroups/raiz-e01-nube-nsg" -> null
+      - location            = "northcentralus" -> null
+      - name                = "raiz-e01-nube-nsg" -> null
+      - resource_group_name = "raiz-e01-nube-rg" -> null
+      - security_rule       = [
+          - {
+              - access                                     = "Allow"
+              - description                                = ""
+              - destination_address_prefix                 = "*"
+              - destination_address_prefixes               = []
+              - destination_application_security_group_ids = []
+              - destination_port_range                     = ""
+              - destination_port_ranges                    = [
+                  - "443",
+                  - "80",
+                ]
+              - direction                                  = "Inbound"
+              - name                                       = "https"
+              - priority                                   = 100
+              - protocol                                   = "Tcp"
+              - source_address_prefix                      = "Internet"
+              - source_address_prefixes                    = []
+              - source_application_security_group_ids      = []
+              - source_port_range                          = "*"
+              - source_port_ranges                         = []
+            },
+          - {
+              - access                                     = "Allow"
+              - description                                = ""
+              - destination_address_prefix                 = "*"
+              - destination_address_prefixes               = []
+              - destination_application_security_group_ids = []
+              - destination_port_range                     = "22"
+              - destination_port_ranges                    = []
+              - direction                                  = "Inbound"
+              - name                                       = "ssh-administracion"
+              - priority                                   = 120
+              - protocol                                   = "Tcp"
+              - source_address_prefix                      = "<IP-ADMIN>/32"
+              - source_address_prefixes                    = []
+              - source_application_security_group_ids      = []
+              - source_port_range                          = "*"
+              - source_port_ranges                         = []
+            },
+          - {
+              - access                                     = "Allow"
+              - description                                = ""
+              - destination_address_prefix                 = "*"
+              - destination_address_prefixes               = []
+              - destination_application_security_group_ids = []
+              - destination_port_range                     = "51820"
+              - destination_port_ranges                    = []
+              - direction                                  = "Inbound"
+              - name                                       = "wireguard-laboratorio"
+              - priority                                   = 110
+              - protocol                                   = "Udp"
+              - source_address_prefix                      = "Internet"
+              - source_address_prefixes                    = []
+              - source_application_security_group_ids      = []
+              - source_port_range                          = "*"
+              - source_port_ranges                         = []
+            },
+        ] -> null
+      - tags                = {
+          - "equipo"      = "e01"
+          - "expira"      = "2026-12-31"
+          - "proyecto"    = "raiz"
+          - "responsable" = "S24013078"
+          - "sitio"       = "nube"
+        } -> null
+    }
+
+  # azurerm_public_ip.app will be destroyed
+  - resource "azurerm_public_ip" "app" {
+      - allocation_method       = "Static" -> null
+      - ddos_protection_mode    = "VirtualNetworkInherited" -> null
+      - domain_name_label       = "raiz-e01-trazabilidad" -> null
+      - fqdn                    = "raiz-e01-trazabilidad.northcentralus.cloudapp.azure.com" -> null
+      - id                      = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/publicIPAddresses/raiz-e01-nube-app01-ip" -> null
+      - idle_timeout_in_minutes = 4 -> null
+      - ip_address              = "172.183.19.197" -> null
+      - ip_tags                 = {} -> null
+      - ip_version              = "IPv4" -> null
+      - location                = "northcentralus" -> null
+      - name                    = "raiz-e01-nube-app01-ip" -> null
+      - resource_group_name     = "raiz-e01-nube-rg" -> null
+      - sku                     = "Standard" -> null
+      - sku_tier                = "Regional" -> null
+      - tags                    = {
+          - "equipo"      = "e01"
+          - "expira"      = "2026-12-31"
+          - "proyecto"    = "raiz"
+          - "responsable" = "S24013078"
+          - "sitio"       = "nube"
+        } -> null
+      - zones                   = [] -> null
+    }
+
+  # azurerm_resource_group.rg will be destroyed
+  - resource "azurerm_resource_group" "rg" {
+      - id       = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg" -> null
+      - location = "northcentralus" -> null
+      - name     = "raiz-e01-nube-rg" -> null
+      - tags     = {
+          - "equipo"      = "e01"
+          - "expira"      = "2026-12-31"
+          - "proyecto"    = "raiz"
+          - "responsable" = "S24013078"
+          - "sitio"       = "nube"
+        } -> null
+    }
+
+  # azurerm_role_assignment.vm_respaldos will be destroyed
+  - resource "azurerm_role_assignment" "vm_respaldos" {
+      - id                   = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa/blobServices/default/containers/respaldos/providers/Microsoft.Authorization/roleAssignments/ca442e2d-6880-1b12-e57e-4c57824cad75" -> null
+      - name                 = "ca442e2d-6880-1b12-e57e-4c57824cad75" -> null
+      - principal_id         = "e8138a4a-14ee-4335-ae91-cb5bd512e813" -> null
+      - principal_type       = "ServicePrincipal" -> null
+      - role_definition_id   = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/providers/Microsoft.Authorization/roleDefinitions/ba92f5b4-2d11-453d-a403-e96b0029c9fe" -> null
+      - role_definition_name = "Storage Blob Data Contributor" -> null
+      - scope                = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa/blobServices/default/containers/respaldos" -> null
+    }
+
+  # azurerm_storage_account.respaldos will be destroyed
+  - resource "azurerm_storage_account" "respaldos" {
+      - access_tier                       = "Hot" -> null
+      - account_kind                      = "StorageV2" -> null
+      - account_replication_type          = "LRS" -> null
+      - account_tier                      = "Standard" -> null
+      - allow_nested_items_to_be_public   = false -> null
+      - cross_tenant_replication_enabled  = false -> null
+      - default_to_oauth_authentication   = false -> null
+      - dns_endpoint_type                 = "Standard" -> null
+      - https_traffic_only_enabled        = true -> null
+      - id                                = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa" -> null
+      - infrastructure_encryption_enabled = false -> null
+      - is_hns_enabled                    = false -> null
+      - large_file_share_enabled          = false -> null
+      - local_user_enabled                = true -> null
+      - location                          = "northcentralus" -> null
+      - min_tls_version                   = "TLS1_2" -> null
+      - name                              = "raize01nube5cd8fa" -> null
+      - nfsv3_enabled                     = false -> null
+      - primary_access_key                = (sensitive value) -> null
+      - primary_blob_connection_string    = (sensitive value) -> null
+      - primary_blob_endpoint             = "https://raize01nube5cd8fa.blob.core.windows.net/" -> null
+      - primary_blob_host                 = "raize01nube5cd8fa.blob.core.windows.net" -> null
+      - primary_connection_string         = (sensitive value) -> null
+      - primary_dfs_endpoint              = "https://raize01nube5cd8fa.dfs.core.windows.net/" -> null
+      - primary_dfs_host                  = "raize01nube5cd8fa.dfs.core.windows.net" -> null
+      - primary_file_endpoint             = "https://raize01nube5cd8fa.file.core.windows.net/" -> null
+      - primary_file_host                 = "raize01nube5cd8fa.file.core.windows.net" -> null
+      - primary_location                  = "northcentralus" -> null
+      - primary_queue_endpoint            = "https://raize01nube5cd8fa.queue.core.windows.net/" -> null
+      - primary_queue_host                = "raize01nube5cd8fa.queue.core.windows.net" -> null
+      - primary_table_endpoint            = "https://raize01nube5cd8fa.table.core.windows.net/" -> null
+      - primary_table_host                = "raize01nube5cd8fa.table.core.windows.net" -> null
+      - primary_web_endpoint              = "https://raize01nube5cd8fa.z14.web.core.windows.net/" -> null
+      - primary_web_host                  = "raize01nube5cd8fa.z14.web.core.windows.net" -> null
+      - public_network_access_enabled     = true -> null
+      - queue_encryption_key_type         = "Service" -> null
+      - resource_group_name               = "raiz-e01-nube-rg" -> null
+      - secondary_access_key              = (sensitive value) -> null
+      - secondary_connection_string       = (sensitive value) -> null
+      - sftp_enabled                      = false -> null
+      - shared_access_key_enabled         = true -> null
+      - table_encryption_key_type         = "Service" -> null
+      - tags                              = {
+          - "equipo"      = "e01"
+          - "expira"      = "2026-12-31"
+          - "proyecto"    = "raiz"
+          - "responsable" = "S24013078"
+          - "sitio"       = "nube"
+        } -> null
+
+      - blob_properties {
+          - change_feed_enabled           = false -> null
+          - change_feed_retention_in_days = 0 -> null
+          - last_access_time_enabled      = false -> null
+          - versioning_enabled            = false -> null
+        }
+
+      - queue_properties {
+          - hour_metrics {
+              - enabled               = false -> null
+              - include_apis          = false -> null
+              - retention_policy_days = 0 -> null
+              - version               = "1.0" -> null
+            }
+          - logging {
+              - delete                = false -> null
+              - read                  = false -> null
+              - retention_policy_days = 0 -> null
+              - version               = "1.0" -> null
+              - write                 = false -> null
+            }
+          - minute_metrics {
+              - enabled               = false -> null
+              - include_apis          = false -> null
+              - retention_policy_days = 0 -> null
+              - version               = "1.0" -> null
+            }
+        }
+
+      - share_properties {
+          - retention_policy {
+              - days = 7 -> null
+            }
+        }
+    }
+
+  # azurerm_storage_container.respaldos will be destroyed
+  - resource "azurerm_storage_container" "respaldos" {
+      - container_access_type             = "private" -> null
+      - default_encryption_scope          = "$account-encryption-key" -> null
+      - encryption_scope_override_enabled = true -> null
+      - has_immutability_policy           = false -> null
+      - has_legal_hold                    = false -> null
+      - id                                = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa/blobServices/default/containers/respaldos" -> null
+      - metadata                          = {} -> null
+      - name                              = "respaldos" -> null
+      - resource_manager_id               = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa/blobServices/default/containers/respaldos" -> null
+      - storage_account_id                = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa" -> null
+      - url                               = "https://raize01nube5cd8fa.blob.core.windows.net/respaldos" -> null
+    }
+
+  # azurerm_storage_management_policy.retencion will be destroyed
+  - resource "azurerm_storage_management_policy" "retencion" {
+      - id                 = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa/managementPolicies/default" -> null
+      - storage_account_id = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa" -> null
+
+      - rule {
+          - enabled = true -> null
+          - name    = "borrar-30-dias" -> null
+
+          - actions {
+              - base_blob {
+                  - auto_tier_to_hot_from_cool_enabled                             = false -> null
+                  - delete_after_days_since_creation_greater_than                  = -1 -> null
+                  - delete_after_days_since_last_access_time_greater_than          = -1 -> null
+                  - delete_after_days_since_modification_greater_than              = 30 -> null
+                  - tier_to_archive_after_days_since_creation_greater_than         = -1 -> null
+                  - tier_to_archive_after_days_since_last_access_time_greater_than = -1 -> null
+                  - tier_to_archive_after_days_since_last_tier_change_greater_than = -1 -> null
+                  - tier_to_archive_after_days_since_modification_greater_than     = -1 -> null
+                  - tier_to_cold_after_days_since_creation_greater_than            = -1 -> null
+                  - tier_to_cold_after_days_since_last_access_time_greater_than    = -1 -> null
+                  - tier_to_cold_after_days_since_modification_greater_than        = -1 -> null
+                  - tier_to_cool_after_days_since_creation_greater_than            = -1 -> null
+                  - tier_to_cool_after_days_since_last_access_time_greater_than    = -1 -> null
+                  - tier_to_cool_after_days_since_modification_greater_than        = -1 -> null
+                }
+            }
+
+          - filters {
+              - blob_types   = [
+                  - "blockBlob",
+                ] -> null
+              - prefix_match = [
+                  - "respaldos/",
+                ] -> null
+            }
+        }
+    }
+
+  # azurerm_subnet.app will be destroyed
+  - resource "azurerm_subnet" "app" {
+      - address_prefixes                              = [
+          - "10.20.1.0/24",
+        ] -> null
+      - default_outbound_access_enabled               = true -> null
+      - id                                            = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-app" -> null
+      - name                                          = "raiz-e01-nube-app" -> null
+      - private_endpoint_network_policies             = "Disabled" -> null
+      - private_link_service_network_policies_enabled = true -> null
+      - resource_group_name                           = "raiz-e01-nube-rg" -> null
+      - service_endpoint_policy_ids                   = [] -> null
+      - service_endpoints                             = [] -> null
+      - virtual_network_name                          = "raiz-e01-nube-vnet" -> null
+    }
+
+  # azurerm_subnet.datos will be destroyed
+  - resource "azurerm_subnet" "datos" {
+      - address_prefixes                              = [
+          - "10.20.2.0/24",
+        ] -> null
+      - default_outbound_access_enabled               = true -> null
+      - id                                            = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-datos" -> null
+      - name                                          = "raiz-e01-nube-datos" -> null
+      - private_endpoint_network_policies             = "Disabled" -> null
+      - private_link_service_network_policies_enabled = true -> null
+      - resource_group_name                           = "raiz-e01-nube-rg" -> null
+      - service_endpoint_policy_ids                   = [] -> null
+      - service_endpoints                             = [
+          - "Microsoft.Storage",
+        ] -> null
+      - virtual_network_name                          = "raiz-e01-nube-vnet" -> null
+    }
+
+  # azurerm_subnet_network_security_group_association.app will be destroyed
+  - resource "azurerm_subnet_network_security_group_association" "app" {
+      - id                        = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-app" -> null
+      - network_security_group_id = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkSecurityGroups/raiz-e01-nube-nsg" -> null
+      - subnet_id                 = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-app" -> null
+    }
+
+  # azurerm_virtual_network.vnet will be destroyed
+  - resource "azurerm_virtual_network" "vnet" {
+      - address_space                  = [
+          - "10.20.0.0/16",
+        ] -> null
+      - dns_servers                    = [] -> null
+      - flow_timeout_in_minutes        = 0 -> null
+      - guid                           = "097bdce7-1ccc-4b7f-84d3-5054109f0df6" -> null
+      - id                             = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet" -> null
+      - location                       = "northcentralus" -> null
+      - name                           = "raiz-e01-nube-vnet" -> null
+      - private_endpoint_vnet_policies = "Disabled" -> null
+      - resource_group_name            = "raiz-e01-nube-rg" -> null
+      - subnet                         = [
+          - {
+              - address_prefixes                              = [
+                  - "10.20.1.0/24",
+                ]
+              - default_outbound_access_enabled               = true
+              - delegation                                    = []
+              - id                                            = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-app"
+              - name                                          = "raiz-e01-nube-app"
+              - private_endpoint_network_policies             = "Disabled"
+              - private_link_service_network_policies_enabled = true
+              - route_table_id                                = ""
+              - security_group                                = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkSecurityGroups/raiz-e01-nube-nsg"
+              - service_endpoint_policy_ids                   = []
+              - service_endpoints                             = []
+            },
+          - {
+              - address_prefixes                              = [
+                  - "10.20.2.0/24",
+                ]
+              - default_outbound_access_enabled               = true
+              - delegation                                    = []
+              - id                                            = "/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-datos"
+              - name                                          = "raiz-e01-nube-datos"
+              - private_endpoint_network_policies             = "Disabled"
+              - private_link_service_network_policies_enabled = true
+              - route_table_id                                = ""
+              - security_group                                = ""
+              - service_endpoint_policy_ids                   = []
+              - service_endpoints                             = [
+                  - "Microsoft.Storage",
+                ]
+            },
+        ] -> null
+      - tags                           = {
+          - "equipo"      = "e01"
+          - "expira"      = "2026-12-31"
+          - "proyecto"    = "raiz"
+          - "responsable" = "S24013078"
+          - "sitio"       = "nube"
+        } -> null
+    }
+
+Plan: 0 to add, 0 to change, 13 to destroy.
+
+Changes to Outputs:
+  - cuenta_respaldos = "raize01nube5cd8fa" -> null
+  - fqdn             = "raiz-e01-trazabilidad.northcentralus.cloudapp.azure.com" -> null
+  - ip_publica       = "172.183.19.197" -> null
+  - url_portal       = "https://raiz-e01-trazabilidad.northcentralus.cloudapp.azure.com" -> null
+  - wg_endpoint      = "172.183.19.197:51820" -> null
+azurerm_subnet_network_security_group_association.app: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-app]
+azurerm_role_assignment.vm_respaldos: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa/blobServices/default/containers/respaldos/providers/Microsoft.Authorization/roleAssignments/ca442e2d-6880-1b12-e57e-4c57824cad75]
+azurerm_subnet.datos: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-datos]
+azurerm_storage_management_policy.retencion: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa/managementPolicies/default]
+azurerm_storage_management_policy.retencion: Destruction complete after 1s
+azurerm_role_assignment.vm_respaldos: Destruction complete after 3s
+azurerm_linux_virtual_machine.app: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Compute/virtualMachines/raiz-e01-nube-app01]
+azurerm_subnet_network_security_group_association.app: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...01-nube-vnet/subnets/raiz-e01-nube-app, 10s elapsed]
+azurerm_subnet.datos: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...-nube-vnet/subnets/raiz-e01-nube-datos, 10s elapsed]
+azurerm_subnet.datos: Destruction complete after 11s
+azurerm_linux_virtual_machine.app: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...te/virtualMachines/raiz-e01-nube-app01, 10s elapsed]
+azurerm_subnet_network_security_group_association.app: Destruction complete after 15s
+azurerm_network_security_group.nsg: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkSecurityGroups/raiz-e01-nube-nsg]
+azurerm_linux_virtual_machine.app: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...te/virtualMachines/raiz-e01-nube-app01, 20s elapsed]
+azurerm_network_security_group.nsg: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...etworkSecurityGroups/raiz-e01-nube-nsg, 10s elapsed]
+azurerm_network_security_group.nsg: Destruction complete after 11s
+azurerm_linux_virtual_machine.app: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...te/virtualMachines/raiz-e01-nube-app01, 30s elapsed]
+azurerm_linux_virtual_machine.app: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...te/virtualMachines/raiz-e01-nube-app01, 40s elapsed]
+azurerm_linux_virtual_machine.app: Destruction complete after 43s
+azurerm_storage_container.respaldos: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa/blobServices/default/containers/respaldos]
+azurerm_network_interface.app: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/networkInterfaces/raiz-e01-nube-app01-nic]
+azurerm_storage_container.respaldos: Destruction complete after 1s
+azurerm_storage_account.respaldos: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Storage/storageAccounts/raize01nube5cd8fa]
+azurerm_storage_account.respaldos: Destruction complete after 2s
+azurerm_network_interface.app: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...workInterfaces/raiz-e01-nube-app01-nic, 10s elapsed]
+azurerm_network_interface.app: Destruction complete after 11s
+azurerm_subnet.app: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet/subnets/raiz-e01-nube-app]
+azurerm_public_ip.app: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/publicIPAddresses/raiz-e01-nube-app01-ip]
+azurerm_public_ip.app: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...blicIPAddresses/raiz-e01-nube-app01-ip, 10s elapsed]
+azurerm_subnet.app: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...01-nube-vnet/subnets/raiz-e01-nube-app, 10s elapsed]
+azurerm_subnet.app: Destruction complete after 11s
+azurerm_virtual_network.vnet: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg/providers/Microsoft.Network/virtualNetworks/raiz-e01-nube-vnet]
+azurerm_public_ip.app: Destruction complete after 11s
+azurerm_virtual_network.vnet: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...ork/virtualNetworks/raiz-e01-nube-vnet, 10s elapsed]
+azurerm_virtual_network.vnet: Destruction complete after 11s
+azurerm_resource_group.rg: Destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-5d6ff13fc34b/resourceGroups/raiz-e01-nube-rg]
+azurerm_resource_group.rg: Still destroying... [id=/subscriptions/84bbdebf-fcaa-4fb0-b3aa-...3fc34b/resourceGroups/raiz-e01-nube-rg, 10s elapsed]
+azurerm_resource_group.rg: Destruction complete after 11s
+
+Destroy complete! Resources: 13 destroyed.
+## recursos despues (debe quedar vacio)
+## grupo de recursos en Azure
+false
+duracion: 128 s
