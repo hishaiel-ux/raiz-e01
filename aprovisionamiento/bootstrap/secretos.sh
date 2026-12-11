@@ -19,11 +19,22 @@ poner() {   # $1 = variable, $2 = linea completa 'export VAR=...'
   echo "CAMBIO $1 (valor no mostrado)"
 }
 
+# TF_VAR_ssh_public_key debe ser una llave que ESTE equipo puede usar (ssh-agent o LLAVE_PUB): si el archivo se
+# copio de otro equipo, las VMs reciben una llave ajena y todo SSH posterior falla (laptop, 10-12).
+llave_propia() {
+  local var mias
+  var=$( ( set +u; # shellcheck disable=SC1090
+           . "$F"; printf '%s\n' "${TF_VAR_ssh_public_key:-}" ) | ssh-keygen -lf - 2>/dev/null | awk '{print $2}')
+  mias=$( { ssh-add -L 2>/dev/null || true; cat "$LLAVE_PUB" 2>/dev/null || true; } | ssh-keygen -lf - 2>/dev/null | awk '{print $2}')
+  [ -n "$var" ] && grep -qxF "$var" <<<"$mias"
+}
+
 comprobar() {
   local v f=0
   [ -f "$F" ] || { echo "FALTA $F"; return 1; }
   [ "$(stat -c %a "$F")" = 600 ] || { echo "FALLA permisos de $F (deben ser 600)"; f=1; }
   for v in $VARS; do if falta "$v"; then echo "FALTA $v"; f=1; else echo "OK    $v"; fi; done
+  if ! falta TF_VAR_ssh_public_key && ! llave_propia; then echo "FALLA TF_VAR_ssh_public_key no es una llave de este equipo"; f=1; fi
   return $f
 }
 
@@ -47,6 +58,9 @@ completar() {
   fi
   # shellcheck disable=SC1090
   ( set +u; . "$F" ) || morir "$F no se puede cargar con bash"
+  llave_propia || morir "TF_VAR_ssh_public_key de $F no es una llave de este equipo (¿archivo copiado de otro?).
+       Las VMs la recibirian y no se podria entrar. Corrigela sin mostrarla:
+       sed -i \"s|^export TF_VAR_ssh_public_key=.*|export TF_VAR_ssh_public_key=\\\"\$(cat $LLAVE_PUB)\\\"|\" $F"
   echo "OK    $F completo salvo lo que diga 'comprobar' (el token de la API lo agrega pve.sh api)"
 }
 
