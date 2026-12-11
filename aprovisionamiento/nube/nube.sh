@@ -69,7 +69,15 @@ plan() { requisitos >/dev/null || morir "faltan requisitos (nube.sh requisitos)"
 esperar_vm() {
   echo "esperando SSH y cloud-init en $(salida ip_publica)..."
   for _ in $(seq 60); do en_nube true 2>/dev/null && break; sleep 10; done
-  en_nube 'sudo cloud-init status --wait >/dev/null; cloud-init status' || morir "cloud-init no termino bien"
+  # rc 2 = "degraded done": solo errores recuperables (en Azure, el sondeo de IMDS reprovisiondata da 404 a
+  # veces; laptop, 11-12). Se acepta si "errors: []"; cualquier error real detiene.
+  local st rc=0
+  st=$(en_nube 'sudo cloud-init status --wait >/dev/null; cloud-init status --long') || rc=$?
+  if [ "$rc" -eq 0 ]; then echo "OK    cloud-init terminado"
+  elif [ "$rc" -eq 2 ] && grep -q '^errors: \[\]' <<<"$st"; then
+    echo "AVISO cloud-init terminado con $(grep -c '^\s*- ' <<<"$st") aviso(s) recuperable(s), sin errores:"
+    grep -E '^\s*- ' <<<"$st" | sort -u | cut -c1-160
+  else printf '%s\n' "$st"; morir "cloud-init no termino bien (rc=$rc)"; fi
 }
 
 vpn() {
