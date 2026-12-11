@@ -4,6 +4,7 @@
 # Uso: CONFIRMO=1 CONFIRMO_RAID=1 aprovisionamiento/reconstruir.sh   (o make reconstruir)
 #   NAS_SYS_GB / NAS_RAID_GB   discos del NAS en equipos con poco espacio (p. ej. 10 y 40)
 #   PORTAL=lab|nube            donde se valida el portal; por defecto nube si hay estado de la nube, si no lab
+#   PARALELO=1                 VMs que OpenTofu crea a la vez (1 por defecto: evita congelar hv01 en equipos justos)
 # Cada paso guarda su tiempo; el resumen final queda en docs/evidencias/reconstruccion-<fecha>.txt (sin secretos).
 set -euo pipefail
 RAIZ=$(cd "$(dirname "$0")/.." && pwd)
@@ -20,6 +21,8 @@ if [ -z "${PORTAL:-}" ]; then
   if [ -s aprovisionamiento/nube/terraform.tfstate ]; then PORTAL=nube; else PORTAL=lab; fi
 fi
 export PORTAL
+# Una VM a la vez en make up (ver PARALELO en el Makefile); en un equipo holgado: PARALELO=10.
+export PARALELO=${PARALELO:-1}
 
 EVID="docs/evidencias/reconstruccion-$(date +%Y%m%d-%H%M).txt"
 declare -a RES=()

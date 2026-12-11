@@ -5,6 +5,9 @@ SECRETS ?= $(HOME)/.raiz_secrets.env
 # Donde vive el portal de trazabilidad: nube (Azure, por defecto) o lab (copia de contingencia en ctl01).
 PORTAL ?= nube
 PVE     := root@10.10.15.10
+# VMs que OpenTofu crea a la vez. 1 = una por una: en la laptop (Intel, VirtualBox anidado) crear ctl01 y ldap01 a la
+# vez congelo hv01 dos veces; arrancadas con 60 s de diferencia corrieron estables. 'make reconstruir' usa 1.
+PARALELO ?= 10
 BOOT    := aprovisionamiento/bootstrap
 .PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap reconstruir isos herramientas servicios validar estado as-built contexto \
         portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga
@@ -41,7 +44,7 @@ init:
 > source $(SECRETS) && cd $(IAC) && tofu init -input=false
 
 up: doctor init
-> source $(SECRETS) && cd $(IAC) && tofu apply -auto-approve -input=false
+> source $(SECRETS) && cd $(IAC) && tofu apply -auto-approve -input=false -parallelism=$(PARALELO)
 > $(IAC)/llaves-host.sh
 > $(MAKE) ha
 
