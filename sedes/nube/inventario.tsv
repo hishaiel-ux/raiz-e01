@@ -1,0 +1,22 @@
+# Inventario de Gatus para la arquitectura distribuida (sedes/LEEME.md). Gatus corre en la nube (hub): ve a las
+# cuatro sedes por el tunel y detecta la caida de cualquiera. Separado por tabuladores; formato en configuracion/monitoreo.
+# El portal y Keycloak (URL publica) los agrega sedes/nube/monitoreo.sh.
+# nombre	grupo	destino
+hq-xal-gw01	xalapa	icmp://10.10.1.1
+hq-xal-ctl01-dns	xalapa	dns://10.10.1.20/mail.lab.litoralcafe.mx
+hq-xal-ldap01-ldaps	xalapa	tcp://10.10.1.10:636
+ben-coa-nas01-smb	xalapa	tcp://10.10.1.12:445
+ben-coa-gw01	coatepec	icmp://10.10.17.1
+ben-coa-mail01-smtp	coatepec	tcp://10.10.17.10:25
+ben-coa-mail01-submission	coatepec	tcp://10.10.17.10:587
+ben-coa-mail01-imap	coatepec	tcp://10.10.17.10:143
+ben-coa-mail01-dns	coatepec	dns://10.10.17.10/mail.lab.litoralcafe.mx
+ben-hua-gw01	huatusco	icmp://10.10.33.1
+ben-hua-srv01-dns	huatusco	dns://10.10.33.10/mail.lab.litoralcafe.mx
+ben-hua-srv01-ldaps	huatusco	tcp://10.10.33.10:636
+ben-hua-srv01-grafana	huatusco	http://10.10.33.10:3000/api/health
+ben-cor-gw01	cordoba	icmp://10.10.49.1
+ben-cor-dc01	cordoba	icmp://10.10.49.10
+ben-cor-dc01-ldap	cordoba	tcp://10.10.49.10:389
+ben-cor-dc01-dns	cordoba	dns://10.10.49.10/ad.litoralcafe.mx
+nube-keycloak	nube	http://10.20.1.10:9000/health/ready
