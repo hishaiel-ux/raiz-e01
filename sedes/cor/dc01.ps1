@@ -68,6 +68,14 @@ switch ($Paso) {
   'post' {
     Remove-Item 'C:\raiz\reiniciar.txt' -ErrorAction SilentlyContinue
     Import-Module ActiveDirectory, DnsServer
+    # Tras el reinicio de la promocion, AD Web Services tarda unos minutos: sin esto los Get-AD* fallan en silencio.
+    $fin = (Get-Date).AddMinutes(10)
+    while ($true) {
+      try { Get-ADDomain -ErrorAction Stop | Out-Null; break } catch {
+        if ((Get-Date) -gt $fin) { throw "Active Directory no responde tras 10 min: $_" }
+        Write-Output 'esperando a AD Web Services...'; Start-Sleep 15
+      }
+    }
     $dns = (Get-DnsClientServerAddress -InterfaceIndex $nic.ifIndex -AddressFamily IPv4).ServerAddresses
     if (($dns -join ',') -ne "127.0.0.1,$Gw") { Set-DnsClientServerAddress -InterfaceIndex $nic.ifIndex -ServerAddresses '127.0.0.1', $Gw; Cambio 'DNS del DC: 127.0.0.1 y el router' }
     # El router de la sede reenvia int./lab.litoralcafe.mx a los DNS internos (con conmutacion) y el resto a Internet.

@@ -9,7 +9,7 @@ cambios=0
 cambio() { echo "CAMBIO: $*"; cambios=$((cambios+1)); }
 dpkg-query -W -f='${db:Status-Abbrev}' rsync 2>/dev/null | grep -q '^ii' || {
   apt-get update -q; DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends rsync; cambio "paquete rsync"; }
-id replica >/dev/null 2>&1 || { useradd -m -s /bin/sh replica; cambio "usuario replica"; }
+id replica >/dev/null 2>&1 || { useradd -m -s /bin/sh -p '*' replica; cambio "usuario replica"; }
 install -d -m 700 -o replica -g replica "$D" /home/replica/.ssh
 if [ "${PASO:-preparar}" = autorizar ]; then
   llave=$(head -n1)

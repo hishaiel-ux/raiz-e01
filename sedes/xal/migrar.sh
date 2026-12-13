@@ -7,7 +7,8 @@
 #        idp01    quita idp01 (102) de HA y la detiene (Keycloak pasa a la nube; los datos siguen en el disco)
 #        nas      IP de clientes del NAS 10.10.17.12 -> 10.10.1.12 y Samba/ctl01 a la nueva IP
 #        gw01     gw01 deja las VLAN de las otras sedes (17/33/49 y 18/34/50): las sirven sus propios routers
-#        ctl01    detiene en ctl01 el correo y Gatus (se mudan a Coatepec y a la nube; datos intactos)
+#        ctl01    detiene en ctl01 el correo y Gatus (se mudan a Coatepec y a la nube; datos intactos) y deja
+#                 ctl01 como DNS secundario (copia de Coatepec por AXFR)
 #        hv02     apaga hv02 (CONFIRMO_HV02=1): libera 4,6 GB; el clúster sigue con quorum (hv01 + QDevice)
 #      sedes/xal/migrar.sh todo           perfil idp01 nas gw01 ctl01 (hv02 aparte, por ser apagar un nodo)
 # Reversible: 'RAIZ_MODO=' en equipo.env y volver a correr gw01.sh configurar, nas01 (interfaces.antes-distribuido)
@@ -30,7 +31,8 @@ Orden y efecto (nada se borra):
   2. idp01   -> ha-manager remove vm:102; qm stop 102  (OpenTofu la destruira en el proximo 'make up': confirmalo entonces)
   3. nas     -> NAS: 10.10.1.12/24 via 10.10.1.1 (en caliente; gestion 10.10.15.12 intacta); Samba y respaldo de ctl01 a la IP nueva
   4. gw01    -> sin VLAN 17/33/49/18/34/50 (cambia /etc/network/interfaces de gw01)
-  5. ctl01   -> docker compose down de correo y monitoreo en ctl01 (compose.yaml -> compose.yaml.distribuido)
+  5. ctl01   -> docker compose down de correo y monitoreo en ctl01 (compose.yaml -> compose.yaml.distribuido);
+                DNS secundario en 10.10.1.20 (enlaces.sh dns-xalapa)
   6. hv02    -> poweroff de hv02 (CONFIRMO_HV02=1)
 Despues: make nube-up (crea el hub y Keycloak en la nube), git push de sedes/nube/hub.conf, y cuando las sedes
 esten arriba: sedes/xal/enlaces.sh todo.
@@ -82,7 +84,8 @@ ctl01() {
       cd $b; if docker compose version >/dev/null 2>&1; then DC="docker compose"; else DC=docker-compose; fi
       sudo -n $DC down && sudo -n mv compose.yaml compose.yaml.distribuido && echo "CAMBIO $b detenido (compose.yaml.distribuido)"
     done; free -m | sed -n 2p'
-  echo "Siguiente: DNS de ctl01 como copia del primario de Coatepec -> sedes/xal/enlaces.sh dns-xalapa"
+  # Sin hueco de DNS: 10.10.1.20 sigue respondiendo (int. y externo al momento; lab. cuando Coatepec este arriba).
+  CONFIRMO=1 "$SEDES/xal/enlaces.sh" dns-xalapa
 }
 
 hv02() {

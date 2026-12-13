@@ -20,7 +20,9 @@ services:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/keycloak
       KC_HOSTNAME: "${KC_PUBLICO:?}"            # https://<fqdn>/sso
-      KC_HOSTNAME_ADMIN: "http://${RAIZ_IP:?}:8080/sso"   # consola de administracion solo por el tunel
+      # Consola de administracion solo por tunel SSH (ssh -L 8080:10.20.1.10:8080): el navegador exige un contexto
+      # seguro (HTTPS o localhost) para la consola, asi que http://10.20.1.10 no serviria.
+      KC_HOSTNAME_ADMIN: "http://localhost:8080/sso"
       KC_HTTP_RELATIVE_PATH: "/sso"
       KC_HTTP_MANAGEMENT_RELATIVE_PATH: "/"     # /health/ready en :9000 sin prefijo
       KC_PROXY_HEADERS: "xforwarded"            # detras de Caddy (TLS de Let's Encrypt)

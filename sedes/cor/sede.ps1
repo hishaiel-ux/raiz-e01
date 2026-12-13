@@ -91,7 +91,9 @@ function Mac-Nueva { '080027' + ('{0:X6}' -f (Get-Random -Maximum 0xFFFFFF)) }
 function Con-Puntos([string]$m) { ($m.ToLower() -replace '(..)(?!$)', '$1:') }
 
 # ---------- SSH (OpenSSH de Windows) ----------
-$SshO = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'StrictHostKeyChecking=accept-new', '-o', "UserKnownHostsFile=$KH")
+# "~/": ssh lo expande solo. Con la ruta completa, un usuario con espacios (C:\Users\Juan Perez) la romperia: ssh
+# separa UserKnownHostsFile por espacios. $KH (ruta completa) queda para ssh-keygen -R -f.
+$SshO = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UserKnownHostsFile=~/.ssh/known_hosts_raiz_sedes')
 function En-Ip([string]$Ip, [string]$Cmd) {
   $s = & ssh.exe @SshO "raizadmin@$Ip" $Cmd 2>&1
   if ($LASTEXITCODE -ne 0) { throw "ssh $Ip fallo: $($s | Out-String)" }
@@ -264,8 +266,10 @@ ethernets:
   Write-Host "CAMBIO $GW creada y encendida"
   Esperar-Ssh $GwIp 10 $GW
   En-Ip $GwIp 'cloud-init status --wait >/dev/null 2>&1; s=$?; [ $s -eq 0 ] || [ $s -eq 2 ]' | Out-Null
-  VB storageattach $GW --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive | Out-Null
-  VB-Silencioso closemedium dvd "$dir\semilla.iso" | Out-Null; Remove-Item "$dir\semilla.iso" -ErrorAction SilentlyContinue
+  # El invitado bloquea la bandeja: --forceunmount. Solo se borra el ISO si se expulso (puesto y borrado, la VM no arranca).
+  if (VB-Silencioso storageattach $GW --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive --forceunmount) {
+    VB-Silencioso closemedium dvd "$dir\semilla.iso" | Out-Null; Remove-Item "$dir\semilla.iso" -ErrorAction SilentlyContinue
+  } else { Write-Host "AVISO no pude expulsar la semilla de $GW (queda puesta; no estorba)" }
   Write-Host "OK    $GW lista en $GwIp"
 }
 
@@ -296,7 +300,7 @@ function Contrasena-Admin {
   if (Test-Path $AdminPw) { return }
   New-Item -ItemType Directory -Force $Cfg | Out-Null
   $c = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'.ToCharArray()
-  $p = -join (1..16 | ForEach-Object { $c | Get-Random }) + 'a7K!'     # cumple la complejidad de Windows
+  $p = (-join (1..16 | ForEach-Object { $c | Get-Random })) + 'a7K!'   # cumple la complejidad de Windows
   Escribir-Texto $AdminPw $p; Proteger $AdminPw
   Write-Host "CAMBIO contrasena de Administrator en $AdminPw (solo tu usuario; no se muestra)"
 }
@@ -335,7 +339,7 @@ function Crear-Dc {
   VB storageattach $DC --storagectl SATA --port 0 --device 0 --type hdd --medium "$dir\$DC.vdi" --nonrotational on | Out-Null
   VB storageattach $DC --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive | Out-Null
   # Administrator con la contrasena del archivo; Guest Additions para configurar sin red (guestcontrol).
-  VB unattended install $DC --iso=$WinIso --image-index=$Indice --user=Administrator --user-password-file=$AdminPw `
+  VB unattended install $DC --iso=$WinIso --image-index=$Indice --user=Administrator --user-password-file=$AdminPw --admin-password-file=$AdminPw `
     --full-user-name=Administrator --hostname="$DC.ad.litoralcafe.mx" --install-additions --country=MX --start-vm=headless | Out-Null
   Write-Host "CAMBIO $DC instalandose (20-40 min). Se espera a que responda..."
   Esperar-Invitado 90
@@ -380,8 +384,13 @@ function Validar {
 
 function Alcance {
   if ((Estado $GW) -ne 'running') { Write-Host "--    $GW apagada"; return }
-  $c = "hs=`$(sudo -n wg show wg0 latest-handshakes 2>/dev/null | awk '{print `$2}'); if [ `"`${hs:-0}`" -gt 0 ]; then echo `"OK    tunel: handshake hace `$(( `$(date +%s) - hs )) s`"; else echo 'FALLA tunel sin handshake'; fi; " +
-       "for d in $($Red.HUB_IP):hub 10.10.1.1:xalapa 10.10.17.1:coatepec 10.10.33.1:huatusco $($DcIp):dc01; do if ping -c1 -W3 `${d%%:*} >/dev/null 2>&1; then echo `"OK    alcanza `${d#*:}`"; else echo `"--    no alcanza `${d#*:}`"; fi; done"
+  # Solo comillas simples: Windows PowerShell 5.1 no escapa las comillas dobles internas al pasar argumentos a
+  # ssh.exe, y el comando llegaria roto. ('' dentro de una cadena simple de PowerShell es una comilla simple.)
+  $c = 'hs=$(sudo -n wg show wg0 latest-handshakes 2>/dev/null | awk ''{print $2}''); ' +
+       'if [ ${hs:-0} -gt 0 ]; then printf ''OK    tunel: handshake hace %s s\n'' $(( $(date +%s) - hs )); else echo FALLA tunel sin handshake; fi; ' +
+       'for d in HUBIP:hub 10.10.1.1:xalapa 10.10.17.1:coatepec 10.10.33.1:huatusco DCIP:dc01; do ' +
+       'if ping -c1 -W3 ${d%%:*} >/dev/null 2>&1; then printf ''OK    alcanza %s\n'' ${d#*:}; else printf -- ''--    no alcanza %s\n'' ${d#*:}; fi; done'
+  $c = $c.Replace('HUBIP', $Red.HUB_IP).Replace('DCIP', $DcIp)
   En-Ip $GwIp $c
 }
 

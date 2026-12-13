@@ -4,7 +4,7 @@
 # otras sedes ya tienen tunel (sedes/<sede>/sede.sh estado). Idempotentes; se pueden repetir.
 # Uso: sedes/xal/enlaces.sh ldap-replica      replica LDAP de solo lectura en ben-hua-srv01 (syncrepl sobre LDAPS)
 #      sedes/xal/enlaces.sh respaldo-replica  segunda copia diaria de los respaldos del NAS en ben-hua-srv01 (rsync)
-#      sedes/xal/enlaces.sh dns-xalapa        ctl01 sirve una copia de las zonas del primario (mail01 de Coatepec)
+#      sedes/xal/enlaces.sh dns-xalapa        ctl01 como DNS secundario (AXFR de mail01; ya lo hace migrar.sh ctl01)
 #      sedes/xal/enlaces.sh monitoreo         Gatus en la nube con la cuenta de correo de Coatepec
 #      sedes/xal/enlaces.sh todo              los cuatro, en ese orden (CONFIRMO=1)
 # Acceso: la llave del responsable debe estar en sedes/llaves/ (las VMs de las sedes la autorizan al crearse);
@@ -80,13 +80,12 @@ REMOTO
 
 dns_xalapa() {
   confirmar
-  echo "== ctl01: copia de las zonas de mail01 (Coatepec)"
-  en_sede $MAIL 'sudo -n tar -C /opt/raiz/correo/coredns -cf - $(cd /opt/raiz/correo/coredns && ls *.zone)' \
-    | en_ctl 'umask 022; rm -rf /tmp/raiz-zonas; mkdir /tmp/raiz-zonas; tar -C /tmp/raiz-zonas -xf -'
+  echo "== ctl01: DNS secundario (lab. por AXFR de mail01 $MAIL, int. del repositorio)"
   local tmp; tmp=$(en_ctl mktemp -d)
   en_ctl "cat > $tmp/compose.yaml" < "$RAIZ/contenedores/dns/compose.yaml"
+  en_ctl "cat > $tmp/int.litoralcafe.mx.zone" < "$RAIZ/contenedores/correo/int.litoralcafe.mx.zone"
   en_ctl "cat > $tmp/secundario.sh" < "$RAIZ/configuracion/dns/secundario.sh"
-  en_ctl "sudo -n env ORIGEN=$tmp ZONAS=/tmp/raiz-zonas DNS_IP=10.10.1.20 bash $tmp/secundario.sh; r=\$?; rm -rf $tmp /tmp/raiz-zonas; exit \$r"
+  en_ctl "sudo -n env ORIGEN=$tmp PRIMARIO=$MAIL DNS_IP=10.10.1.20 bash $tmp/secundario.sh; r=\$?; rm -rf $tmp; exit \$r"
 }
 
 monitoreo() {

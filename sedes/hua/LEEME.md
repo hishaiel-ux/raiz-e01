@@ -16,17 +16,18 @@ sedes/hua/sede.sh crear
 sedes/hua/sede.sh configurar     # escribe sedes/hua/wg.pub
 git add sedes/llaves sedes/hua/wg.pub && git commit -m "hua: llave y wg.pub" && git push
 ```
-Cuando existan `sedes/nube/hub.conf` y el correo de Coatepec:
+Cuando exista `sedes/nube/hub.conf`:
 ```bash
-git pull && sedes/hua/sede.sh configurar
-sedes/hua/sede.sh ruta           # tu anfitrión llega a mail01 de Coatepec para copiar las zonas DNS
+git pull && sedes/hua/sede.sh configurar    # el túnel sube
 sedes/hua/sede.sh servicios      # DNS secundario, Grafana y destino de respaldos
 ```
+El DNS secundario copia `lab.litoralcafe.mx` de mail01 (Coatepec) por transferencia de zona y reintenta solo si Coatepec aún no está. No necesitas entrar a Coatepec ni que tu llave esté allá.
 La **réplica LDAP** y la **copia de respaldos** las enciende el responsable de Xalapa (`sedes/xal/enlaces.sh`), porque necesitan ldap01 y el NAS. Después: `sedes/hua/sede.sh validar`.
 
 ## Día de la demo
 `sedes/hua/sede.sh encender`. Grafana: `http://10.10.33.10:3000` (tras `ruta`), botón «Sign in with Keycloak».
 
 ## Supuestos
+- CoreDNS (`secondary`) reintenta la primera transferencia hasta que el primario responde y conserva la zona si luego el primario se cae. Si srv01 se reinicia mientras Coatepec está caído, `lab.` no responde hasta que Coatepec vuelva (`int.` sí, porque sale del repositorio).
 - Grafana acepta un cliente OIDC público (PKCE) sin secreto. Si exige secreto, hay que poner `MON_PUBLICO=false` en `sedes/nube/identidad.sh` y copiar el secreto a `/opt/raiz/grafana/grafana.env` (`GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`).
 - `rrsync` viene en el paquete `rsync` de Debian 13 (`/usr/bin/rrsync`).

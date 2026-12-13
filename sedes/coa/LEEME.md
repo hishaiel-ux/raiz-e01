@@ -10,7 +10,7 @@ cp ~/.ssh/id_ed25519.pub sedes/llaves/coa-<tu-nombre>.pub    # antes de crear la
 echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf     # si 'requisitos' lo pide
 sudo apt install -y xorriso                                     # disco semilla de cloud-init
 sedes/coa/sede.sh requisitos
-sedes/coa/sede.sh precarga       # imagen Debian 13 (~450 MB, SHA512 verificada)
+sedes/coa/sede.sh precarga       # imagen Debian 13 (~310 MB, SHA512 verificada)
 sedes/coa/sede.sh redes
 sedes/coa/sede.sh crear          # 2 VMs en 1-3 min
 sedes/coa/sede.sh configurar     # router; escribe sedes/coa/wg.pub
@@ -19,7 +19,7 @@ git add sedes/llaves sedes/coa/wg.pub && git commit -m "coa: llave y wg.pub" && 
 Cuando el responsable publique `sedes/nube/hub.conf`:
 ```bash
 git pull && sedes/coa/sede.sh configurar    # el túnel sube
-sedes/coa/sede.sh servicios                 # correo + DNS (descarga docker-mailserver la primera vez)
+sedes/coa/sede.sh servicios                 # correo + DNS (~6 min la primera vez: baja Docker y docker-mailserver)
 sedes/coa/sede.sh validar                   # alcance a las otras sedes + 13 pruebas de correo
 ```
 O todo de una vez: `sedes/coa/sede.sh todo`.

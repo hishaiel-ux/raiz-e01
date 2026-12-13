@@ -1,6 +1,6 @@
 # RAÍZ distribuido: una sede por equipo, unidas por la nube
 
-**Estado (12-12-2026): propuesto, scripts escritos y SIN EJECUTAR.** Se revisaron con `bash -n` y ShellCheck. Los `.ps1` no tienen ninguna prueba. Cada integrante depura su parte en su equipo, como se acordó. El laboratorio de un solo equipo (`make reconstruir`, 64/64) sigue funcionando igual mientras no se defina `RAIZ_MODO=distribuido`.
+**Estado (13-12-2026): propuesto.** Validado en la laptop del responsable (VirtualBox 7.2.22, sede Coatepec de prueba): `precarga` (309 MB, SHA512), `redes`, `crear` (2 VMs listas en menos de 1 min), `configurar` (router en 25 s, `cambios=0` al repetir), `apagar` y `encender` (31 s), que `wg-quick` levanta con un hub ficticio y envía el primer handshake, `servicios` de Coatepec (6 min 16 s la primera vez; correo 13/13), la transferencia de zona `lab.` y el DNS secundario (copia, reintento solo y recuperación a los 4 s cuando vuelve el primario). **Sin probar:** el túnel con el hub real, Huatusco, los enlaces de Xalapa, la nube distribuida y todo Córdoba (los `.ps1` no se han ejecutado nunca). Cada integrante depura su parte en su equipo, como se acordó. El laboratorio de un solo equipo (`make reconstruir`, 64/64) sigue funcionando igual mientras no se defina `RAIZ_MODO=distribuido`.
 
 ## Idea
 
@@ -57,7 +57,7 @@ Los routers consultan el DNS en este orden: Coatepec, Huatusco y Xalapa. Si uno 
 ## Orden de arranque
 
 **Una vez, en casa** (aquí se descarga todo lo pesado, así el hotspot no gasta datos):
-1. Cada integrante: `git pull`, deja su llave en `sedes/llaves/` y sigue el `LEEME.md` de su sede (`precarga`, `redes`, `crear`, `configurar`). Luego hace commit y push de `sedes/<sede>/wg.pub`.
+1. Cada integrante: `git pull` **antes de `crear`** (trae la llave del responsable, que sus VMs autorizan para los enlaces), deja su propia llave en `sedes/llaves/` y sigue el `LEEME.md` de su sede (`precarga`, `redes`, `crear`, `configurar`). Luego hace commit y push de `sedes/<sede>/wg.pub`.
 2. Responsable (Xalapa): `sedes/xal/migrar.sh` y `make nube-up` (crea el hub y agrega los `wg.pub` que ya estén en el repositorio). Después hace commit y push de `sedes/nube/hub.conf`. Si llega un `wg.pub` nuevo: `make nube-hub`.
 3. Cada integrante: `git pull` y `configurar` (el túnel sube), luego `servicios`.
 4. Responsable: `CONFIRMO=1 sedes/xal/enlaces.sh todo` (réplica LDAP, copia de respaldos, DNS de ctl01 y monitoreo).
@@ -66,7 +66,7 @@ Los routers consultan el DNS en este orden: Coatepec, Huatusco y Xalapa. Si uno 
 
 ## Datos móviles
 
-En el hotspot solo pasa tráfico entre sedes (LDAP, DNS, monitoreo, correo: unos MB por hora) y el portal. Las imágenes (Debian ~450 MB, Windows ~6 GB, contenedores) se bajan en `precarga` y `servicios`, en casa.
+En el hotspot solo pasa tráfico entre sedes (LDAP, DNS, monitoreo, correo: unos MB por hora) y el portal. Las imágenes (Debian ~310 MB, Windows ~6 GB, contenedores) se bajan en `precarga` y `servicios`, en casa.
 
 ## Supuestos (se depuran en cada equipo)
 

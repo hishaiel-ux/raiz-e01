@@ -78,8 +78,8 @@ precarga() {
   [ -f "$BASE_VDI" ] && { echo "OK    ya existe $BASE_VDI"; return 0; }
   install -d "$IMAGENES"
   local tar=$IMAGENES/$DEBIAN_IMG.tar.xz sumas=$IMAGENES/SHA512SUMS
-  paso "descargando $DEBIAN_URL/$DEBIAN_IMG.tar.xz (~450 MB; reanuda si se corta)"
-  curl -fL --retry 3 -C - -o "$tar" "$DEBIAN_URL/$DEBIAN_IMG.tar.xz"
+  paso "descargando $DEBIAN_URL/$DEBIAN_IMG.tar.xz (~310 MB; reanuda si se corta)"
+  curl -fL --retry 3 -C - --progress-bar -o "$tar" "$DEBIAN_URL/$DEBIAN_IMG.tar.xz"
   curl -fsSL -o "$sumas" "$DEBIAN_URL/SHA512SUMS"
   local esperada; esperada=$(awk -v f="$DEBIAN_IMG.tar.xz" '$2==f {print $1}' "$sumas")
   [ -n "$esperada" ] || morir "SHA512SUMS no lista $DEBIAN_IMG.tar.xz"
@@ -106,7 +106,11 @@ redes() {
   if VBoxManage list dhcpservers | grep -q "HostInterfaceNetworking-$n"; then
     VBoxManage dhcpserver remove --interface="$n" && echo "CAMBIO DHCP de VirtualBox quitado de $n"
   fi
-  ip link show "$n" 2>/dev/null | grep -q 'state DOWN' && { sudo ip link set "$n" up; echo "CAMBIO $n levantada"; } || true
+  # VirtualBox la levanta al encender la primera VM; si quedo DOWN tras reiniciar el anfitrion, se intenta con sudo.
+  if ip link show "$n" 2>/dev/null | grep -q 'state DOWN'; then
+    if sudo ip link set "$n" up 2>/dev/null; then echo "CAMBIO $n levantada"
+    else echo "INFO  $n esta DOWN: VirtualBox la levanta al encender una VM (o: sudo ip link set $n up)"; fi
+  fi
 }
 
 mac_nueva() { printf '080027%06X' $(( (RANDOM << 9 ^ RANDOM) & 0xFFFFFF )); }
@@ -199,10 +203,15 @@ crear_una() {   # $1 = corto
 
 quitar_semilla() {   # despues del primer arranque la semilla sobra (cloud-init no la vuelve a leer)
   local vm dir; vm=$(nombre_vm "$1"); dir=$(dirname "$(vbox_info "$vm" CfgFile)")
-  [ -f "$dir/semilla.iso" ] || return 0
-  VBoxManage storageattach "$vm" --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive 2>/dev/null || true
-  VBoxManage closemedium dvd "$dir/semilla.iso" 2>/dev/null || true
-  rm -f "$dir/semilla.iso"
+  [ "$(vbox_info "$vm" '"SATA-1-0"')" = "$dir/semilla.iso" ] || return 0
+  # El invitado bloquea la bandeja: sin --forceunmount la expulsion falla. Solo se borra el ISO si ya no esta
+  # puesto; borrarlo puesto impediria arrancar la VM la proxima vez (medio inaccesible).
+  if VBoxManage storageattach "$vm" --storagectl SATA --port 1 --device 0 --type dvddrive --medium emptydrive --forceunmount >/dev/null 2>&1; then
+    VBoxManage closemedium dvd "$dir/semilla.iso" >/dev/null 2>&1 || true
+    rm -f "$dir/semilla.iso"
+  else
+    echo "AVISO no pude expulsar la semilla de $vm (queda puesta; no estorba)"
+  fi
 }
 
 listo() {   # espera SSH y cloud-init de una VM
@@ -214,12 +223,12 @@ listo() {   # espera SSH y cloud-init de una VM
 }
 
 crear() {
-  local t0=$SECONDS n _r _c _d _o
+  local t0=$SECONDS n
   if [ -n "$VM_ARG" ]; then crear_una "$VM_ARG"; listo "$VM_ARG"; return; fi
   # El router primero: los demas salen a Internet y resuelven DNS por el.
   crear_una gw01
-  while read -r n _r _c _d _o; do [ "$n" = gw01 ] || crear_una "$n"; done < <(vms)
-  while read -r n _r _c _d _o; do listo "$n"; done < <(vms)
+  for n in $(nombres); do [ "$n" = gw01 ] || crear_una "$n"; done
+  for n in $(nombres); do listo "$n"; done
   echo "VMs de $NOMBRE listas en $(( SECONDS - t0 )) s"
 }
 
@@ -257,14 +266,18 @@ alcance() {   # desde el router: hub, routers de las otras sedes y DNS interno
     if [ \"\${hs:-0}\" -gt 0 ]; then echo \"OK    tunel: handshake hace \$(( \$(date +%s) - hs )) s\"; else echo 'FALLA tunel sin handshake'; fi
     for d in $HUB_IP:hub 10.10.1.1:xalapa 10.10.17.1:coatepec 10.10.33.1:huatusco 10.10.49.1:cordoba; do
       if ping -c1 -W3 \${d%%:*} >/dev/null 2>&1; then echo \"OK    alcanza \${d#*:} (\${d%%:*})\"; else echo \"--    no alcanza \${d#*:} (\${d%%:*})\"; fi
-    done
-    getent hosts mail.lab.litoralcafe.mx >/dev/null && echo 'OK    DNS interno (mail.lab.litoralcafe.mx)' || echo '--    DNS interno sin respuesta'"
+    done"
+  # El DNS de la sede (dnsmasq en el router) se prueba desde un servidor, que lo usa como resolvedor.
+  local srv; srv=$(vms | awk '$1 != "gw01" {print $1; exit}')
+  [ -n "$srv" ] && [ "$(estado_vm "$(nombre_vm "$srv")")" = running ] || return 0
+  if en_vm "$srv" 'timeout 8 getent hosts mail.lab.litoralcafe.mx' >/dev/null 2>&1; then echo "OK    DNS de la sede resuelve mail.lab.litoralcafe.mx (desde $srv)"
+  else echo "--    DNS de la sede no resuelve mail.lab.litoralcafe.mx (desde $srv)"; fi
 }
 
 estado() {
-  local n _r _c _d _o vm
+  local n vm
   paso "VMs de $NOMBRE"
-  while read -r n _r _c _d _o; do vm=$(nombre_vm "$n"); printf '  %-16s %-10s %s\n' "$vm" "$(estado_vm "$vm")" "$(ip_vm "$n")"; done < <(vms)
+  for n in $(nombres); do vm=$(nombre_vm "$n"); printf '  %-16s %-10s %s\n' "$vm" "$(estado_vm "$vm")" "$(ip_vm "$n")"; done
   [ "$(estado_vm "$(nombre_vm gw01)")" = running ] || return 0
   paso "alcance desde el router"
   alcance || true
@@ -276,28 +289,32 @@ validar() {
 }
 
 encender() {
-  local n _r _c _d _o vm
+  local n vm
   redes
-  while read -r n _r _c _d _o; do
-    vm=$(nombre_vm "$n"); [ "$n" = gw01 ] || continue
+  # El router primero: los servidores salen y resuelven por el.
+  for n in gw01 $(nombres | grep -vx gw01); do
+    vm=$(nombre_vm "$n")
     [ "$(estado_vm "$vm")" = running ] || { VBoxManage startvm "$vm" --type headless >/dev/null; echo "encendida $vm"; }
-  done < <(vms)
-  while read -r n _r _c _d _o; do
-    vm=$(nombre_vm "$n"); [ "$n" != gw01 ] || continue
-    [ "$(estado_vm "$vm")" = running ] || { VBoxManage startvm "$vm" --type headless >/dev/null; echo "encendida $vm"; }
-  done < <(vms)
-  while read -r n _r _c _d _o; do esperar_ssh "$(ip_vm "$n")" 5 "$(nombre_vm "$n")"; done < <(vms)
+  done
+  for n in $(nombres); do esperar_ssh "$(ip_vm "$n")" 5 "$(nombre_vm "$n")"; done
   estado
 }
 
 apagar() {
-  local n _r _c _d _o vm
-  while read -r n _r _c _d _o; do
+  local n vm
+  for n in $(nombres); do
     vm=$(nombre_vm "$n"); [ "$n" != gw01 ] || continue
     [ "$(estado_vm "$vm")" != running ] || { VBoxManage controlvm "$vm" acpipowerbutton; echo "apagando $vm"; }
-  done < <(vms)
+  done
   sleep 20
   vm=$(nombre_vm gw01); [ "$(estado_vm "$vm")" != running ] || { VBoxManage controlvm "$vm" acpipowerbutton; echo "apagando $vm"; }
+  local fin=$((SECONDS + 120)) quedan
+  while :; do
+    quedan=$(for n in $(nombres); do [ "$(estado_vm "$(nombre_vm "$n")")" != running ] || echo "$n"; done)
+    [ -n "$quedan" ] || { echo "OK    sede apagada"; return 0; }
+    [ $SECONDS -lt $fin ] || { echo "AVISO siguen encendidas: $quedan (VBoxManage controlvm <vm> poweroff)"; return 1; }
+    sleep 3
+  done
 }
 
 ruta() {

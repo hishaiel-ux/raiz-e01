@@ -8,7 +8,7 @@ servicios_desplegar() {
   paso "correo y DNS en $(nombre_vm mail01) ($CORREO_IP)"
   local tmp; tmp=$(en_vm mail01 mktemp -d)
   tar -C "$RAIZ/contenedores/correo" -cf - compose.yaml mail.conf int.litoralcafe.mx.zone | en_vm mail01 "tar -C $tmp -xf -"
-  script_en "$CORREO_IP" "$RAIZ/configuracion/correo/remoto.sh" ORIGEN="$tmp" RAIZ_IP="$CORREO_IP"
+  script_en "$CORREO_IP" "$RAIZ/configuracion/correo/remoto.sh" ORIGEN="$tmp" RAIZ_IP="$CORREO_IP" TRANSFERIR=1
   en_vm mail01 "rm -rf $tmp; free -m | sed -n 2p"
 }
 
