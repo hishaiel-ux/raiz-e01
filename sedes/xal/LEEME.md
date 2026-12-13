@@ -8,7 +8,8 @@ Además de tu sede administras la nube (hub, Keycloak, portal, Gatus) y los enla
 ## Pasar a la arquitectura distribuida (una vez)
 ```bash
 sedes/xal/migrar.sh plan                     # solo lectura: qué cambia y estado actual
-CONFIRMO=1 sedes/xal/migrar.sh todo          # perfil, idp01 fuera de HA y detenida, NAS a 10.10.1.12, gw01 sin VLAN de otras sedes, ctl01 sin correo ni Gatus
+CONFIRMO=1 sedes/xal/migrar.sh todo          # perfil, idp01 fuera de HA y detenida, NAS a 10.10.1.12, gw01 sin VLAN de otras sedes,
+                                             # ctl01 sin correo ni Gatus y como DNS secundario (sin hueco de DNS)
 CONFIRMO=1 CONFIRMO_HV02=1 sedes/xal/migrar.sh hv02    # apaga hv02 (cuando idp01 ya esté detenida)
 make check                                   # con TF_VAR_deshabilitar el plan quiere destruir 102: revísalo y decide (regla 5)
 ```
@@ -29,6 +30,8 @@ CONFIRMO=1 sedes/xal/enlaces.sh todo         # réplica LDAP -> srv01, copia de 
 sedes/nube/identidad.sh validar              # 8 pruebas de Keycloak (en la nube) y Grafana (en Huatusco)
 sedes/nube/monitoreo.sh validar              # todas las comprobaciones de Gatus en verde
 ```
+
+Los enlaces entran a srv01 y mail01 con tu llave (`sedes/llaves/xal-responsable.pub`). Los compañeros tienen que hacer `git pull` **antes** de `crear`, para que sus VMs la autoricen; si no, agrégala a mano en `~raizadmin/.ssh/authorized_keys` de esa VM.
 
 ## Día de la demo
 Enciende como siempre: gw01, NAS y hv01 (sin hv02). Después: `make nube-hub-estado` y `sedes/nube/monitoreo.sh validar`.

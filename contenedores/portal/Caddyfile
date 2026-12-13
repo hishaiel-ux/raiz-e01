@@ -7,14 +7,12 @@
 {$PORTAL_SITIO} {
 	encode gzip
 	header Strict-Transport-Security "max-age=31536000"
-	# Distribuido: Keycloak en la misma VM bajo /sso (nombre publico "sso", F p.7). La consola de administracion
-	# solo desde redes privadas (tunel). Sin KC_UPSTREAM (laboratorio) /sso no lleva a nada.
-	@kcadmin {
-		path /sso/admin*
-		not remote_ip private_ranges
-	}
-	respond @kcadmin 403
+	# Distribuido: Keycloak en la misma VM bajo /sso (nombre publico "sso", F p.7). Sin KC_UPSTREAM (laboratorio)
+	# /sso no lleva a nada. La consola de administracion no se publica: respond va DENTRO del handle porque Caddy
+	# ordena 'handle' antes que 'respond' (fuera, nunca se aplicaria). Se usa por un tunel SSH (sedes/nube/LEEME.md).
 	handle /sso/* {
+		@kcadmin path /sso/admin /sso/admin/*
+		respond @kcadmin 403
 		reverse_proxy {$KC_UPSTREAM}
 	}
 	handle {

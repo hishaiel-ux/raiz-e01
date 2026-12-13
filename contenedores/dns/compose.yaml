@@ -1,5 +1,6 @@
-# DNS secundario (CoreDNS) con copia de las zonas del primario (ben-coa-mail01): int.litoralcafe.mx y
-# lab.litoralcafe.mx. Lo usan ben-hua-srv01 y hq-xal-ctl01 en la arquitectura distribuida (sedes/LEEME.md).
+# DNS secundario (CoreDNS) de la arquitectura distribuida (sedes/LEEME.md), en ben-hua-srv01 y hq-xal-ctl01:
+# lab.litoralcafe.mx por AXFR del primario (ben-coa-mail01) e int.litoralcafe.mx del archivo del repositorio.
+# Corefile y zona los escribe configuracion/dns/secundario.sh.
 name: raiz-dns
 
 services:

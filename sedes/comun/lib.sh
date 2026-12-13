@@ -31,6 +31,9 @@ cargar_sede() {   # $1 = coa | hua | cor | <otra con sedes/<x>/sede.conf>
 
 # Lista de VMs de la sede: "nombre ram cpus disco octeto" por linea
 vms() { tr ',' '\n' <<<"$VMS" | tr ':' ' '; }
+# Nombres cortos de las VMs. En bucles que llaman a ssh o VBoxManage se usa "for n in $(nombres)", no
+# "while read ... < <(vms)": ssh lee la entrada estandar y se comeria el resto de la lista.
+nombres() { vms | awk '{print $1}'; }
 vm_dato() {   # $1 = nombre corto (gw01), $2 = campo (ram|cpus|disco|octeto)
   local n r c d o
   while read -r n r c d o; do

@@ -10,6 +10,7 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 : "${RED:?}" "${SITIO:?}" "${WG_IP:?}" "${LAN_MAC:?}" "${NAT_MAC:?}" "${DNS_INTERNOS:?}" "${DNS_AD:?}"
 DNS_EXTERNOS=${DNS_EXTERNOS:-1.1.1.1}
 WG_MTU=${WG_MTU:-1380}
+HUB_IP=${HUB_IP:-${WG_IP%.*}.1}
 WG=wg0
 DIR=/etc/wireguard
 cambios=0
@@ -120,6 +121,9 @@ if [ -n "${HUB_ENDPOINT:-}" ] && [ -n "${HUB_PUBKEY:-}" ]; then
 Address = $WG_IP/24
 MTU = $WG_MTU
 PostUp = wg set %i private-key $DIR/raiz.key
+# Primer paquete hacia el hub: dispara el handshake aunque la sede no tenga trafico propio (si no, el hub no
+# conoce la direccion de esta sede y no puede alcanzarla hasta que algo salga de aqui).
+PostUp = ping -c1 -W2 $HUB_IP >/dev/null 2>&1 || true
 
 [Peer]
 # hub en Azure (nube-app01): reenvia entre sedes

@@ -108,12 +108,16 @@ EOF
 )
 escribir "$BASE/coredns/$DOM.zone" 644 <<<"$zona_lab" || true
 escribir "$BASE/coredns/int.litoralcafe.mx.zone" 644 < "$ORIGEN/int.litoralcafe.mx.zone" || true
+# TRANSFERIR=1 (distribuido, mail01 de Coatepec): los secundarios (Huatusco y ctl01) copian la zona por AXFR.
+# Sin la variable el Corefile queda igual que siempre.
+transf=""
+[ "${TRANSFERIR:-0}" = 1 ] && transf=$'\n    transfer {\n        to *\n    }'
 escribir "$BASE/coredns/Corefile" 644 <<EOF || true
 $DOM:53 {
     bind $RAIZ_IP
     file /etc/coredns/$DOM.zone
     reload 10s
-    log
+    log$transf
 }
 int.litoralcafe.mx:53 {
     bind $RAIZ_IP

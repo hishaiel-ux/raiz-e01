@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2016  # comandos que se expanden en srv01
 # Servicios de Huatusco (los carga sedes/comun/sede.sh). srv01 es el "espejo" de las otras sedes:
-#   - DNS secundario: copia de las zonas del primario (mail01 de Coatepec)
+#   - DNS secundario: lab.litoralcafe.mx por AXFR de mail01 (Coatepec) e int.litoralcafe.mx del repositorio
 #   - Grafana con inicio de sesion por Keycloak (en la nube)
 #   - destino de la segunda copia de los respaldos del NAS (la envia el NAS: sedes/xal/enlaces.sh)
 #   - replica LDAP de solo lectura (la configura el responsable de Xalapa: sedes/xal/enlaces.sh ldap-replica)
@@ -9,18 +9,12 @@ SRV_IP=$RED.10
 PRIMARIO_DNS=10.10.17.10
 
 servicios_desplegar() {
-  paso "DNS secundario en $(nombre_vm srv01)"
-  # Las zonas son publicas (registros DNS). Si el primario aun no responde, se omite sin error.
-  if en_ip "$PRIMARIO_DNS" 'test -d /opt/raiz/correo/coredns' 2>/dev/null; then
-    en_ip "$PRIMARIO_DNS" 'sudo -n tar -C /opt/raiz/correo/coredns -cf - $(cd /opt/raiz/correo/coredns && ls *.zone)' \
-      | en_vm srv01 'umask 022; rm -rf /tmp/raiz-zonas; mkdir /tmp/raiz-zonas; tar -C /tmp/raiz-zonas -xf -'
-    local tmp; tmp=$(en_vm srv01 mktemp -d)
-    en_vm srv01 "cat > $tmp/compose.yaml" < "$RAIZ/contenedores/dns/compose.yaml"
-    script_en "$SRV_IP" "$RAIZ/configuracion/dns/secundario.sh" ORIGEN="$tmp" ZONAS=/tmp/raiz-zonas DNS_IP="$SRV_IP"
-    en_vm srv01 "rm -rf $tmp /tmp/raiz-zonas"
-  else
-    echo "AVISO el primario $PRIMARIO_DNS no responde (ruta? sedes/hua/sede.sh ruta; Coatepec encendido?): DNS secundario pendiente"
-  fi
+  paso "DNS secundario en $(nombre_vm srv01) (copia de $PRIMARIO_DNS por AXFR; no necesita SSH a Coatepec)"
+  local tmp; tmp=$(en_vm srv01 mktemp -d)
+  tar -C "$RAIZ/contenedores" -cf - dns/compose.yaml correo/int.litoralcafe.mx.zone \
+    | en_vm srv01 "tar -C $tmp -xf - && mv $tmp/dns/compose.yaml $tmp/correo/int.litoralcafe.mx.zone $tmp/"
+  script_en "$SRV_IP" "$RAIZ/configuracion/dns/secundario.sh" ORIGEN="$tmp" PRIMARIO="$PRIMARIO_DNS" DNS_IP="$SRV_IP"
+  en_vm srv01 "rm -rf $tmp"
 
   paso "Grafana en $(nombre_vm srv01) (SSO con Keycloak de la nube)"
   if [ -n "${KC_PUBLICO:-}" ]; then
