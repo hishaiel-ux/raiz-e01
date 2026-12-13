@@ -155,6 +155,13 @@ if [ -n "${MAC_NAT:-}" ]; then
   nat=$(printf '\n# NAT de gestion (bootstrap): sin puerta de enlace\nauto %s\niface %s inet static\n    address %s\n' "$N" "$N" "$NAT_IP")
 fi
 [ -f /etc/network/interfaces.orig ] || cp /etc/network/interfaces /etc/network/interfaces.orig
+# SEDE_VLAN=0: IP sin etiqueta en el trunk (VLAN 1 de Xalapa, arquitectura distribuida); si no, subinterfaz etiquetada.
+if [ "$SEDE_VLAN" = 0 ]; then
+  sede=$(printf 'auto %s\niface %s inet static\n    address %s\n    gateway %s\n' "$T" "$T" "$SEDE_IP" "$GW")
+else
+  sede=$(printf 'auto %s\niface %s inet manual\n\nauto %s.%s\niface %s.%s inet static\n    address %s\n    gateway %s\n' \
+    "$T" "$T" "$T" "$SEDE_VLAN" "$T" "$SEDE_VLAN" "$SEDE_IP" "$GW")
+fi
 reiniciar=0
 if escribir /etc/network/interfaces <<EOF
 source /etc/network/interfaces.d/*
@@ -168,13 +175,7 @@ iface $A inet static
     address $ADMIN_IP
 
 # TRUNK
-auto $T
-iface $T inet manual
-
-auto $T.$SEDE_VLAN
-iface $T.$SEDE_VLAN inet static
-    address $SEDE_IP
-    gateway $GW
+$sede
 $nat
 EOF
 then reiniciar=1; fi

@@ -34,6 +34,19 @@ if [ ${#faltan[@]} -gt 0 ]; then
   cambio "paquetes: ${faltan[*]}"
 fi
 
+# RAIZ_MODO=distribuido (sedes/LEEME.md): Coatepec, Huatusco y Cordoba tienen su propio router en otro equipo;
+# gw01 solo sirve a Xalapa (VLAN 1 y usuarios VLAN 2) y las otras sedes se alcanzan por el hub de la nube.
+if [ "${RAIZ_MODO:-}" = distribuido ]; then VLANS="2"; SEDES_DHCP="2:xalapa"; QUITAR="17 33 49 18 34 50"
+else VLANS="17 33 49 2 18 34 50"; SEDES_DHCP="2:xalapa 18:coatepec 34:huatusco 50:cordoba"; QUITAR=""; fi
+# Mismo texto que la version de un solo equipo (sin cambios al repetir): linea en blanco entre estrofas.
+estrofas=""
+for v in $VLANS; do
+  estrofas+=$'\n'
+  [ "$v" = 2 ] && estrofas+=$'# Usuarios por sede (F p.6): VLAN = tercer octeto\n'
+  estrofas+="auto $T.$v"$'\n'"iface $T.$v inet static"$'\n'"    address 10.10.$v.1/24"$'\n'
+done
+estrofas=${estrofas%$'\n'}
+
 escribir /etc/modules-load.d/8021q.conf <<<'8021q' || true
 modprobe 8021q
 
@@ -52,49 +65,25 @@ iface $N inet dhcp
 auto $T
 iface $T inet static
     address 10.10.1.1/24
-
-auto $T.17
-iface $T.17 inet static
-    address 10.10.17.1/24
-
-auto $T.33
-iface $T.33 inet static
-    address 10.10.33.1/24
-
-auto $T.49
-iface $T.49 inet static
-    address 10.10.49.1/24
-
-# Usuarios por sede (F p.6): VLAN = tercer octeto
-auto $T.2
-iface $T.2 inet static
-    address 10.10.2.1/24
-
-auto $T.18
-iface $T.18 inet static
-    address 10.10.18.1/24
-
-auto $T.34
-iface $T.34 inet static
-    address 10.10.34.1/24
-
-auto $T.50
-iface $T.50 inet static
-    address 10.10.50.1/24
+$estrofas
 EOF
 then
   # Sin cortes: no se baja nada; ifup solo levanta lo que aun no existe (la NAT no se toca).
-  for i in "$T" "$T.17" "$T.33" "$T.49" "$T.2" "$T.18" "$T.34" "$T.50"; do
+  for i in "$T" $(for v in $VLANS; do echo "$T.$v"; done); do
     ip link show "$i" >/dev/null 2>&1 || ifup "$i"
   done
 fi
+# Distribuido: las VLAN de las otras sedes se retiran (sus redes viven ahora en otro equipo y llegan por el tunel).
+for v in $QUITAR; do
+  if ip link show "$T.$v" >/dev/null 2>&1; then ip link delete "$T.$v"; cambio "VLAN $v retirada (la sirve su propio router)"; fi
+done
 
 # DHCP solo en las VLAN de usuarios, rango .100-.250 (F p.6); DNS del laboratorio en ctl01.
 dhcp=$(printf 'port=0
 bind-dynamic
 dhcp-authoritative
 ')
-for v in 2:xalapa 18:coatepec 34:huatusco 50:cordoba; do
+for v in $SEDES_DHCP; do
   n=${v%%:*} s=${v#*:}
   dhcp+=$(printf '
 interface=%s.%s

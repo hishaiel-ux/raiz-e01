@@ -17,6 +17,11 @@ GW=(env VM=hq-xal-gw01 SSH_PORT=2201 "$RAIZ/aprovisionamiento/bootstrap/gw01/gw0
 morir() { echo "ERROR: $*" >&2; exit 1; }
 # shellcheck disable=SC1090
 [ -f "$SECRETS" ] && . "$SECRETS"
+# Perfil del equipo (RAIZ_MODO=distribuido: la nube es el hub de las 4 sedes, sedes/LEEME.md)
+# shellcheck disable=SC1091
+[ ! -f "$HOME/.config/raiz/equipo.env" ] || . "$HOME/.config/raiz/equipo.env"
+DISTRIBUIDO=0
+if [ "${RAIZ_MODO:-}" = distribuido ]; then DISTRIBUIDO=1; export RAIZ_MODO TF_VAR_gw01_redes=10.10.0.0/20; fi
 tf() { (cd "$AQUI" && tofu "$@"); }
 
 # ---------- Lo que depende del equipo se deduce aqui (antes estaba fijo o a mano: laptop, 11-12) ----------
@@ -84,12 +89,15 @@ vpn() {
   local pub; pub=$(en_nube "sudo sh -c 'wg pubkey < /etc/wireguard/nube.key'")
   [ -n "$pub" ] || morir "sin llave WireGuard en la nube"
   NUBE_ENDPOINT=$(salida wg_endpoint) NUBE_PUBKEY=$pub "${GW[@]}" vpn
-  echo "comprobando el tunel desde la nube hacia Keycloak (10.10.1.11:8080)..."
+  local prueba='curl -fsS -m 5 -o /dev/null http://10.10.1.11:8080/realms/litoralcafe' destino="Keycloak (10.10.1.11:8080)"
+  # Distribuido: Keycloak vive en la nube; se prueba LDAPS de ldap01, que es lo que la nube necesita de Xalapa.
+  [ "$DISTRIBUIDO" = 1 ] && prueba='timeout 5 bash -c "</dev/tcp/10.10.1.10/636"' destino="LDAPS de ldap01 (10.10.1.10:636)"
+  echo "comprobando el tunel desde la nube hacia $destino..."
   for _ in $(seq 20); do
-    en_nube 'curl -fsS -m 5 -o /dev/null http://10.10.1.11:8080/realms/litoralcafe' 2>/dev/null && { echo "OK    tunel y reglas RAIZ-NUBE"; return 0; }
+    en_nube "$prueba" 2>/dev/null && { echo "OK    tunel y reglas RAIZ-NUBE"; return 0; }
     sleep 6
   done
-  morir "la nube no alcanza Keycloak por el tunel"
+  morir "la nube no alcanza $destino por el tunel"
 }
 
 crear() {
@@ -102,6 +110,16 @@ crear() {
   tf init -input=false >/dev/null
   tf apply -auto-approve -input=false
   esperar_vm
+  if [ "$DISTRIBUIDO" = 1 ]; then
+    "$RAIZ/sedes/nube/hub.sh"            # llave estable, hub.conf y pares de las sedes con wg.pub en el repo
+    vpn
+    CONFIRMO=1 "$RAIZ/sedes/nube/identidad.sh" desplegar
+    CONFIRMO=1 "$RAIZ/configuracion/portal/portal.sh" desplegar nube
+    CONFIRMO=1 "$RAIZ/sedes/nube/monitoreo.sh" desplegar || echo "AVISO monitoreo pendiente (necesita el correo de Coatepec): sedes/nube/monitoreo.sh desplegar"
+    echo "nube lista en $(( (SECONDS - t0) / 60 )) min $(( (SECONDS - t0) % 60 )) s: $(salida url_portal)"
+    echo "Siguiente: git add sedes/nube/hub.conf && git commit && git push (los integrantes hacen pull y 'configurar')"
+    return 0
+  fi
   vpn
   CONFIRMO=1 "$RAIZ/configuracion/portal/portal.sh" desplegar nube
   CONFIRMO=1 "$RAIZ/configuracion/monitoreo/monitoreo.sh" desplegar

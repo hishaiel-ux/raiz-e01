@@ -66,6 +66,10 @@ idp01: Keycloak 26.8 + Grafana con OIDC/LDAP y MFA para TI (`keycloak.sh validar
 **Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo.
 **Pendiente:** nube y C3 (compañero, Azure), Windows (deuda declarada por RAM), retirar NAT temporal de hv01/hv02 (`nic3`), firmar ADR, reproducción en otra máquina.
 Incidente sin resolver: hv01 y hv02 se reiniciaron a la vez; sin OOM, sin panic y sin suspensión del anfitrión en su diario.
+**Propuesto (13-dic, scripts sin ejecutar):** arquitectura distribuida en `sedes/` (leer `sedes/LEEME.md`): una sede por equipo
+(Xalapa = este equipo; Coatepec y Huatusco en Linux; Córdoba en Windows con dc01), unidas por WireGuard con la VM de Azure como hub.
+Keycloak y Gatus pasan a la nube (B2als_v2), hv02 e idp01 se retiran, el NAS pasa a 10.10.1.12. Se activa con `RAIZ_MODO=distribuido`
+en `~/.config/raiz/equipo.env` (`sedes/xal/migrar.sh`); sin esa variable todo sigue como el laboratorio de un solo equipo.
 
 ## Prioridad actual
 - El objetivo es práctico: que funcione y se reproduzca en otra máquina con VirtualBox. La documentación (ADR, runbook) solo cuando el usuario la pida; el README ya existe porque C1 exige un punto de entrada documentado.

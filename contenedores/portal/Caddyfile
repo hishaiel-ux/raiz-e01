@@ -7,5 +7,17 @@
 {$PORTAL_SITIO} {
 	encode gzip
 	header Strict-Transport-Security "max-age=31536000"
-	reverse_proxy app:8000
+	# Distribuido: Keycloak en la misma VM bajo /sso (nombre publico "sso", F p.7). La consola de administracion
+	# solo desde redes privadas (tunel). Sin KC_UPSTREAM (laboratorio) /sso no lleva a nada.
+	@kcadmin {
+		path /sso/admin*
+		not remote_ip private_ranges
+	}
+	respond @kcadmin 403
+	handle /sso/* {
+		reverse_proxy {$KC_UPSTREAM}
+	}
+	handle {
+		reverse_proxy app:8000
+	}
 }

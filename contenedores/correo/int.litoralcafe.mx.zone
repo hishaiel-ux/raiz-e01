@@ -1,6 +1,6 @@
 $ORIGIN int.litoralcafe.mx.
 $TTL 300
-@              IN SOA ns1 hostmaster 1 7200 3600 1209600 300
+@              IN SOA ns1 hostmaster 2 7200 3600 1209600 300
 @              IN NS  ns1
 ns1            IN A   10.10.1.20
 hq-xal-gw01    IN A   10.10.1.1
@@ -10,3 +10,14 @@ hq-xal-ctl01   IN A   10.10.1.20
 hq-xal-hv01    IN A   10.10.15.10
 hq-xal-hv02    IN A   10.10.15.11
 ben-coa-nas01  IN A   10.10.15.12
+; Arquitectura distribuida (sedes/LEEME.md): una sede por equipo, unidas por el hub de la nube
+ns2            IN A   10.10.33.10
+ns3            IN A   10.10.17.10
+hq-xal-nas01   IN A   10.10.1.12
+ben-coa-gw01   IN A   10.10.17.1
+ben-coa-mail01 IN A   10.10.17.10
+ben-hua-gw01   IN A   10.10.33.1
+ben-hua-srv01  IN A   10.10.33.10
+ben-cor-gw01   IN A   10.10.49.1
+ben-cor-dc01   IN A   10.10.49.10
+nube-app01     IN A   10.20.1.10

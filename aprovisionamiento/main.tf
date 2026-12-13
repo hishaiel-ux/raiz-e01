@@ -1,6 +1,6 @@
 locals {
   tpl    = { linux = 9000, windows = 9001 }
-  active = { for k, v in var.vms : k => v if v.enabled }
+  active = { for k, v in var.vms : k => v if v.enabled && !contains(var.deshabilitar, k) }
 }
 
 resource "proxmox_virtual_environment_vm" "vm" {

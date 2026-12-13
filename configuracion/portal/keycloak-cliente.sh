@@ -12,7 +12,7 @@ B=/opt/raiz/identidad REALM=litoralcafe CLIENTE=portal-trazabilidad
 KC=(docker exec -e KC_OPTS="${KC_OPTS_CLI:-}" raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
 KCI=(docker exec -i -e KC_OPTS="${KC_OPTS_CLI:-}" raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
 ADMIN_PW=$(sed -n 's/^KC_BOOTSTRAP_ADMIN_PASSWORD=//p' "$B/keycloak.env")
-"${KC[@]}" config credentials --server http://localhost:8080 --realm master --user admin --password "$ADMIN_PW" >/dev/null
+"${KC[@]}" config credentials --server "${KC_LOCAL:-http://localhost:8080}" --realm master --user admin --password "$ADMIN_PW" >/dev/null
 unset ADMIN_PW
 cid=$("${KC[@]}" get clients -r $REALM -q "clientId=$CLIENTE" --fields id | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])')
 actual=$("${KC[@]}" get "clients/$cid" -r $REALM)

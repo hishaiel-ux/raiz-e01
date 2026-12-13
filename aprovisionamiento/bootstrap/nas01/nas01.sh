@@ -22,6 +22,10 @@ RAM_MINIMA=800
 SERIE1=RAIZRAID1                         # numero de serie fijado por extradata (max. 20 caracteres)
 SERIE2=RAIZRAID2
 ADMIN_IP=${ADMIN_IP:-10.10.15.12/24}
+# Distribuido (sedes/LEEME.md): la VLAN 17 es de Coatepec en otro equipo; el NAS pasa a la VLAN 1 de Xalapa.
+if [ "${RAIZ_MODO:-}" = distribuido ]; then
+  SEDE_VLAN=${SEDE_VLAN:-0} SEDE_IP=${SEDE_IP:-10.10.1.12/24} GW=${GW:-10.10.1.1}
+fi
 SEDE_VLAN=${SEDE_VLAN:-17}
 SEDE_IP=${SEDE_IP:-10.10.17.12/24}
 GW=${GW:-10.10.17.1}

@@ -23,6 +23,10 @@ services:
     image: raiz/portal:1
     hostname: nube-app01
     env_file: /opt/raiz/portal/app.env
+    # Distribuido: el portal habla con Keycloak por su URL publica; dentro de la VM ese nombre apunta al propio
+    # Caddy (sin salir a Internet y volver). En el laboratorio queda un nombre sin uso.
+    extra_hosts:
+      - "${KC_HOST_INTERNO:-raiz-sin-uso.invalid}:host-gateway"
     depends_on:
       db: {condition: service_healthy}
     restart: unless-stopped
@@ -33,6 +37,7 @@ services:
     environment:
       PORTAL_SITIO: ${PORTAL_SITIO:?}
       PORTAL_HOST: ${PORTAL_HOST:?}
+      KC_UPSTREAM: ${KC_UPSTREAM:-127.0.0.1:9}     # Keycloak en la nube (distribuido); 127.0.0.1:9 = nada
     ports:
       - "${PUERTO_HTTPS:-443}:${PUERTO_HTTPS:-443}"
       - "${PUERTO_HTTP:-80}:80"

@@ -149,7 +149,7 @@ instalar() {
 
 configurar() {
   [ "$(info VMState)" = running ] || morir "la VM debe estar encendida"
-  en_vm "sudo -n bash -s -- $(mac 1) $(mac 2)" < "$AQUI/configurar-router.sh"
+  en_vm "sudo -n env RAIZ_MODO=${RAIZ_MODO:-} bash -s -- $(mac 1) $(mac 2)" < "$AQUI/configurar-router.sh"
 }
 
 validar() {
@@ -159,7 +159,7 @@ validar() {
 
 vpn() {
   [ "$(info VMState)" = running ] || morir "la VM debe estar encendida"
-  en_vm "sudo -n env NUBE_ENDPOINT=${NUBE_ENDPOINT:-} NUBE_PUBKEY=${NUBE_PUBKEY:-} bash -s" < "$AQUI/configurar-vpn.sh"
+  en_vm "sudo -n env NUBE_ENDPOINT=${NUBE_ENDPOINT:-} NUBE_PUBKEY=${NUBE_PUBKEY:-} RAIZ_MODO=${RAIZ_MODO:-} bash -s" < "$AQUI/configurar-vpn.sh"
 }
 
 # Solo lectura: llave publica WireGuard de gw01 (vacia si 'vpn' aun no la genero). La usa nube.sh.

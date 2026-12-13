@@ -9,6 +9,8 @@ set -euo pipefail
 HV1=root@10.10.15.10
 CTL=10.10.15.20
 INTERNAS="10.10.1.20 10.10.1.10 10.10.1.11"
+# Distribuido: idp01 no se crea (TF_VAR_deshabilitar, Keycloak en la nube)
+case ${TF_VAR_deshabilitar:-} in *hq-xal-idp01*) INTERNAS="10.10.1.20 10.10.1.10" ;; esac
 KH=$HOME/.ssh/known_hosts
 S=(-o BatchMode=yes -o ConnectTimeout=10)
 

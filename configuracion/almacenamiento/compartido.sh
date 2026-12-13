@@ -9,7 +9,10 @@ set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
 RAIZ=$(cd "$AQUI/../.." && pwd)
 NAS_SSH=${NAS_SSH:-usuario1@10.10.15.12}
-NAS_IP=${NAS_IP:-10.10.17.12}          # el cliente entra por la VLAN de Coatepec, enrutado por gw01
+# shellcheck disable=SC1091
+[ ! -f "$HOME/.config/raiz/equipo.env" ] || . "$HOME/.config/raiz/equipo.env"
+if [ "${RAIZ_MODO:-}" = distribuido ]; then NAS_IP=${NAS_IP:-10.10.1.12}; SEDE_RED=10.10.1.   # VLAN 1 de Xalapa
+else NAS_IP=${NAS_IP:-10.10.17.12}; SEDE_RED=10.10.17.; fi     # el cliente entra por la VLAN de Coatepec, enrutado por gw01
 CLIENTE=(-J root@10.10.15.10 raizadmin@10.10.15.20)
 
 morir() { echo "ERROR: $*" >&2; exit 1; }
@@ -20,7 +23,7 @@ desplegar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
   en_nas 'sudo -n true' || morir "sin sudo por llave en $NAS_SSH (ver README de almacenamiento)"
   echo "== NAS"
-  en_nas 'sudo -n bash -s' < "$RAIZ/aprovisionamiento/bootstrap/nas01/configurar-samba.sh"
+  en_nas "sudo -n env SEDE_RED=$SEDE_RED bash -s" < "$RAIZ/aprovisionamiento/bootstrap/nas01/configurar-samba.sh"
   echo "== cliente ctl01"
   # Credenciales: del NAS al cliente sin pasar por la pantalla (archivos 600 en ambos lados).
   # shellcheck disable=SC2016  # las variables se expanden en ctl01

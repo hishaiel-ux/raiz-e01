@@ -46,3 +46,9 @@ variable "vms" {
     "ben-cor-mail01" = { vm_id = 402, node = "hq-xal-hv01", os = "windows", cores = 2, mem = 2560, disk_gb = 0, vlan = 49, ip = "10.10.49.11/24", gw = "10.10.49.1", ha = false, enabled = false }
   }
 }
+
+variable "deshabilitar" {
+  description = "VMs que este equipo no crea aunque esten enabled (arquitectura distribuida: [\"hq-xal-idp01\"], Keycloak pasa a la nube). Se define en ~/.config/raiz/equipo.env como TF_VAR_deshabilitar."
+  type        = list(string)
+  default     = []
+}
