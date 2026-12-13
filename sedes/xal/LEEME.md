@@ -1,0 +1,34 @@
+# Xalapa (HQ-XAL): responsable del laboratorio y de la nube
+
+**Tu equipo:** Linux (laptop Intel, `SIN_KVM=1`). **VMs:** `hq-xal-gw01`, `ben-coa-nas01` (nombre histórico; ahora en la VLAN 1, 10.10.1.12), `hq-xal-hv01` (ctl01, ldap01). **hv02 queda apagado.**
+Además de tu sede administras la nube (hub, Keycloak, portal, Gatus) y los enlaces que necesitan a ldap01 y al NAS.
+
+> **AVISO de disco (12-12):** el anfitrión tiene **1,5 GB libres (100 %)**. Los VDI dinámicos crecen y, con el disco lleno, las VMs se congelan o corrompen archivos (incidente 29). Libera espacio antes de encender el laboratorio.
+
+## Pasar a la arquitectura distribuida (una vez)
+```bash
+sedes/xal/migrar.sh plan                     # solo lectura: qué cambia y estado actual
+CONFIRMO=1 sedes/xal/migrar.sh todo          # perfil, idp01 fuera de HA y detenida, NAS a 10.10.1.12, gw01 sin VLAN de otras sedes, ctl01 sin correo ni Gatus
+CONFIRMO=1 CONFIRMO_HV02=1 sedes/xal/migrar.sh hv02    # apaga hv02 (cuando idp01 ya esté detenida)
+make check                                   # con TF_VAR_deshabilitar el plan quiere destruir 102: revísalo y decide (regla 5)
+```
+Cada paso cambia la red o los servicios de gw01, del NAS o de ctl01 (regla 2 de CLAUDE.md). Por eso pide `CONFIRMO=1`. Nada borra discos.
+
+## Nube (hub)
+```bash
+make nube-up            # con RAIZ_MODO=distribuido: VM B2als_v2, hub, Keycloak en /sso, portal y Gatus
+git add sedes/nube/hub.conf && git commit -m "nube: hub" && git push
+make nube-hub           # cada vez que un integrante sube su sedes/<sede>/wg.pub
+make nube-hub-estado    # handshake de cada sede
+```
+La llave del hub se respalda en `~/.config/raiz/nube-wg.key`. Si destruyes y recreas la nube, `hub.conf` no cambia.
+
+## Enlaces entre sedes (cuando las otras sedes tengan túnel)
+```bash
+CONFIRMO=1 sedes/xal/enlaces.sh todo         # réplica LDAP -> srv01, copia de respaldos NAS -> srv01, DNS de ctl01, Gatus en la nube
+sedes/nube/identidad.sh validar              # 8 pruebas de Keycloak (en la nube) y Grafana (en Huatusco)
+sedes/nube/monitoreo.sh validar              # todas las comprobaciones de Gatus en verde
+```
+
+## Día de la demo
+Enciende como siempre: gw01, NAS y hv01 (sin hv02). Después: `make nube-hub-estado` y `sedes/nube/monitoreo.sh validar`.
