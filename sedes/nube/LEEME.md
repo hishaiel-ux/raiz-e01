@@ -1,6 +1,6 @@
 # Nube (Azure): hub de las sedes
 
-Lo administra el responsable de Xalapa (cuenta Azure for Students). Ver `sedes/xal/LEEME.md`.
+Lo administra el responsable de Xalapa (cuenta Azure for Students). Ver `integrantes/1-xalapa/LEEME.md`.
 
 | Archivo | Qué es |
 |---|---|

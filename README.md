@@ -1,5 +1,7 @@
 # RAÍZ como Código: Grupo Litoral Café
 
+> **¿Eres del equipo y vas a armar tu sede?** Ve directo a [`integrantes/`](integrantes/LEEME.md).
+
 Infraestructura de laboratorio del caso RAÍZ (UV, Administración Avanzada de Servicios) reconstruible desde este repositorio: red y router, NAS con RAID1, clúster Proxmox, VMs Debian, y correo, DNS y monitoreo en contenedores.
 
 **Estado honesto:** ver `docs/referencia/requisitos.md`, que lista cada requisito con su fuente y estado. Lo que no está automatizado se declara abajo como **paso manual** o **deuda**.

@@ -57,7 +57,7 @@ Los routers consultan el DNS en este orden: Coatepec, Huatusco y Xalapa. Si uno 
 ## Orden de arranque
 
 **Una vez, en casa** (aquí se descarga todo lo pesado, así el hotspot no gasta datos):
-1. Cada integrante: `git pull` **antes de `crear`** (trae la llave del responsable, que sus VMs autorizan para los enlaces), deja su propia llave en `sedes/llaves/` y sigue el `LEEME.md` de su sede (`precarga`, `redes`, `crear`, `configurar`). Luego hace commit y push de `sedes/<sede>/wg.pub`.
+1. Cada integrante: `git pull` **antes de `crear`** (trae la llave del responsable, que sus VMs autorizan para los enlaces), deja su propia llave en `sedes/llaves/` y sigue su guía en `integrantes/` (`precarga`, `redes`, `crear`, `configurar`). Luego entrega su llave y `sedes/<sede>/wg.pub` por Pull Request.
 2. Responsable (Xalapa): `sedes/xal/migrar.sh` y `make nube-up` (crea el hub y agrega los `wg.pub` que ya estén en el repositorio). Después hace commit y push de `sedes/nube/hub.conf`. Si llega un `wg.pub` nuevo: `make nube-hub`.
 3. Cada integrante: `git pull` y `configurar` (el túnel sube), luego `servicios`.
 4. Responsable: `CONFIRMO=1 sedes/xal/enlaces.sh todo` (réplica LDAP, copia de respaldos, DNS de ctl01 y monitoreo).

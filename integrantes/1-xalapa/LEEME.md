@@ -3,7 +3,11 @@
 **Tu equipo:** Linux (laptop Intel, `SIN_KVM=1`). **VMs:** `hq-xal-gw01`, `ben-coa-nas01` (nombre histórico; ahora en la VLAN 1, 10.10.1.12), `hq-xal-hv01` (ctl01, ldap01). **hv02 queda apagado.**
 Además de tu sede administras la nube (hub, Keycloak, portal, Gatus) y los enlaces que necesitan a ldap01 y al NAS.
 
-> **AVISO de disco (12-12):** el anfitrión tiene **1,5 GB libres (100 %)**. Los VDI dinámicos crecen y, con el disco lleno, las VMs se congelan o corrompen archivos (incidente 29). Libera espacio antes de encender el laboratorio.
+## Tu turno en el equipo
+1. Da acceso al repositorio a los tres (GitHub → Settings → Collaborators).
+2. `sedes/xal/migrar.sh` y `make nube-up` (abajo).
+3. Revisa y aprueba los Pull Request con los `wg.pub`, `git pull`, `make nube-hub`, sube `hub.conf` y avisa «hub listo».
+4. Cuando Huatusco tenga sus servicios: enlaces (abajo).
 
 ## Pasar a la arquitectura distribuida (una vez)
 ```bash
