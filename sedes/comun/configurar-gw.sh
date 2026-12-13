@@ -134,8 +134,32 @@ PersistentKeepalive = 25
 EOF
   then systemctl enable -q "wg-quick@$WG"; systemctl restart "wg-quick@$WG"; fi
   systemctl is-active -q "wg-quick@$WG" || { systemctl enable -q --now "wg-quick@$WG"; cambio "tunel $WG activo"; }
+  # WireGuard resuelve el nombre del hub solo al arrancar. Si la nube se destruye y se recrea, cambia de IP:
+  # cada 2 minutos se vuelve a resolver (con la misma IP no cambia nada).
+  recargar=0
+  if escribir /etc/systemd/system/raiz-wg-endpoint.service 644 <<EOF
+[Unit]
+Description=Volver a resolver el nombre del hub de WireGuard
+After=wg-quick@$WG.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/wg set $WG peer $HUB_PUBKEY endpoint $HUB_ENDPOINT
+EOF
+  then recargar=1; fi
+  if escribir /etc/systemd/system/raiz-wg-endpoint.timer 644 <<'EOF'
+[Unit]
+Description=Cada 2 minutos: raiz-wg-endpoint
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+[Install]
+WantedBy=timers.target
+EOF
+  then recargar=1; fi
+  if [ "$recargar" = 1 ]; then systemctl daemon-reload; fi
+  systemctl enable -q --now raiz-wg-endpoint.timer
   hs=$(wg show "$WG" latest-handshakes 2>/dev/null | awk '{print $2}')
-  echo "tunel: $([ "${hs:-0}" -gt 0 ] && echo "handshake hace $(( $(date +%s) - hs )) s" || echo "sin handshake aun (el hub debe conocer esta llave: sedes/nube/hub.sh)")"
+  echo "tunel:$([ "${hs:-0}" -gt 0 ] && echo "handshake hace $(( $(date +%s) - hs )) s" || echo "sin handshake aun (el hub debe conocer esta llave: sedes/nube/hub.sh)")"
 else
   echo "tunel: falta sedes/nube/hub.conf (HUB_ENDPOINT y HUB_PUBKEY); todo lo demas quedo listo"
 fi
