@@ -43,7 +43,8 @@ desplegar() {
 }
 
 validar() {
-  en_cliente "sudo -n env K=http://$IDP_IP:8080 H=http://$IDP_IP:9000 G=http://$IDP_IP:3000 bash -s" <<'REMOTO'
+  # KC_K/KC_H/KC_G: otras URL (arquitectura distribuida: sedes/nube/identidad.sh validar)
+  en_cliente "sudo -n env K=${KC_K:-http://$IDP_IP:8080} H=${KC_H:-http://$IDP_IP:9000} G=${KC_G:-http://$IDP_IP:3000} bash -s" <<'REMOTO'
 set -uo pipefail
 R=litoralcafe
 T="$K/realms/$R/protocol/openid-connect/token"

@@ -37,7 +37,8 @@ for f in compose.yaml Caddyfile app/Dockerfile app/requirements.txt app/portal.p
   fi
 done
 host=${PORTAL_URL#https://}; host=${host%%:*}
-printf 'PORTAL_SITIO=%s\nPORTAL_HOST=%s\nPUERTO_HTTPS=%s\nPUERTO_HTTP=%s\n' "$PORTAL_SITIO" "$host" "${PUERTO_HTTPS:-443}" "${PUERTO_HTTP:-80}" > "$B/.env.nuevo"
+printf 'PORTAL_SITIO=%s\nPORTAL_HOST=%s\nPUERTO_HTTPS=%s\nPUERTO_HTTP=%s\nKC_UPSTREAM=%s\n' "$PORTAL_SITIO" "$host" "${PUERTO_HTTPS:-443}" "${PUERTO_HTTP:-80}" "${KC_UPSTREAM:-127.0.0.1:9}" > "$B/.env.nuevo"
+[ -z "${KC_UPSTREAM:-}" ] || printf 'KC_HOST_INTERNO=%s\n' "$host" >> "$B/.env.nuevo"
 if cmp -s "$B/.env.nuevo" "$B/.env"; then rm "$B/.env.nuevo"; else mv "$B/.env.nuevo" "$B/.env"; cambio ".env ($PORTAL_SITIO)"; fi
 
 # ---------- 3. Secretos (generados aqui; nunca salen del servidor) ----------

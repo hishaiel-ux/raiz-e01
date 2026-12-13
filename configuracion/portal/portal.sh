@@ -15,6 +15,10 @@ KC_URL=http://10.10.1.11:8080
 en_idp() { ssh "${SSH[@]}" -J "$J,raizadmin@10.10.15.20" raizadmin@10.10.1.11 "$@"; }
 en_ctl() { ssh "${SSH[@]}" -J "$J" raizadmin@10.10.15.20 "$@"; }
 morir() { echo "ERROR: $*" >&2; exit 1; }
+# shellcheck disable=SC1091
+[ ! -f "$HOME/.config/raiz/equipo.env" ] || . "$HOME/.config/raiz/equipo.env"
+# RAIZ_MODO=distribuido: Keycloak vive en la nube, en https://<fqdn>/sso, detras del mismo Caddy del portal.
+KC_UPSTREAM='' KC_LOCAL=http://localhost:8080
 
 destino() {
   case ${1:-} in
@@ -30,7 +34,11 @@ destino() {
         morir "la nube no esta desplegada" ;; esac
       URL=https://$FQDN SITIO=$FQDN HTTPS=443 HTTP=80 PROCESOS=2
       en_destino() { ssh "${SSH[@]}" -o StrictHostKeyChecking=accept-new \
-                       -o UserKnownHostsFile="$HOME/.ssh/known_hosts_raiz_nube" "raizadmin@$NUBE_IP" "$@"; } ;;
+                       -o UserKnownHostsFile="$HOME/.ssh/known_hosts_raiz_nube" "raizadmin@$NUBE_IP" "$@"; }
+      if [ "${RAIZ_MODO:-}" = distribuido ]; then
+        KC_URL=https://$FQDN/sso KC_UPSTREAM=10.20.1.10:8080 KC_LOCAL=http://localhost:8080/sso
+        en_idp() { en_destino "$@"; }
+      fi ;;
     *) morir "destino: lab o nube" ;;
   esac
 }
@@ -45,10 +53,10 @@ desplegar() {
   tar -C "$RAIZ/contenedores/portal" -cf - . | en_destino "tar -C $tmp -xf -"
   en_destino "cat > $tmp/remoto.sh" < "$AQUI/remoto.sh"
   echo "== Keycloak (idp01): URL del portal en el cliente portal-trazabilidad"
-  local kco=; [ "${SIN_KVM:-0}" = 1 ] && kco=-Xint   # JVM de kcadm sin JIT sin KVM (incidente 40)
-  en_idp "sudo -n env URLS='$URL' KC_OPTS_CLI='$kco' bash -s" < "$AQUI/keycloak-cliente.sh" \
+  local kco=; [ "${SIN_KVM:-0}" = 1 ] && [ -z "$KC_UPSTREAM" ] && kco=-Xint   # JVM de kcadm sin JIT sin KVM (incidente 40)
+  en_idp "sudo -n env URLS='$URL' KC_OPTS_CLI='$kco' KC_LOCAL='$KC_LOCAL' bash -s" < "$AQUI/keycloak-cliente.sh" \
     | en_destino "sudo -n env ORIGEN=$tmp PORTAL_SITIO='$SITIO' PORTAL_URL='$URL' PUERTO_HTTPS=$HTTPS PUERTO_HTTP=$HTTP PORTAL_PROCESOS=$PROCESOS \
-        KC_URL=$KC_URL VOLCADO_LLAVE='$llave' bash $tmp/remoto.sh; r=\$?; rm -rf $tmp; exit \$r"
+        KC_URL=$KC_URL KC_UPSTREAM='$KC_UPSTREAM' VOLCADO_LLAVE='$llave' bash $tmp/remoto.sh; r=\$?; rm -rf $tmp; exit \$r"
 }
 
 validar() {

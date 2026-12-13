@@ -9,7 +9,12 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 : "${ORIGEN:?}" "${RAIZ_IP:?}"
 B=/opt/raiz/identidad
 REALM=litoralcafe
-LDAP_URL=ldaps://10.10.1.10:636     # ldap01 rechaza binds en claro (olcSecurity ssf=56)
+# ldap01 rechaza binds en claro (olcSecurity ssf=56). Distribuido: varias URL separadas por espacio (ldap01 y la
+# replica de Huatusco); Keycloak pasa a la siguiente si una no responde.
+LDAP_URL=${LDAP_URL:-ldaps://10.10.1.10:636}
+# Distribuido (Keycloak en la nube detras de Caddy): KC_RUTA=/sso y KC_PUBLICO=https://<fqdn>/sso.
+KC_LOCAL=http://localhost:8080${KC_RUTA:-}
+GRAFANA_URL=${GRAFANA_URL:-http://$RAIZ_IP:3000}
 BASE="dc=litoralcafe,dc=mx"
 cambios=0
 cambio() { echo "CAMBIO: $*"; cambios=$((cambios+1)); }
@@ -36,7 +41,7 @@ install -d -m 700 "$B/postgres"
 install -d -m 755 "$B/grafana"; chown 472:0 "$B/grafana"     # usuario de la imagen de Grafana
 cmp -s "$ORIGEN/compose.yaml" "$B/compose.yaml" || { install -m 644 "$ORIGEN/compose.yaml" "$B/compose.yaml"; cambio "compose.yaml"; }
 cmp -s "$ORIGEN/ldap-ca.pem" "$B/ldap-ca.pem" || { install -m 644 "$ORIGEN/ldap-ca.pem" "$B/ldap-ca.pem"; cambio "CA del laboratorio para LDAPS"; }
-printf 'RAIZ_IP=%s\n' "$RAIZ_IP" > "$B/.env"
+printf 'RAIZ_IP=%s\nKC_PUBLICO=%s\n' "$RAIZ_IP" "${KC_PUBLICO:-}" > "$B/.env"
 umask 077
 gen() { openssl rand -base64 24 | tr -d '/+='; }
 if [ ! -f "$B/db.env" ]; then
@@ -67,7 +72,7 @@ curl -fsS "http://$RAIZ_IP:9000/health/ready" | grep -q '"UP"' || morir "Keycloa
 # (laptop Intel, incidente 40): keycloak.sh pasa -Xint. Vacio = comportamiento de siempre.
 KC=(docker exec -i -e KC_OPTS="${KC_OPTS_CLI:-}" raiz-identidad-keycloak-1 /opt/keycloak/bin/kcadm.sh)
 ADMIN_PW=$(sed -n 's/^KC_BOOTSTRAP_ADMIN_PASSWORD=//p' "$B/keycloak.env")
-"${KC[@]}" config credentials --server http://localhost:8080 --realm master --user admin --password "$ADMIN_PW" >/dev/null
+"${KC[@]}" config credentials --server "$KC_LOCAL" --realm master --user admin --password "$ADMIN_PW" >/dev/null
 unset ADMIN_PW
 j() { python3 -c "import json,sys; d=json.load(sys.stdin); $1"; }
 # Lectura con reintentos: justo tras un reinicio kcadm puede devolver vacio y romper el JSON (incidente 26).
@@ -147,7 +152,8 @@ cliente() {   # id redirect publico(true/false) directo(true/false)
 cliente portal-trazabilidad "https://trazabilidad.lab.litoralcafe.mx/*" false false >/dev/null
 cliente tienda "https://tienda.lab.litoralcafe.mx/*" false false >/dev/null
 cliente webmail "https://mail.lab.litoralcafe.mx/*" false false >/dev/null
-MON=$(cliente monitoreo "http://$RAIZ_IP:3000/login/generic_oauth" false false | tail -n1)
+# MON_PUBLICO=1 (distribuido): cliente publico con PKCE; Grafana (en otra sede) no necesita secreto.
+MON=$(cliente monitoreo "$GRAFANA_URL/login/generic_oauth" "${MON_PUBLICO:-false}" false | tail -n1)
 # Cliente publico solo para la validacion automatica (password grant); no da acceso a ninguna aplicacion.
 cliente validacion "http://localhost/*" true true >/dev/null
 
@@ -165,6 +171,9 @@ for uid in $(kget "groups/$TI/members" -r $REALM | j 'print(" ".join(u["id"] for
 done
 
 # ---------- 8. Grafana con el secreto del cliente monitoreo ----------
+if [ "${SIN_GRAFANA:-0}" = 1 ]; then   # distribuido: Grafana vive en ben-hua-srv01 (configuracion/grafana)
+  echo "usuarios_sincronizados=$(kget users -r $REALM -q max=100 | j 'print(len(d))') cambios=$cambios"; exit 0
+fi
 SEC=$(kget "clients/$MON/client-secret" -r $REALM | j 'print(d["value"])')
 umask 077
 sed "s|^GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=.*|GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=$SEC|" "$B/grafana.env" > "$B/grafana.env.nuevo"

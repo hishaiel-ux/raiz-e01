@@ -12,7 +12,7 @@ PVE     := root@10.10.15.10
 PARALELO ?= 10
 BOOT    := aprovisionamiento/bootstrap
 .PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap reconstruir isos herramientas servicios validar estado as-built contexto \
-        portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga
+        portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga nube-hub nube-hub-estado sede
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
 bootstrap-plan:
@@ -51,13 +51,13 @@ up: doctor init
 > $(MAKE) ha
 
 ha:
-> ssh $(PVE) 'for id in 101 102; do ha-manager status | grep -q "vm:$$id " || ha-manager add vm:$$id --state started --max_restart 2 --max_relocate 2; done'
+> ssh $(PVE) 'for id in 101 102; do pvesh get /cluster/resources --type vm --output-format json | grep -q "\"vmid\":$$id[,}]" || continue; ha-manager status | grep -q "vm:$$id " || ha-manager add vm:$$id --state started --max_restart 2 --max_relocate 2; done'
 
 check:
 > source $(SECRETS) && cd $(IAC) && tofu plan -detailed-exitcode -input=false
 
 destroy: doctor
-> -ssh $(PVE) 'ha-manager remove vm:101; ha-manager remove vm:102'
+> -ssh $(PVE) 'ha-manager remove vm:101; ha-manager remove vm:102 2>/dev/null'
 > source $(SECRETS) && cd $(IAC) && tofu destroy -auto-approve -input=false
 
 # Servicios (despues de 'make up'): correo, DNS y monitoreo en ctl01; directorio LDAP en ldap01; Keycloak + Grafana en idp01.
@@ -97,6 +97,18 @@ nube-estado:
 
 nube-destroy:
 > aprovisionamiento/nube/nube.sh destruir
+
+# Arquitectura distribuida (sedes/LEEME.md): una sede por equipo, unidas por el hub de la nube.
+# 'nube-hub' agrega al hub las sedes con sedes/<sede>/wg.pub en el repo; 'sede' es el motor de las sedes Linux.
+nube-hub:
+> sedes/nube/hub.sh
+
+nube-hub-estado:
+> sedes/nube/hub.sh estado
+
+# make sede SEDE=coa ACCION=estado   (Cordoba, en Windows: sedes\cor\sede.ps1)
+sede:
+> sedes/comun/sede.sh $(SEDE) $(or $(ACCION),estado)
 
 # Prueba de carga (U2) desde ctl01; DESTINO=lab o nube (por defecto $(PORTAL)).
 carga:

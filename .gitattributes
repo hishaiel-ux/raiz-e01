@@ -1,0 +1,9 @@
+# Scripts de shell siempre con saltos LF: en Windows, Git (core.autocrlf) los convertiria a CRLF y bash fallaria
+# en las VMs. Los .ps1 y .conf tambien en LF (PowerShell los lee igual).
+*.sh   text eol=lf
+*.conf text eol=lf
+*.ps1  text eol=lf
+*.yaml text eol=lf
+*.zone text eol=lf
+*.tsv  text eol=lf
+*.pub  text eol=lf

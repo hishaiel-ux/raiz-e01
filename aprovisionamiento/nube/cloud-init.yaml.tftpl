@@ -12,14 +12,23 @@ write_files:
     permissions: "0600"
     content: |
       # Extremo de la nube del tunel sitio-a-nube (docs/vpn-nube.md). gw01 inicia la conexion.
+      # sedes/nube/hub.sh reescribe este archivo con todas las sedes (arquitectura distribuida).
       [Interface]
       Address = 10.20.15.1/24
       ListenPort = 51820
+      MTU = 1380
       PostUp = wg set %i private-key /etc/wireguard/nube.key
+      # Hub: reenvia entre sedes. Docker deja FORWARD en DROP, por eso la regla explicita.
+      PostUp = iptables -I FORWARD 1 -i %i -o %i -j ACCEPT
+      PostDown = iptables -D FORWARD -i %i -o %i -j ACCEPT
 
       [Peer]
+      # hq-xal-gw01
       PublicKey = ${gw01_publica}
-      AllowedIPs = 10.20.15.2/32, 10.10.0.0/16
+      AllowedIPs = 10.20.15.2/32, ${gw01_redes}
+  - path: /etc/sysctl.d/99-raiz-hub.conf
+    content: |
+      net.ipv4.ip_forward=1
   - path: /usr/local/sbin/portal-respaldo-objetos
     permissions: "0755"
     content: |
@@ -53,4 +62,5 @@ write_files:
       WantedBy=timers.target
 runcmd:
   - [sh, -c, "umask 077; test -f /etc/wireguard/nube.key || wg genkey > /etc/wireguard/nube.key"]
+  - [sysctl, -q, -p, /etc/sysctl.d/99-raiz-hub.conf]
   - [systemctl, enable, --now, docker, wg-quick@wg-lab, portal-respaldo-objetos.timer]

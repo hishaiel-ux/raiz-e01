@@ -74,8 +74,10 @@ asegurar_dir "$BASE/respaldos" respaldo:respaldo 700
 
 # ---------- smb.conf ----------
 IP_ADMIN=$(ip -4 -o addr | awk '$4 ~ /^10\.10\.15\./{print $4; exit}')
-IP_SEDE=$(ip -4 -o addr | awk '$4 ~ /^10\.10\.17\./{print $4; exit}')
-if [ -z "$IP_ADMIN" ] || [ -z "$IP_SEDE" ]; then morir "no encuentro las IPs 10.10.15.x y 10.10.17.x"; fi
+# SEDE_RED: red por la que entran los clientes (10.10.17. en un solo equipo; 10.10.1. en la arquitectura distribuida)
+SEDE_RED=${SEDE_RED:-10.10.17.}
+IP_SEDE=$(ip -4 -o addr | awk -v r="$SEDE_RED" 'index($4, r) == 1 {print $4; exit}')
+if [ -z "$IP_ADMIN" ] || [ -z "$IP_SEDE" ]; then morir "no encuentro las IPs 10.10.15.x y ${SEDE_RED}x"; fi
 tmp=$(mktemp)
 cat > "$tmp" <<EOF
 # Gestionado por aprovisionamiento/bootstrap/nas01/configurar-samba.sh: no editar a mano.

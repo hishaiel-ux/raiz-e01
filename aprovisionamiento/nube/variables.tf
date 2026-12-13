@@ -16,7 +16,7 @@ variable "responsable" {
 variable "expira" {
   description = "Fecha AAAA-MM-DD en que los recursos deben haberse destruido (etiqueta obligatoria)"
   type        = string
-  default     = "2026-12-31"
+  default     = "2026-12-17"
   validation {
     condition     = can(regex("^\\d{4}-\\d{2}-\\d{2}$", var.expira))
     error_message = "Formato AAAA-MM-DD."
@@ -30,9 +30,15 @@ variable "ubicacion" {
 }
 
 variable "tamano_vm" {
-  description = "Tamano de la VM. B2ats_v2 (2 vCPU AMD, 1 GiB): B1s no se ofrece en northcentralus. Ambas entran en las 750 h gratuitas de estudiante."
+  description = "Tamano de la VM. B2als_v2 (2 vCPU AMD, 4 GiB): hub WireGuard de las 4 sedes + Keycloak + portal + Gatus (sedes/LEEME.md). Sale del plan gratuito (B2ats_v2, 1 GiB, si entra en las 750 h): unos USD 0.04/h, ~USD 5 hasta el miercoles 16-12; verificar con 'az vm list-skus' y la factura (E8)."
   type        = string
-  default     = "Standard_B2ats_v2"
+  default     = "Standard_B2als_v2"
+}
+
+variable "gw01_redes" {
+  description = "Redes que el hub enruta hacia gw01 (Xalapa). 10.10.0.0/16 = laboratorio en un solo equipo; 10.10.0.0/20 = arquitectura distribuida (las otras sedes las agrega sedes/nube/hub.sh)"
+  type        = string
+  default     = "10.10.0.0/16"
 }
 
 variable "admin_cidr" {
