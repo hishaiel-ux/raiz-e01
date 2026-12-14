@@ -1007,7 +1007,10 @@ Fallos encontrados en el camino:
 - Comprobado desde ctl01: DNS externo resuelve, LDAPS (10.10.1.10:636) y SMB (10.10.1.12:445) abiertos, portal `healthy`.
 - El DNS secundario aún no tiene `lab.` (falta el túnel con Coatepec).
 - `make check`: 0 add, 0 change, 1 destroy (idp01). **No aplicado.**
-- Pendiente: hv02 (antes hay que mover ldap01 a hv01), nube como hub, `enlaces.sh`.
+- Respaldo del portal de la nube en el NAS (`portal-nube-20261214-234932.sql.gz`); `portal-prueba`: 3 lotes, 8 eventos.
+- ldap01 migrada en caliente a hv01 (`ha-manager migrate`); LDAPS verifica. hv01 queda con 399 MB disponibles, sin usar swap.
+- `make nube-up` reemplazaría la VM de Azure (`custom_data`): revisar antes de aplicar.
+- Pendiente: apagar hv02, nube como hub, `enlaces.sh`.
 
 Incidentes:
 - `migrar.sh idp01` fallaba con *Host key verification failed* (`ssh` de hv01 a hv02 por nombre). Ahora consulta el estado con `pvesh`.
