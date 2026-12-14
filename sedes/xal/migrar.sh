@@ -59,7 +59,7 @@ idp01() {
   local nodo; nodo=$(en_pve 10.10.15.10 "pvesh get /cluster/resources --type vm --output-format json" \
     | python3 -c 'import json,sys; print(next((r["node"] for r in json.load(sys.stdin) if r.get("vmid")==102), ""))')
   [ -n "$nodo" ] || { echo "OK    idp01 no existe"; return 0; }
-  en_pve 10.10.15.10 "pvesh create /nodes/$nodo/qemu/102/status/shutdown --timeout 120 >/dev/null 2>&1 || true; sleep 5; qm status 102 2>/dev/null || ssh $nodo qm status 102"
+  en_pve 10.10.15.10 "pvesh create /nodes/$nodo/qemu/102/status/shutdown --timeout 120 >/dev/null 2>&1 || true; sleep 5; pvesh get /nodes/$nodo/qemu/102/status/current --output-format json | grep -q stopped"
   echo "OK    idp01 detenida en $nodo (OpenTofu la quitara con 'make up' por TF_VAR_deshabilitar: revisa el plan)"
 }
 

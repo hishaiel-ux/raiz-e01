@@ -1000,6 +1000,19 @@ Fallos encontrados en el camino:
 
 **Conclusión para C1:** el laboratorio se reproduce completo en otra máquina y en otra arquitectura (Intel) solo con código, con un costo: más lentitud sin KVM, sobre todo Keycloak.
 
+## 43. Xalapa pasa al modo distribuido (14-dic-2026) [PARCIAL]
+
+- Fusionadas `sede/coa` y `sede/hua` (llaves públicas y `wg.pub`); `main` subido (`3b31512`).
+- `CONFIRMO=1 sedes/xal/migrar.sh todo`: idp01 fuera de HA y detenida, NAS en 10.10.1.12, gw01 sin las VLAN de otras sedes, correo y Gatus detenidos en ctl01.
+- Comprobado desde ctl01: DNS externo resuelve, LDAPS (10.10.1.10:636) y SMB (10.10.1.12:445) abiertos, portal `healthy`.
+- El DNS secundario aún no tiene `lab.` (falta el túnel con Coatepec).
+- `make check`: 0 add, 0 change, 1 destroy (idp01). **No aplicado.**
+- Pendiente: hv02 (antes hay que mover ldap01 a hv01), nube como hub, `enlaces.sh`.
+
+Incidentes:
+- `migrar.sh idp01` fallaba con *Host key verification failed* (`ssh` de hv01 a hv02 por nombre). Ahora consulta el estado con `pvesh`.
+- `make check` fallaba con *Invalid character* en `deshabilitar`: `-include` de make conserva las comillas del perfil. El `Makefile` las quita.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
