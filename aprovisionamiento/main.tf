@@ -1,6 +1,6 @@
 locals {
   tpl    = { linux = 9000, windows = 9001 }
-  active = { for k, v in var.vms : k => v if v.enabled }
+  active = { for k, v in var.vms : k => v if v.enabled && !contains(var.deshabilitar, k) }
 }
 
 resource "proxmox_virtual_environment_vm" "vm" {
@@ -26,7 +26,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   cpu {
     cores = each.value.cores
-    type  = each.value.cpu_type
+    type  = coalesce(each.value.cpu_type, var.cpu_type_defecto)
   }
 
   memory {

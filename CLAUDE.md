@@ -62,10 +62,14 @@ Bootstrap desatendido de gw01 y NAS en VMs de prueba (borradas). `pve.sh comprob
 ctl01 (Docker): correo SPF/DKIM/DMARC (13/13), CoreDNS, Gatus (20/20 con Keycloak y Grafana, alerta por correo 43 s), respaldo diario al NAS y `restaurar` automático.
 ldap01: OpenLDAP con el árbol de la ficha y TLS obligatorio (13/13). NAS: SMB por sede con ACL (11/11). Caché de E/S del anfitrión en el NAS (215×).
 RTO medidos: correo 107 s, DNS 23 s, Gatus 20 s, LDAP 37 s, identidad 199 s, restauración 88 s. README, runbook, ADR 01-06 y diagramas escritos.
-idp01: Keycloak 26.8 + Grafana con OIDC/LDAP y MFA para TI (`keycloak.sh validar` 8/8, idempotente; bitácora §30).
-**Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo, login interactivo en Grafana y alta de TOTP.
+idp01: Keycloak 26.8 + Grafana con OIDC/LDAP y MFA para TI (`keycloak.sh validar` 8/8, idempotente; SSO y TOTP probados con navegador, bitácora §30 y §32).
+**Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo.
 **Pendiente:** nube y C3 (compañero, Azure), Windows (deuda declarada por RAM), retirar NAT temporal de hv01/hv02 (`nic3`), firmar ADR, reproducción en otra máquina.
 Incidente sin resolver: hv01 y hv02 se reiniciaron a la vez; sin OOM, sin panic y sin suspensión del anfitrión en su diario.
+**Propuesto (13-dic, scripts sin ejecutar):** arquitectura distribuida en `sedes/` (leer `sedes/LEEME.md`): una sede por equipo
+(Xalapa = este equipo; Coatepec y Huatusco en Linux; Córdoba en Windows con dc01), unidas por WireGuard con la VM de Azure como hub.
+Keycloak y Gatus pasan a la nube (B2als_v2), hv02 e idp01 se retiran, el NAS pasa a 10.10.1.12. Se activa con `RAIZ_MODO=distribuido`
+en `~/.config/raiz/equipo.env` (`sedes/xal/migrar.sh`); sin esa variable todo sigue como el laboratorio de un solo equipo.
 
 ## Prioridad actual
 - El objetivo es práctico: que funcione y se reproduzca en otra máquina con VirtualBox. La documentación (ADR, runbook) solo cuando el usuario la pida; el README ya existe porque C1 exige un punto de entrada documentado.

@@ -50,7 +50,7 @@ fi
 ROOT='dn.exact=gidNumber=0+uidNumber=0,cn=peercred,cn=external,cn=auth'
 ACL=(
   "{0}to * by $ROOT manage by * break"
-  "{1}to attrs=userPassword,shadowLastChange by self write by anonymous auth by * none"
+  "{1}to attrs=userPassword,shadowLastChange by self write by dn.exact=\"cn=replicador,ou=servicios,$BASE\" read by anonymous auth by * none"
   "{2}to * by self read by dn.children=\"ou=servicios,$BASE\" read by users read by * none"
 )
 actual=$(L -b "$DB" -s base olcAccess | sed -n 's/^olcAccess: //p')
@@ -143,7 +143,9 @@ EOF
   cambio "$dn"
 done <<<"$PERSONAS"
 
-for s in keycloak nas; do   # cuentas de servicio de solo lectura (bind) por aplicacion
+# replicador: lo usa la replica de solo lectura de Huatusco (syncrepl, sedes/xal/enlaces.sh ldap-replica); lee tambien
+# los hashes de contrasena para que los usuarios puedan autenticarse contra la replica si ldap01 cae.
+for s in keycloak nas replicador; do   # cuentas de servicio de solo lectura (bind) por aplicacion
   dn="cn=$s,ou=servicios,$BASE"
   existe "$dn" && continue
   anadir <<EOF

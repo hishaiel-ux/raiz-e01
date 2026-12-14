@@ -58,7 +58,7 @@ Al cambiar `OIDC_ENABLED` recrea el portal: `docker compose up -d portal`.
 ```bash
 python3 -m venv .venv && . .venv/bin/activate && pip install -r pruebas/requirements.txt
 # con el portal arriba y OIDC_ENABLED=false (si no, las escrituras piden login):
-python pruebas/carga.py --url http://localhost:8000 --pasos 5,10,20,40,80,160 --duracion 20
+python pruebas/carga_local.py --url http://localhost:8000 --pasos 5,10,20,40,80,160 --duracion 20
 ```
 Genera en `docs/evidencias/carga/<fecha>/`: `pasos.csv`, `latencia.png`, `rendimiento.png`, `resumen.json` (línea base y umbral).
 Para un resultado válido, correla contra la URL de la nube (`--url https://...`) y, si puedes, desde otra máquina. Si corres cliente y servidor en la misma PC, dilo en el informe.

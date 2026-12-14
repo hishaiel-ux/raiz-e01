@@ -45,7 +45,7 @@ apagada() {
 }
 
 esperar_ssh() {   # $1 = minutos
-  local fin=$(( SECONDS + $1 * 60 )) m aviso=0
+  local fin=$(( SECONDS + $1 * 60 )) m aviso=0 lento=$(( SECONDS + 25 * 60 ))
   while [ $SECONDS -lt $fin ]; do
     m=$(disponible)
     if [ "$m" -lt "$RAM_MINIMA" ]; then
@@ -58,6 +58,10 @@ esperar_ssh() {   # $1 = minutos
     fi
     if [ $SECONDS -ge $aviso ]; then
       echo "$(date +%T) esperando; RAM disponible $m MB"; aviso=$(( SECONDS + 60 ))
+      if [ $lento -gt 0 ] && [ $SECONDS -ge $lento ]; then lento=0
+        echo "AVISO mas de 25 min sin SSH. Mira la pantalla: VBoxManage controlvm $VM screenshotpng /tmp/$VM.png"
+        echo "      Una pantalla roja (\"Failed to run preseeded command\") es un instalador detenido: Ctrl+C y revisar."
+      fi
     fi
     sleep 5
   done
@@ -145,7 +149,7 @@ instalar() {
 
 configurar() {
   [ "$(info VMState)" = running ] || morir "la VM debe estar encendida"
-  en_vm "sudo -n bash -s -- $(mac 1) $(mac 2)" < "$AQUI/configurar-router.sh"
+  en_vm "sudo -n env RAIZ_MODO=${RAIZ_MODO:-} bash -s -- $(mac 1) $(mac 2)" < "$AQUI/configurar-router.sh"
 }
 
 validar() {
@@ -155,8 +159,11 @@ validar() {
 
 vpn() {
   [ "$(info VMState)" = running ] || morir "la VM debe estar encendida"
-  en_vm "sudo -n env NUBE_ENDPOINT=${NUBE_ENDPOINT:-} NUBE_PUBKEY=${NUBE_PUBKEY:-} bash -s" < "$AQUI/configurar-vpn.sh"
+  en_vm "sudo -n env NUBE_ENDPOINT=${NUBE_ENDPOINT:-} NUBE_PUBKEY=${NUBE_PUBKEY:-} RAIZ_MODO=${RAIZ_MODO:-} bash -s" < "$AQUI/configurar-vpn.sh"
 }
+
+# Solo lectura: llave publica WireGuard de gw01 (vacia si 'vpn' aun no la genero). La usa nube.sh.
+llave_vpn() { en_vm "sudo -n sh -c 'wg pubkey < /etc/wireguard/raiz.key' 2>/dev/null" || true; }
 
 borrar() {
   case $VM in *-test) ;; *) morir "borrar solo admite VMs terminadas en -test" ;; esac
@@ -173,5 +180,6 @@ borrar() {
 
 case ${1:-} in
   crear|instalar|configurar|validar|vpn|borrar) "$1" ;;
-  *) echo "Uso: $0 crear|instalar|configurar|validar|vpn|borrar" >&2; exit 2 ;;
+  llave-vpn) llave_vpn ;;
+  *) echo "Uso: $0 crear|instalar|configurar|validar|vpn|llave-vpn|borrar" >&2; exit 2 ;;
 esac

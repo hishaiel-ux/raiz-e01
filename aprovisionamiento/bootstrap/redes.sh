@@ -3,6 +3,7 @@
 # No fija nombres vboxnetN: los detecta o los crea y los guarda en un archivo fuera del repo.
 # Uso: redes.sh detectar   (solo lectura)
 #      redes.sh crear      (crea lo que falte y guarda el archivo)
+#      redes.sh permitir   (agrega 10.10.0.0/16 a /etc/vbox/networks.conf, preguntando antes; crear lo llama)
 set -euo pipefail
 
 ESTADO=${RAIZ_REDES:-$HOME/.config/raiz/redes.env}
@@ -17,8 +18,8 @@ lista() {   # nombre;ip por cada interfaz host-only
 }
 existe_if() { lista | cut -d';' -f1 | grep -qx "$1"; }
 admin_detectado() { lista | awk -F';' -v ip="$ADMIN_IP" '$2==ip{print $1; exit}'; }
-trunk_detectado() {
-  VBoxManage showvminfo "$GW_VM" --machinereadable 2>/dev/null \
+trunk_detectado() {   # en un equipo nuevo gw01 no existe: no es un error
+  { VBoxManage showvminfo "$GW_VM" --machinereadable 2>/dev/null || true; } \
     | sed -n 's/^hostonlyadapter1="\(.*\)"$/\1/p'
 }
 rango_permitido() { grep -qsE '^\*[[:space:]].*10\.10\.0\.0/16' /etc/vbox/networks.conf; }
@@ -37,7 +38,7 @@ detectar() {
     . "$ESTADO"
     echo "Archivo: $ESTADO (ADMIN=${RAIZ_ADMIN_IF:-?}, TRUNK=${RAIZ_TRUNK_IF:-?})"
   else
-    echo "Archivo: $ESTADO no existe"
+    echo "Archivo: $ESTADO no existe (normal en un equipo nuevo: 'redes.sh crear' lo genera)"
   fi
   a=$(admin_detectado); t=$(trunk_detectado)
   echo "ADMIN detectado por IP $ADMIN_IP: ${a:-ninguno}"
@@ -51,8 +52,21 @@ detectar() {
   done
 }
 
+permitir_rango() {   # VirtualBox solo acepta redes host-only en rangos listados en networks.conf
+  rango_permitido && return 0
+  local r=""
+  echo "VirtualBox no permite el rango 10.10.0.0/16: hay que agregar '* 10.10.0.0/16' a /etc/vbox/networks.conf (pide sudo)."
+  [ -t 0 ] && read -r -p "¿Agregarlo ahora? [s/N] " r
+  case $r in
+    s|S|si|sí) sudo mkdir -p /etc/vbox && echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf >/dev/null ;;
+    *) morir "falta permitir el rango; ejecuta: echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf" ;;
+  esac
+  rango_permitido || morir "networks.conf sigue sin permitir 10.10.0.0/16"
+  echo "OK    networks.conf permite 10.10.0.0/16"
+}
+
 crear() {
-  rango_permitido || morir "falta permitir el rango; ejecuta: echo '* 10.10.0.0/16' | sudo tee -a /etc/vbox/networks.conf"
+  permitir_rango
   if [ -f "$ESTADO" ]; then
     # shellcheck disable=SC1090
     . "$ESTADO"
@@ -82,5 +96,6 @@ crear() {
 
 case ${1:-} in
   detectar|crear) "$1" ;;
-  *) echo "Uso: $0 detectar|crear" >&2; exit 2 ;;
+  permitir) permitir_rango ;;
+  *) echo "Uso: $0 detectar|crear|permitir" >&2; exit 2 ;;
 esac

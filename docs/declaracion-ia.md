@@ -5,7 +5,7 @@
 
 | Campo | Valor |
 |---|---|
-| Integrante | ______________________ (laboratorio: hipervisor, IaC y servicios) |
+| Integrante | Horus Shaiel Hernandez Iriarte - S24013078 (laboratorio: hipervisor, IaC y servicios) |
 | Herramientas de IA | Claude (Anthropic) en conversación web para el montaje inicial (27-28/11/2026); **Claude Code** (CLI, modelos Sonnet 5.5 y Opus 5.5) en el anfitrión del laboratorio (29/11/2026) |
 | Modo de uso | La IA propuso y escribió código y documentación; ejecutó comandos **en el laboratorio del integrante con su autorización**; el integrante decidió alcance y herramientas, tecleó las contraseñas y confirmó las acciones destructivas o de riesgo |
 | Datos compartidos con la IA | Salidas de comandos del laboratorio y los PDF del curso. **No** se compartieron contraseñas, tokens ni llaves privadas (una contraseña desechable apareció una vez en una salida y se cambió; incidente 10) |
@@ -46,7 +46,7 @@ Se registran por transparencia (bitácora, tabla de incidentes):
 
 Declaro que revisé el contenido generado con IA antes de integrarlo y que las verificaciones descritas se ejecutaron en el laboratorio.
 
-Firma: ______________________   Fecha: ____________
+Firma: Horus Shaiel Hernandez Iriarte - S24013078   Fecha: 07-12-2026
 
 ---
 
@@ -64,7 +64,7 @@ Firma: ______________________   Fecha: ____________
 | Portal (`configuracion/portal/`) | App Flask, esquema SQL, Dockerfile | `pruebas/humo_portal.sh` (lote LOT-2026-00001), entradas inválidas, caída de la BD (/health = 503) |
 | Nube (`aprovisionamiento/nube/`) | OpenTofu, cloud-init, `nube.sh` | `crear`/`destruir` reales en westus2: 13 recursos, HTTPS con Let's Encrypt a los 150 s; registros en `docs/evidencias/nube/` |
 | Identidad (`configuracion/directorio/`) | Script LDAP/Keycloak | 6 usuarios importados (0 fallidos), 4 clientes OIDC, TOTP para `ti`; SSO probado en portal y Grafana |
-| Carga (`pruebas/carga.py`) | Generador de carga y gráficas | Corrida de 40 a 240 usuarios; `docs/evidencias/carga/20261130-002042/` |
+| Carga local (`pruebas/carga_local.py`) | Generador de carga y gráficas | Corrida de 40 a 240 usuarios; `docs/evidencias/carga/20261130-002042/` |
 | Monitoreo local (`contenedores/gatus-local.yaml`, `pruebas/prueba_alerta.sh`) | Configuración de Gatus local y simulacro de alerta | Simulacro real: alerta en 24 s y recuperación en 30 s (docs/evidencias/monitoreo/) |
 
 **Errores de la IA detectados y corregidos:** el esquema se creaba en paralelo con 2 workers de gunicorn (se resolvió con un candado de PostgreSQL); propuso Zabbix sin medir la RAM disponible y se reemplazó por Gatus (ADR-06); usó Mailpit como si fuera correo real (ahora solo se usa en local).

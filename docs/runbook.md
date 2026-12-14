@@ -32,7 +32,7 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Contenedor `dns` | correo de Gatus (`dns-lab`) | `CONFIRMO=1 make servicios` | **medido 23 s** (§26); alerta por correo medida en 43 s (§21) |
 | Contenedor `gatus` | el tablero no carga; `docker ps` en ctl01 | `CONFIRMO=1 make servicios` | **medido 20 s** (§26) |
 | VM `ldap01` o `idp01` (caída del nodo) | Gatus `vm-hq-xal-*`; `ha-manager status` | **automática por HA** | **medido 167 s** (`docs/evidencias/ha-rto-1.log`) |
-| VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido 11 min 12 s** para las tres (`docs/evidencias/reconstruccion-1.md`); ctl01 + servicios: sin medir |
+| VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido** las tres VMs con todos sus servicios: up 4 min 55 s + servicios 19 min 54 s + validar 11 s, unos **25 min** sin incidentes (`docs/evidencias/reconstruccion-2.md`) |
 | Directorio LDAP (ldap01) | Gatus `hq-xal-ldap01-ldap(s)`; `ldap.sh validar` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` (si se recreó la VM: `make up` antes) | **medido 37 s** con `slapd` detenido (detección 31 s + recuperación 6 s, §27); VM recreada: sin medir |
 | Identidad: Keycloak o Grafana (idp01) | correo de Gatus (`identidad/idp01-*`); `keycloak.sh validar` | `CONFIRMO=1 make servicios` (o solo `keycloak.sh desplegar`) | **medido 199 s** con los contenedores borrados (detección 22 s, reconstrucción 139 s, validación 38 s; §31) |
 | Recurso SMB / permisos | `compartido.sh validar` falla | `CONFIRMO=1 compartido.sh desplegar` | sin medir (~1 min si no instala paquetes) |
@@ -40,7 +40,8 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Router `gw01` | Gatus `hq-xal-gw01`; VLANs sin salida | §3.7 | estimado ~25 min (instalación medida ~17 min, §17) |
 | NAS | Gatus `ben-coa-nas01*`; `pvesm status` inactivo; VMs congeladas | §3.8 **(pérdida de datos)** | sin medir (instalación medida ~29 min, §18, más la Capa 1 completa) |
 | Nodo Proxmox | Gatus `hq-xal-hv0*`; `pvecm status` | §3.9 **[MANUAL]** | sin medir |
-| Portal en la nube | Gatus `nube-portal` (al definir `NUBE_URL`) | código del compañero | pendiente |
+| Portal en ctl01 (contingencia, detenido desde el 07-12) | Gatus `portal-lab` (comentado en `inventario.tsv`) | `CONFIRMO=1 make portal` | **medido 58 s** con app y caddy borrados (detección 23 s; `docs/evidencias/rto-portal-1.log`) |
+| Portal en la nube | Gatus `nube-portal` (se registra solo desde `tofu output`) | §3.11: `CONFIRMO=1 configuracion/portal/portal.sh desplegar nube` (contenedores); `CONFIRMO=1 make nube-up` (VM entera) | **medido 52 s** con app y caddy borrados (detección 19 s; `docs/evidencias/rto-portal-nube-1.log`); VM entera: ~5 min por partes, sin medir de punta a punta |
 
 ---
 
@@ -185,6 +186,22 @@ Los datos (realm en PostgreSQL y Grafana) viven en `/opt/raiz/identidad` de idp0
 la VM, `make up` primero (idp01 está en HA y suele volver sola, §3.2). Simulacro repetible: `CONFIRMO=1 pruebas/rto-identidad.sh`
 (medido 199 s; Keycloak tarda ~2 min en arrancar por la CPU `x86-64-v2-AES` anidada). Si el despliegue para en
 "idp01 solo tiene N MB disponibles", revisar `free -m` en idp01: el mínimo exigido en el primer despliegue es 1300 MB.
+
+### 3.11 Portal de trazabilidad en la nube destruido o caído
+
+**Detección:** Gatus marca `nube-portal` en rojo y envía un correo.
+
+```bash
+make nube-estado                       # ¿queda VM? /salud, handshake del túnel, recursos en el estado
+CONFIRMO=1 make nube-up                # recrea lo que falte: VM + cloud-init + túnel + portal + monitoreo (idempotente)
+configuracion/portal/portal.sh validar nube    # SSO, escritura y API: fallos=0
+```
+
+Si solo cayó el contenedor: `CONFIRMO=1 configuracion/portal/portal.sh desplegar nube`. Los datos de una VM nueva empiezan vacíos (solo los lotes de semilla). Para recuperarlos, se toma el último volcado (`raiz-respaldo` en ctl01 los guarda en `//10.10.17.12/respaldos/portal`, y la nube en Blob `respaldos`) y se carga con `gunzip -c <archivo> | docker exec -i raiz-portal-db-1 psql -U portal -d trazabilidad` en la VM nueva. **RTO sin medir** (requiere `az login`).
+
+### 3.12 Se cierra la cuenta de la nube (contingencia)
+
+El mismo portal puede correr en ctl01 como copia de contingencia (`make portal` → `https://10.10.1.20:8443`, CA interna de Caddy, 1 proceso); desde el 07-12 está detenida para ahorrar RAM y se usa con `PORTAL=lab`. Para llevarle los datos de la nube: `raiz-respaldo portal-prueba` comprueba el último volcado. Para cargarlo de verdad, usa el mismo `psql` de §3.11 dentro de ctl01. Si la cuenta sigue viva, no olvides `CONFIRMO=1 make nube-destroy` (C3).
 
 ## 4. Después de cualquier recuperación
 

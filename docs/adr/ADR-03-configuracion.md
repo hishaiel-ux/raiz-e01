@@ -5,7 +5,7 @@
 | Estado | Aceptada (Linux); Windows pendiente |
 | Fecha | 29-11-2026 |
 | Capa | Configuración (U8) |
-| Responsable y firma | ______________________ |
+| Responsable y firma | Horus Shaiel Hernandez Iriarte - S24013078 |
 
 ## Contexto
 Una vez creadas las VMs hay que configurarlas de forma idempotente: router con VLANs y NAT, NAS con RAID, NFS y SMB, Proxmox (red, clúster, QDevice, almacenamiento, plantilla), correo, DNS, monitoreo y respaldos. El ADR debe decir cómo se configura Windows y Linux, cómo se garantiza la idempotencia y cómo se manejan los secretos (P p.5). Restricciones: poco tiempo, RAM justa y un único anfitrión como nodo de control.
@@ -43,4 +43,4 @@ Idempotencia comprobable · secretos fuera de Git · dependencias en el nodo de 
 - Cloudbase-Init documentation: https://cloudbase-init.readthedocs.io/
 - Evidencia propia: `docs/bitacora/bitacora-01.md` §17-§22 (validaciones e idempotencia), incidentes 3 y 10.
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

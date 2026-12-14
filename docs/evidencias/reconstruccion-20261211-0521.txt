@@ -1,0 +1,8 @@
+Reconstruccion con make reconstruir, 2026-12-11 05:49:45, equipo Coque, PORTAL=lab
+CPU: 12th Gen Intel(R) Core(TM) i5-1235U; RAM: 15684 MB; VirtualBox 7.2.22r175245
+capa 0 + Proxmox         29 s
+make up                  19 s
+make check                2 s
+make servicios         1600 s
+make validar             40 s
+TOTAL 28 min

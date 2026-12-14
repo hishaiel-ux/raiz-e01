@@ -5,7 +5,7 @@
 | Estado | Aceptada |
 | Fecha | 29-11-2026 |
 | Capa | Aprovisionamiento (U8) |
-| Responsable y firma | ______________________ |
+| Responsable y firma | Horus Shaiel Hernandez Iriarte - S24013078 |
 
 ## Contexto
 Las VMs deben crearse desde código con un punto de entrada único para crear y otro para destruir, sin secretos en el repositorio (P p.4-5). Hay dos niveles: la **Capa 0** (VMs de VirtualBox: router, NAS y nodos Proxmox) y las **VMs de servicio dentro de Proxmox**. El ADR debe decir si la herramienta es declarativa o imperativa, dónde vive el estado y si sirve para el laboratorio y la nube (P p.5).
@@ -45,4 +45,4 @@ Declarativo con plan previo (`plan`) · licencia libre · soporte de Proxmox y d
 - Pulumi documentation: https://www.pulumi.com/docs/
 - Evidencia propia: `docs/evidencias/reconstruccion-1.md` (`make up` 11 min 12 s; `make check` = 0).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

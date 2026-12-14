@@ -1,0 +1,21 @@
+# HTTPS automatico: con un nombre DNS publico, Let's Encrypt; con una IP (prueba en el laboratorio), CA interna de Caddy.
+{
+	# Si se entra por IP el cliente no envia SNI: Caddy usa este nombre para elegir el certificado.
+	default_sni {$PORTAL_HOST}
+}
+
+{$PORTAL_SITIO} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	# Distribuido: Keycloak en la misma VM bajo /sso (nombre publico "sso", F p.7). Sin KC_UPSTREAM (laboratorio)
+	# /sso no lleva a nada. La consola de administracion no se publica: respond va DENTRO del handle porque Caddy
+	# ordena 'handle' antes que 'respond' (fuera, nunca se aplicaria). Se usa por un tunel SSH (sedes/nube/LEEME.md).
+	handle /sso/* {
+		@kcadmin path /sso/admin /sso/admin/*
+		respond @kcadmin 403
+		reverse_proxy {$KC_UPSTREAM}
+	}
+	handle {
+		reverse_proxy app:8000
+	}
+}

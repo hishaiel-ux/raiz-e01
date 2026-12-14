@@ -41,6 +41,12 @@ escribir "$BASE/.env" 644 <<<"RAIZ_IP=$RAIZ_IP" || true
 # ---------- 3. Secretos generados aqui (nunca en Git) ----------
 umask 077
 touch "$BASE/cuentas.env"
+# Un reinicio abrupto puede dejar bloques de bytes NUL o lineas rotas (incidente 29): solo se conservan
+# las lineas "cuenta=valor" validas. Sin cambios si el archivo esta sano.
+if tr -d '\000' < "$BASE/cuentas.env" | grep -aE '^[a-z0-9-]+=[A-Za-z0-9]+$' > "$BASE/cuentas.env.limpio" \
+   && ! cmp -s "$BASE/cuentas.env.limpio" "$BASE/cuentas.env"; then
+  mv "$BASE/cuentas.env.limpio" "$BASE/cuentas.env"; cambio "cuentas.env saneado (no se muestra)"
+else rm -f "$BASE/cuentas.env.limpio"; fi
 for u in $CUENTAS; do   # solo se anaden cuentas nuevas; las existentes conservan su contrasena
   grep -q "^$u=" "$BASE/cuentas.env" && continue
   echo "$u=$(openssl rand -base64 18 | tr -d '/+=')" >> "$BASE/cuentas.env"
@@ -64,7 +70,8 @@ postmaster@$DOM rsolis@$DOM
 dmarc@$DOM rsolis@$DOM
 EOF
 
-if [ ! -f "$BASE/dms/ssl/key.pem" ]; then
+# -s y la comprobacion de openssl: un reinicio abrupto puede dejar archivos de 0 bytes (incidente 29).
+if ! openssl pkey -in "$BASE/dms/ssl/key.pem" -noout 2>/dev/null || [ ! -s "$BASE/dms/ssl/cert.pem" ]; then
   openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=mail.$DOM" \
     -addext "subjectAltName=DNS:mail.$DOM" -keyout "$BASE/dms/ssl/key.pem" -out "$BASE/dms/ssl/cert.pem" 2>/dev/null
   chmod 600 "$BASE/dms/ssl/key.pem"
@@ -73,7 +80,7 @@ fi
 
 # DKIM: clave propia en el formato que docker-mailserver lee (KeyTable/SigningTable).
 K="$BASE/dms/config/opendkim/keys/$DOM"
-if [ ! -f "$K/$SEL.private" ]; then
+if ! openssl rsa -in "$K/$SEL.private" -check -noout >/dev/null 2>&1; then
   install -d -m 700 "$K"
   openssl genrsa -out "$K/$SEL.private" 2048 2>/dev/null
   chmod 600 "$K/$SEL.private"
@@ -101,12 +108,16 @@ EOF
 )
 escribir "$BASE/coredns/$DOM.zone" 644 <<<"$zona_lab" || true
 escribir "$BASE/coredns/int.litoralcafe.mx.zone" 644 < "$ORIGEN/int.litoralcafe.mx.zone" || true
+# TRANSFERIR=1 (distribuido, mail01 de Coatepec): los secundarios (Huatusco y ctl01) copian la zona por AXFR.
+# Sin la variable el Corefile queda igual que siempre.
+transf=""
+[ "${TRANSFERIR:-0}" = 1 ] && transf=$'\n    transfer {\n        to *\n    }'
 escribir "$BASE/coredns/Corefile" 644 <<EOF || true
 $DOM:53 {
     bind $RAIZ_IP
     file /etc/coredns/$DOM.zone
     reload 10s
-    log
+    log$transf
 }
 int.litoralcafe.mx:53 {
     bind $RAIZ_IP

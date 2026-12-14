@@ -2,9 +2,17 @@
 SHELL   := /bin/bash
 IAC     := aprovisionamiento
 SECRETS ?= $(HOME)/.raiz_secrets.env
+# Perfil del equipo (bootstrap.sh lo crea): en Intel exporta SIN_KVM=1 y TF_VAR_cpu_type_defecto=x86-64-v2-AES.
+-include $(HOME)/.config/raiz/equipo.env
+# Donde vive el portal de trazabilidad: nube (Azure, por defecto) o lab (copia de contingencia en ctl01).
+PORTAL ?= nube
 PVE     := root@10.10.15.10
+# VMs que OpenTofu crea a la vez. 1 = una por una: en la laptop (Intel, VirtualBox anidado) crear ctl01 y ldap01 a la
+# vez congelo hv01 dos veces; arrancadas con 60 s de diferencia corrieron estables. 'make reconstruir' usa 1.
+PARALELO ?= 10
 BOOT    := aprovisionamiento/bootstrap
-.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap servicios validar estado as-built contexto
+.PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap reconstruir isos herramientas servicios validar estado as-built contexto \
+        portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga nube-hub nube-hub-estado sede
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
 bootstrap-plan:
@@ -12,6 +20,18 @@ bootstrap-plan:
 
 bootstrap:
 > $(BOOT)/bootstrap.sh ejecutar
+
+# Todo de una vez, desde VirtualBox vacio hasta 'make validar' (pregunta solo al inicio). Exige CONFIRMO=1 CONFIRMO_RAID=1.
+reconstruir:
+> aprovisionamiento/reconstruir.sh
+
+# tofu, gitleaks y proxmox-auto-install-assistant (version y SHA256 fijadas; pide sudo).
+herramientas:
+> $(BOOT)/herramientas.sh instalar
+
+# ISOs de Debian y Proxmox (fuentes oficiales, SHA256 fijada); bootstrap ya las descarga si faltan.
+isos:
+> $(BOOT)/isos.sh descargar
 
 doctor:
 > @command -v tofu >/dev/null || { echo "FALTA tofu"; exit 1; }
@@ -26,17 +46,18 @@ init:
 > source $(SECRETS) && cd $(IAC) && tofu init -input=false
 
 up: doctor init
-> source $(SECRETS) && cd $(IAC) && tofu apply -auto-approve -input=false
+> source $(SECRETS) && cd $(IAC) && tofu apply -auto-approve -input=false -parallelism=$(PARALELO)
+> $(IAC)/llaves-host.sh
 > $(MAKE) ha
 
 ha:
-> ssh $(PVE) 'for id in 101 102; do ha-manager status | grep -q "vm:$$id " || ha-manager add vm:$$id --state started --max_restart 2 --max_relocate 2; done'
+> ssh $(PVE) 'for id in 101 102; do pvesh get /cluster/resources --type vm --output-format json | grep -q "\"vmid\":$$id[,}]" || continue; ha-manager status | grep -q "vm:$$id " || ha-manager add vm:$$id --state started --max_restart 2 --max_relocate 2; done'
 
 check:
 > source $(SECRETS) && cd $(IAC) && tofu plan -detailed-exitcode -input=false
 
 destroy: doctor
-> -ssh $(PVE) 'ha-manager remove vm:101; ha-manager remove vm:102'
+> -ssh $(PVE) 'ha-manager remove vm:101; ha-manager remove vm:102 2>/dev/null'
 > source $(SECRETS) && cd $(IAC) && tofu destroy -auto-approve -input=false
 
 # Servicios (despues de 'make up'): correo, DNS y monitoreo en ctl01; directorio LDAP en ldap01; Keycloak + Grafana en idp01.
@@ -45,13 +66,53 @@ servicios:
 > configuracion/correo/correo.sh desplegar
 > configuracion/directorio/ldap.sh desplegar
 > configuracion/identidad/keycloak.sh desplegar
+> SI_EXISTE=1 configuracion/portal/portal.sh desplegar $(PORTAL)   # nube: re-registra el cliente OIDC si Keycloak se reconstruyo
+> configuracion/almacenamiento/compartido.sh desplegar
 > configuracion/monitoreo/monitoreo.sh desplegar
 
 validar:
 > configuracion/correo/correo.sh validar
 > configuracion/directorio/ldap.sh validar
 > configuracion/identidad/keycloak.sh validar
+> configuracion/portal/portal.sh validar $(PORTAL)
 > configuracion/monitoreo/monitoreo.sh validar
+
+# Portal de trazabilidad (U7). Vive en la nube (make nube-up). PORTAL=lab usa la copia de contingencia de ctl01
+# (make portal la despliega; 'portal.sh detener lab' la para y libera su RAM).
+portal:
+> configuracion/portal/portal.sh desplegar lab
+
+# Sede NUBE (Azure): 'nube-up' crea VM, VPN, portal y monitoreo; 'nube-destroy' guarda la evidencia de C3.
+nube-requisitos:
+> aprovisionamiento/nube/nube.sh requisitos
+
+nube-plan:
+> aprovisionamiento/nube/nube.sh plan
+
+nube-up:
+> aprovisionamiento/nube/nube.sh crear
+
+nube-estado:
+> aprovisionamiento/nube/nube.sh estado
+
+nube-destroy:
+> aprovisionamiento/nube/nube.sh destruir
+
+# Arquitectura distribuida (sedes/LEEME.md): una sede por equipo, unidas por el hub de la nube.
+# 'nube-hub' agrega al hub las sedes con sedes/<sede>/wg.pub en el repo; 'sede' es el motor de las sedes Linux.
+nube-hub:
+> sedes/nube/hub.sh
+
+nube-hub-estado:
+> sedes/nube/hub.sh estado
+
+# make sede SEDE=coa ACCION=estado   (Cordoba, en Windows: sedes\cor\sede.ps1)
+sede:
+> sedes/comun/sede.sh $(SEDE) $(or $(ACCION),estado)
+
+# Prueba de carga (U2) desde ctl01; DESTINO=lab o nube (por defecto $(PORTAL)).
+carga:
+> pruebas/carga.sh $(or $(DESTINO),$(PORTAL))
 
 # Solo lectura: resumen en una pantalla y ficha as-built generada desde el codigo.
 estado:

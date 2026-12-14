@@ -7,6 +7,11 @@ set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
 RAIZ=$(cd "$AQUI/../.." && pwd)
 IDP_IP=${IDP_IP:-10.10.1.11}
+# Minutos de espera al primer arranque de Keycloak: mas sin KVM (perfil del equipo, SIN_KVM=1 en Intel).
+ESPERA=${ESPERA_KEYCLOAK_MIN:-$([ "${SIN_KVM:-0}" = 1 ] && echo 45 || echo 10)}
+# JVM de kcadm sin JIT cuando no hay KVM (incidente 40).
+if [ -z "${KC_OPTS_CLI:-}" ] && [ "${SIN_KVM:-0}" = 1 ]; then KC_OPTS_CLI=-Xint; fi
+KC_OPTS_CLI=${KC_OPTS_CLI:-}
 SSH=(-o BatchMode=yes -o ConnectTimeout=10)
 en_idp() { ssh "${SSH[@]}" -J root@10.10.15.10,raizadmin@10.10.15.20 "raizadmin@$IDP_IP" "$@"; }
 en_ldap() { ssh "${SSH[@]}" -J root@10.10.15.10,raizadmin@10.10.15.20 raizadmin@10.10.1.10 "$@"; }
@@ -28,7 +33,7 @@ desplegar() {
   # El script remoto va como archivo temporal porque stdin queda para la contrasena.
   en_idp "cat > $tmp/remoto.sh" < "$AQUI/remoto.sh"
   en_ldap 'sudo -n sed -n "s/^svc-keycloak=//p" /root/raiz-ldap.env' \
-    | en_idp "sudo -n env ORIGEN=$tmp RAIZ_IP=$IDP_IP bash $tmp/remoto.sh; r=\$?; rm -rf $tmp; exit \$r"
+    | en_idp "sudo -n env ORIGEN=$tmp RAIZ_IP=$IDP_IP ESPERA_MIN=$ESPERA KC_OPTS_CLI=$KC_OPTS_CLI bash $tmp/remoto.sh; r=\$?; rm -rf $tmp; exit \$r"
   echo "== cliente ctl01 (credencial de rsolis para probar el MFA)"
   # shellcheck disable=SC2016  # se expande en ctl01
   en_ldap 'sudo -n sed -n "s/^rsolis=//p" /root/raiz-ldap.env' | en_cliente 'sudo -n bash -c "
@@ -38,13 +43,14 @@ desplegar() {
 }
 
 validar() {
-  en_cliente "sudo -n env K=http://$IDP_IP:8080 H=http://$IDP_IP:9000 G=http://$IDP_IP:3000 bash -s" <<'REMOTO'
+  # KC_K/KC_H/KC_G: otras URL (arquitectura distribuida: sedes/nube/identidad.sh validar)
+  en_cliente "sudo -n env K=${KC_K:-http://$IDP_IP:8080} H=${KC_H:-http://$IDP_IP:9000} G=${KC_G:-http://$IDP_IP:3000} bash -s" <<'REMOTO'
 set -uo pipefail
 R=litoralcafe
 T="$K/realms/$R/protocol/openid-connect/token"
 export K H G R T          # las pruebas corren en bash -c hijos
 fallos=0
-probar() { local d=$1; shift; if "$@" >/dev/null 2>&1; then echo "OK    $d"; else echo "FALLA $d"; fallos=$((fallos+1)); fi; }
+probar() { local d=$1; shift; if "$@" >/dev/null 2>&1 </dev/null; then echo "OK    $d"; else echo "FALLA $d"; fallos=$((fallos+1)); fi; }
 token() {   # usuario archivo_contrasena -> respuesta JSON del token
   curl -sS "$T" -d grant_type=password -d client_id=validacion -d scope=openid \
     --data-urlencode "username=$1" --data-urlencode "password@$2"
@@ -60,7 +66,8 @@ probar "realm $R publica su configuracion OIDC"         bash -c "curl -fsS $K/re
 probar "imendoza (usuario LDAP) obtiene token"          bash -c "$(declare -f token campo); token imendoza /root/raiz-ldap/imendoza | campo 'assert \"access_token\" in d'"
 probar "contrasena incorrecta rechazada"                bash -c "! curl -sS $T -d grant_type=password -d client_id=validacion -d username=imendoza -d password=incorrecta | grep -q access_token"
 probar "el token incluye el grupo planta-coatepec"      bash -c "$(declare -f token campo grupos); grupos | grep -qw planta-coatepec"
-probar "rsolis (TI) bloqueado hasta configurar MFA"     bash -c "$(declare -f token campo); token rsolis /root/raiz-ldap/rsolis | grep -q 'not fully set up'"
+# Sin TOTP registrado responde 'not fully set up'; con TOTP, 'invalid_grant'. En ambos casos: sin token.
+probar "rsolis (TI) sin token solo con contrasena (MFA)"  bash -c "$(declare -f token campo); token rsolis /root/raiz-ldap/rsolis | campo 'assert \"access_token\" not in d and d.get(\"error\")'"
 probar "Grafana responde"                               bash -c "curl -fsS $G/api/health | grep -q ok"
 probar "Grafana redirige el inicio de sesion a Keycloak" bash -c "curl -sS -o /dev/null -w '%{redirect_url}' $G/login/generic_oauth | grep -q '$K/realms/$R/protocol/openid-connect/auth'"
 echo "fallos=$fallos"

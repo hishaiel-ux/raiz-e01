@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" font-family="system-ui,sans-serif" font-size="12">
+<rect width="640" height="300" fill="#ffffff"/>
+<text x="64" y="22" font-size="14" font-weight="600" fill="#191919">CPU de PostgreSQL (db) durante la prueba</text>
+<line x1="64" x2="616" y1="252.0" y2="252.0" stroke="#e6e6e6"/>
+<text x="56" y="256.0" text-anchor="end" fill="#666666">0</text>
+<line x1="64" x2="616" y1="200.0" y2="200.0" stroke="#e6e6e6"/>
+<text x="56" y="204.0" text-anchor="end" fill="#666666">3</text>
+<line x1="64" x2="616" y1="148.0" y2="148.0" stroke="#e6e6e6"/>
+<text x="56" y="152.0" text-anchor="end" fill="#666666">5</text>
+<line x1="64" x2="616" y1="96.0" y2="96.0" stroke="#e6e6e6"/>
+<text x="56" y="100.0" text-anchor="end" fill="#666666">8</text>
+<line x1="64" x2="616" y1="44.0" y2="44.0" stroke="#e6e6e6"/>
+<text x="56" y="48.0" text-anchor="end" fill="#666666">11</text>
+<rect x="75.0" y="44" width="73.6" height="208" fill="#f2f2f2"/>
+<text x="111.8" y="56" text-anchor="middle" fill="#666666" font-size="10">1u</text>
+<rect x="163.4" y="44" width="73.6" height="208" fill="#f2f2f2"/>
+<text x="200.2" y="56" text-anchor="middle" fill="#666666" font-size="10">2u</text>
+<rect x="248.0" y="44" width="73.6" height="208" fill="#f2f2f2"/>
+<text x="284.8" y="56" text-anchor="middle" fill="#666666" font-size="10">4u</text>
+<rect x="332.6" y="44" width="73.6" height="208" fill="#f2f2f2"/>
+<text x="369.4" y="56" text-anchor="middle" fill="#666666" font-size="10">8u</text>
+<rect x="417.3" y="44" width="73.6" height="208" fill="#f2f2f2"/>
+<text x="454.1" y="56" text-anchor="middle" fill="#666666" font-size="10">16u</text>
+<rect x="501.9" y="44" width="73.6" height="208" fill="#f2f2f2"/>
+<text x="538.7" y="56" text-anchor="middle" fill="#666666" font-size="10">32u</text>
+<text x="64.0" y="270" text-anchor="middle" fill="#666666">-3</text>
+<text x="174.4" y="270" text-anchor="middle" fill="#666666">27</text>
+<text x="284.8" y="270" text-anchor="middle" fill="#666666">57</text>
+<text x="395.2" y="270" text-anchor="middle" fill="#666666">87</text>
+<text x="505.6" y="270" text-anchor="middle" fill="#666666">117</text>
+<text x="616.0" y="270" text-anchor="middle" fill="#666666">147</text>
+<text x="340.0" y="292" text-anchor="middle" fill="#666666">segundos desde el inicio</text>
+<text transform="translate(14 148.0) rotate(-90)" text-anchor="middle" fill="#666666">CPU %</text>
+<line x1="64" x2="616" y1="252" y2="252" stroke="#666666"/>
+<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" points="64.0,251.8 78.7,248.0 93.4,196.7 104.5,247.2 119.2,248.0 130.2,247.6 145.0,250.3 156.0,252.0 170.7,244.4 181.8,244.4 196.5,245.3 207.5,244.2 222.2,243.8 237.0,242.6 248.0,237.5 262.7,237.5 273.8,239.8 288.5,238.0 299.5,237.5 314.2,229.6 325.3,251.4 340.0,224.3 354.7,174.2 365.8,221.8 380.5,222.9 391.5,222.4 406.2,251.6 417.3,200.2 432.0,201.0 443.0,198.5 457.8,189.1 472.5,232.5 483.5,219.5 498.2,178.0 509.3,153.5 524.0,141.7 535.0,71.1 549.8,147.2 564.5,148.2 575.5,200.2 590.2,251.6 601.3,242.1 616.0,202.1"/>
+</svg>

@@ -9,6 +9,12 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 WG=wg-nube
 DIR=/etc/wireguard
 TUNEL=10.20.15.2/24          # gestion de la nube (F p.6); la VM de la nube usa 10.20.15.1
+# RAIZ_MODO=distribuido (sedes/LEEME.md): la nube es el hub de las 4 sedes; por el tunel llegan tambien las otras sedes.
+if [ "${RAIZ_MODO:-}" = distribuido ]; then
+  NUBE_REDES="10.20.0.0/16, 10.10.16.0/20, 10.10.32.0/20, 10.10.48.0/20"; MTU="MTU = 1380"
+else
+  NUBE_REDES="10.20.0.0/16"; MTU=""
+fi
 cambios=0
 cambio() { echo "CAMBIO: $*"; cambios=$((cambios+1)); }
 escribir() {   # escribe stdin en $1 (modo $2) solo si difiere
@@ -30,12 +36,24 @@ PUB=$(wg pubkey < "$DIR/raiz.key")
 
 # ---------- Reglas minimas desde la nube (cadena propia, idempotente) ----------
 # Permitido desde la nube: Keycloak (OIDC del portal), SMB de respaldos del NAS (A5) y envio de correo.
+if [ "${RAIZ_MODO:-}" = distribuido ]; then
+# Otras sedes: confianza entre sedes de la empresa. Desde la nube: LDAPS (Keycloak), SMB (respaldos) y DNS (Gatus).
+REGLAS="-A RAIZ-NUBE -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A RAIZ-NUBE -s 10.10.0.0/16 -j ACCEPT
+-A RAIZ-NUBE -d 10.10.1.10/32 -p tcp -m tcp --dport 636 -j ACCEPT
+-A RAIZ-NUBE -d 10.10.1.12/32 -p tcp -m tcp --dport 445 -j ACCEPT
+-A RAIZ-NUBE -d 10.10.1.20/32 -p udp -m udp --dport 53 -j ACCEPT
+-A RAIZ-NUBE -d 10.10.1.20/32 -p tcp -m tcp --dport 53 -j ACCEPT
+-A RAIZ-NUBE -p icmp -j ACCEPT
+-A RAIZ-NUBE -j DROP"
+else
 REGLAS="-A RAIZ-NUBE -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 -A RAIZ-NUBE -d 10.10.1.11/32 -p tcp -m tcp --dport 8080 -j ACCEPT
 -A RAIZ-NUBE -d 10.10.17.12/32 -p tcp -m tcp --dport 445 -j ACCEPT
 -A RAIZ-NUBE -d 10.10.1.20/32 -p tcp -m tcp --dport 587 -j ACCEPT
 -A RAIZ-NUBE -p icmp -j ACCEPT
 -A RAIZ-NUBE -j DROP"
+fi
 if iptables -N RAIZ-NUBE 2>/dev/null; then cambio "cadena RAIZ-NUBE"; fi
 if [ "$(iptables -S RAIZ-NUBE | grep -v '^-N')" != "$REGLAS" ]; then
   iptables -F RAIZ-NUBE
@@ -52,13 +70,14 @@ if [ -n "${NUBE_ENDPOINT:-}" ] && [ -n "${NUBE_PUBKEY:-}" ]; then
   if escribir "$DIR/$WG.conf" 600 <<EOF
 # Gestionado por configurar-vpn.sh. La llave privada se carga desde raiz.key (no se copia aqui).
 [Interface]
-Address = $TUNEL
+Address = $TUNEL${MTU:+
+$MTU}
 PostUp = wg set %i private-key $DIR/raiz.key
 
 [Peer]
 PublicKey = $NUBE_PUBKEY
 Endpoint = $NUBE_ENDPOINT
-AllowedIPs = 10.20.0.0/16
+AllowedIPs = $NUBE_REDES
 PersistentKeepalive = 25
 EOF
   then systemctl enable -q "wg-quick@$WG"; systemctl restart "wg-quick@$WG"; fi

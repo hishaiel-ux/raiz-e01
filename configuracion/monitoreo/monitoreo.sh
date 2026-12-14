@@ -7,12 +7,15 @@
 #                                  de recuperacion, y lo vuelve a arrancar (exige CONFIRMO=1)
 #      monitoreo.sh tablero        muestra el comando para ver el tablero por un tunel SSH
 set -euo pipefail
-AQUI=$(cd "$(dirname "$0")" && pwd)
+AQUI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 RAIZ=$(cd "$AQUI/../.." && pwd)
 SALTO=${SALTO:-root@10.10.15.10}
 DESTINO=${DESTINO:-raizadmin@10.10.15.20}
 RAIZ_IP=${RAIZ_IP:-10.10.1.20}
-PUERTO=8080
+PUERTO=${PUERTO:-8080}
+WEB_IP=${WEB_IP:-$RAIZ_IP}          # donde escucha el tablero (distribuido: 0.0.0.0 en la nube)
+SMTP_HOST=${SMTP_HOST:-$RAIZ_IP}    # servidor de correo para las alertas (distribuido: mail01 de Coatepec)
+INVENTARIO=${INVENTARIO:-$AQUI/inventario.tsv}
 DOM=lab.litoralcafe.mx
 INTERVALO=${INTERVALO:-30s}
 
@@ -20,6 +23,7 @@ morir() { echo "ERROR: $*" >&2; exit 1; }
 en() { ssh -o BatchMode=yes -o ConnectTimeout=10 -J "$SALTO" "$DESTINO" "$@"; }
 
 vms_habilitadas() {   # nombre<TAB>ip de cada VM con enabled = true en variables.tf
+  [ "${SIN_VMS:-0}" = 1 ] && return 0   # distribuido: las VMs ya estan en el inventario de sedes/nube
   sed -nE 's/^ *"([a-z0-9-]+)" *= *\{.* ip *= *"([0-9.]+)\/[0-9]+".* enabled *= *true.*/\1\t\2/p' \
     "$RAIZ/aprovisionamiento/variables.tf"
 }
@@ -36,6 +40,8 @@ endpoint() {   # nombre grupo destino
       printf '    conditions: ["[DNS_RCODE] == NOERROR", "[BODY] == pat(*.*.*.*)"]\n' ;;
     http://*)     # servicio interno sin TLS (p. ej. /health de Keycloak o Grafana): basta HTTP 200
       printf '    url: "%s"\n    conditions: ["[STATUS] == 200"]\n' "$d" ;;
+    https-interna://*)   # CA interna (Caddy emite certificados de 12 h): solo el codigo HTTP
+      printf '    url: "https://%s"\n    client:\n      insecure: true\n    conditions: ["[STATUS] == 200"]\n' "${d#https-interna://}" ;;
     https://*)
       printf '    url: "%s"\n    conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 48h"]\n' "$d" ;;
     *) morir "destino no reconocido: $d" ;;
@@ -47,14 +53,14 @@ generar() {
   cat <<EOF
 # Generado por configuracion/monitoreo/monitoreo.sh: no editar a mano.
 web:
-  address: $RAIZ_IP
+  address: $WEB_IP
   port: $PUERTO
 alerting:
   email:
     from: "monitoreo@$DOM"
     username: "monitoreo@$DOM"
     password: "\${SMTP_PASS}"
-    host: "$RAIZ_IP"
+    host: "$SMTP_HOST"
     port: 587
     to: "rsolis@$DOM"
     client:
@@ -74,8 +80,11 @@ EOF
   while IFS=$'\t' read -r n g d; do
     case $n in ''|\#*) continue ;; esac
     endpoint "$n" "$g" "$d"
-  done < "$AQUI/inventario.tsv"
-  [ -z "${NUBE_URL:-}" ] || endpoint nube-portal nube "$NUBE_URL"
+  done < "$INVENTARIO"
+  # La URL del portal en la nube sale del estado de OpenTofu si existe (o de NUBE_URL).
+  local nube=${NUBE_URL:-}
+  [ -n "$nube" ] || nube=$(cd "$RAIZ/aprovisionamiento/nube" 2>/dev/null && { [ ! -f "$HOME/.raiz_secrets.env" ] || . "$HOME/.raiz_secrets.env"; } && tofu output -raw url_portal 2>/dev/null) || nube=""
+  case $nube in https://*) endpoint nube-portal nube "$nube/salud" ;; esac
 }
 
 desplegar() {
@@ -168,6 +177,8 @@ tablero() {
   echo "  ssh -N -J $SALTO -L $PUERTO:$RAIZ_IP:$PUERTO $DESTINO"
 }
 
+# Cargado con "source" (sedes/nube/monitoreo.sh) solo define las funciones.
+[ "${BASH_SOURCE[0]}" = "$0" ] || return 0
 case ${1:-} in
   generar) generar ;;
   desplegar|validar|tablero) "$1" ;;

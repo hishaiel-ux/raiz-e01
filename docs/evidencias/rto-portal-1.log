@@ -1,0 +1,8 @@
+estado inicial en Gatus: ok
+02:15:58 t0: docker rm -f app caddy
+02:16:21 detectado por Gatus: 23 s
+02:16:54 desplegado: 56 s
+fallos=0
+02:16:56 validado (SSO y escritura): 58 s
+02:17:22 Gatus en verde: 84 s
+RTO (borrado -> validado) = 58 s; deteccion = 23 s

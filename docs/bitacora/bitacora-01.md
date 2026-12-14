@@ -819,7 +819,7 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 - **Validación:** `keycloak.sh validar` → **8/8** (token de imendoza, grupo `planta-coatepec`, contraseña errónea rechazada, rsolis bloqueado hasta MFA, Grafana redirige a Keycloak).
 - **Memoria medida en idp01:** Keycloak 650/768 MiB, Grafana 273/320 MiB, PostgreSQL 78/192 MiB; `available` 706 MB.
 
-**Sin probar:** inicio de sesión interactivo en Grafana con navegador ni el alta de TOTP de rsolis.
+**Sin probar:** inicio de sesión interactivo en Grafana con navegador ni el alta de TOTP de rsolis (probados en §32).
 
 ---
 
@@ -837,7 +837,168 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 - **Después:** `make validar` = 0, `make check` = 0; `make as-built` ya lista las imágenes de idp01.
 - Memoria antes de empezar: ctl01 568 MB, idp01 666 MB, hv02 631 MB disponibles.
 
+## 32. SSO y MFA probados con navegador; congelamiento del anfitrión (30-nov-2026)
+
+- **Acceso:** proxy SOCKS por ctl01 (`ssh -N -D 1080 -J root@10.10.15.10 raizadmin@10.10.15.20`) y Firefox con SOCKS v5.
+- **S7 [VALIDADO]:** imendoza (LDAP) entró a Grafana con «Sign in with Keycloak»; Keycloak registró 3 sesiones.
+- **X3 [VALIDADO]:** rsolis (grupo `ti`) escaneó el QR y Keycloak guardó la credencial `otp` sin acciones pendientes.
+  En un login nuevo, Keycloak pidió el código de 6 dígitos y dejó entrar a Grafana (`uname=rsolis` en el registro).
+  Solo con contraseña, la API devuelve `invalid_grant` sin token.
+- **Prueba ajustada:** `validar` esperaba `not fully set up`, que deja de salir en cuanto rsolis registra TOTP.
+  Ahora comprueba que la contraseña sola no da token, así que pasa antes y después del alta. Resultado: 8/8.
+- **Eventos del realm:** `remoto.sh` activa `eventsEnabled` con caducidad de 7 días. El primer despliegue hizo 1 cambio
+  y el segundo 0 (idempotente).
+- **Grafana:** `mem_limit` 448m y `GOMEMLIMIT=300MiB`, porque con 320m sufrió OOM en el primer login OAuth (incidente 27).
+- **Congelamiento (incidente 28):** a las 06:46, con el TOTP ya registrado, el anfitrión dejó de responder. Ya había
+  1,26 GB en swap, y Firefox y Brave estaban abiertos junto con las 4 VMs; GNOME Shell llegó a 3,7 GB. El cierre de
+  sesión tardó unos 4 min y las VMs se cortaron de golpe. Al encender: RAID `[UU]` con resincronización, fsck del
+  journal de `RAID_RAIZ`, NFS de Proxmox inactivo durante unos segundos y quórum con QDevice. HA arrancó 101 y 102;
+  ctl01 se arrancó con `qm start 100`. `make validar` = 0 cuando el correo terminó de arrancar.
+  El diario del sistema (OOM o tareas colgadas) no se revisó porque hace falta sudo en el anfitrión.
+- **Lección:** con el laboratorio encendido, usar un solo navegador y cerrarlo al terminar.
+  El SOCKS se cae al reiniciar y Firefox responde «proxy rechazando conexiones»: hay que abrirlo de nuevo.
+
 ---
+
+## 33. Portal de trazabilidad, nube en código, respaldo del portal y prueba de carga (07-dic-2026, noche)
+
+Trabajo autónomo nocturno (con asistencia de IA, autorizado por el responsable).
+- **Portal [VALIDADO en el laboratorio]:** `contenedores/portal` (Flask + gunicorn, PostgreSQL 17 `nube-db01`, Caddy con HTTPS).
+  La consulta pública por lote no pide sesión; el alta de lotes y eventos exige SSO (cliente `portal-trazabilidad`) y un grupo
+  `ti`, `calidad-exportacion` o `planta-*`. Usa código + PKCE + nonce, valida el `id_token` con JWKS y tiene CSRF.
+  `make portal` lo despliega en ctl01 (`https://10.10.1.20:8443`, CA interna) como **copia de contingencia**.
+  `portal.sh validar lab` = **10/10**: imendoza entra por Keycloak y registra un evento; CSRF falso → 400; tras salir → 401.
+  Idempotente (segundo despliegue: `cambios=0`). En ctl01 usa 1 proceso de gunicorn y deja ~420 MB disponibles.
+- **Secreto OIDC:** `keycloak-cliente.sh` registra la URL del portal y escribe solo el secreto en stdout. Viaja por tubería
+  de idp01 al servidor, sin mostrarse (mismo patrón que Grafana).
+- **Nube [EN CÓDIGO, sin desplegar]:** `aprovisionamiento/nube` (azurerm 4.x): VM B1s Debian 13, NSG con 80/443,
+  UDP 51820 y SSH solo desde `admin_cidr`, IP con DNS `raiz-e01-trazabilidad.<región>.cloudapp.azure.com`, Blob
+  `respaldos` con identidad administrada (sin llaves) y retención de 30 días, y etiquetas de la ficha. `tofu validate` OK.
+  `nube.sh crear` encadena OpenTofu, cloud-init, VPN (`gw01.sh vpn`), portal y monitoreo; `nube.sh destruir` guarda la
+  evidencia de C3. **Bloqueado:** no hay CLI de Azure ni sesión iniciada en el anfitrión.
+- **Respaldo del portal [VALIDADO]:** `raiz-respaldo portal` hace `pg_dump` del portal local y, por la VPN, del de la nube
+  (usuario `respaldo` con la llave de root de ctl01 limitada a `command="portal-volcado"`). Lo sube a
+  `//10.10.17.12/respaldos/portal`. `portal-prueba` lo restauró en una base temporal: 3 lotes y 8 eventos.
+  **Corrección:** el tar de `/opt/raiz` ya no incluye el directorio vivo de PostgreSQL (copia inconsistente);
+  `restaurar-prueba` sigue en 0 diferencias.
+- **Monitoreo:** `portal-lab` (nuevo tipo `https-interna://`: Caddy emite certificados internos de 12 h y la regla
+  `> 48h` fallaría) → 21/21. El portal de la nube se añade solo desde `tofu output url_portal`.
+- **Prueba de carga [MEDIDO, laboratorio]:** `make carga` (1 → 32 usuarios, 20 s por escalón). Línea base: 92 pet/s y
+  p95 17 ms. Techo de ~117 pet/s desde 4 usuarios; con 32, p95 331 ms (SLO 500 ms) y 0 errores. CPU de la app 87 %
+  (1 proceso, límite de un núcleo) y PostgreSQL 23 %. Gatus midió 3 → 254 ms durante el escalón de 32.
+  Límite declarado: el generador y el portal comparten ctl01. Informe: `docs/evidencias/carga-lab-20261207-0125/`.
+- **Proxmox desatendido [PROPUESTO, sin probar]:** `hv.sh iso <vm>` genera el `answer.toml` (NIC por MAC, solo el hash
+  SHA-512 de la contraseña, llave SSH) y prepara la ISO. Falta `proxmox-auto-install-assistant`: el asistente pidió
+  instalarlo en el anfitrión o en hv01 y la política de permisos lo bloqueó; queda para el responsable.
+
+## 34. Ensayo de reconstrucción 2 con servicios e incidente 29 (07-dic-2026, 01:33-02:15)
+
+Detalle en `docs/evidencias/reconstruccion-2.md`. `make destroy` 36 s, `make up` 4 min 55 s, `make servicios` 19 min 54 s
+(tercer intento), `make validar` **65/65** y `make check` 0.
+- **Incidente 29 [OBSERVADO, causa probable]:** durante el primer `make servicios` (descarga de imágenes en ctl01), hv02
+  se reinició a las 01:42:18 y hv01 a las 01:43:25 (`VBox.log`: RESET iniciado por el invitado). En hv02 hay 38 s de
+  retraso del reloj virtual al reiniciarse, `lvs`/`vgs` agotan el tiempo (22 s) y el enlace de corosync con hv01 cae
+  desde las 01:40:19. El diario de hv01 se corta a las 01:40:48 con `firewall update time (27.925 seconds)`.
+  Ambos nodos tenían recursos HA (`pve-ha-lrm: watchdog active`). Si pierden el quórum, el watchdog los reinicia.
+  El anfitrión guarda todos los VDI en `/home` (`sda8`, **HDD TOSHIBA MQ04 rotacional**). El NVMe y el SSD
+  del equipo no están montados. Explica también, con probabilidad, el reinicio simultáneo anterior sin causa.
+  **No confirmado:** el mensaje del watchdog no llega al diario (el reinicio es abrupto).
+  Mitigaciones propuestas, sin aplicar: VDI en disco sólido; `token` de corosync de 10 s; quitar HA durante despliegues pesados.
+- **Archivos de 0 bytes tras el corte:** clave DKIM, certificado y zonas en ctl01. `correo/remoto.sh` ya regenera
+  claves vacías o inválidas (`openssl pkey/rsa -check`), y `cuentas.env` se sanea de bytes NUL.
+- **Falso OK en `correo.sh validar`:** `swaks` leía el resto del script (llega por stdin a `bash -s`) y el validador
+  terminaba con 0 tras la primera FALLA. Corregido con `</dev/null` en `probar`.
+- `make servicios` ahora incluye `compartido.sh desplegar` (respaldo diario de ctl01) y el portal.
+
+## 35. ISO desatendida de Proxmox con el asistente en hv01 e incidente 33 (07-dic-2026, 09:25-09:50)
+
+- El usuario instaló `proxmox-auto-install-assistant` y `xorriso` en hv01 (no en el anfitrión). `hv.sh iso` admite ahora `ASISTENTE=root@<nodo>`: sube ISO y `answer.toml` a `/var/tmp`, prepara la ISO allí y la baja; la limpieza va en `trap EXIT`.
+- `redes.sh crear` registró las redes existentes (`~/.config/raiz/redes.env` faltaba; laboratorio ya montado, sin crear interfaces).
+- Prueba 1 (contraseña aleatoria de prueba, no guardada): `validate-answer` OK y `prepare-iso` OK en hv01 (*Final ISO is available*), 254 s. Falló al bajarla: `/tmp` del anfitrión tiene 1,4 GB.
+- Prueba 2 (destino `~/isos`): a los ~7 min **hv01 se reinició** (arranque 09:39:49). En su diario previo: `pvestatd status update time (10.2 s)`, `firewall update time (7.6 s)`; hv02 registró `token timed out (3000ms)` y salida de hv01. HA mantuvo el quórum con el QDevice; ldap01 volvió en hv01; ctl01 (sin HA) se arrancó a mano. `make validar`: 0 fallos en los 5 validadores.
+- **Estado:** el asistente funciona (validado en hv01); la instalación desatendida sigue **sin probar de punta a punta** (falta RAM para una VM de prueba y no se puede reinstalar un nodo en uso). Restos borrados en hv01 y en `~/isos`.
+- **Lección:** mover GB por la E/S de un nodo dispara el incidente 29. No repetir `ASISTENTE=` hasta aplicar `pve.sh corosync` o mover los VDI a disco sólido; mejor instalar el asistente en el anfitrión.
+- **TOTP de rsolis re-registrado (X3, VALIDADO)** tras la reconstrucción de idp01: alta del QR a las 09:55 (`UPDATE_TOTP`, credencial `otp`, sin acciones pendientes). El segundo login no pidió código porque reutilizó la sesión SSO de Keycloak (salir de Grafana no la cierra). Tras cerrar la sesión con `kcadm create users/<id>/logout`, el login de las 10:00:39 pidió contraseña y código de 6 dígitos. `keycloak.sh validar`: 0 fallos.
+
+## 36. VDI del laboratorio movidos al SSD NVMe (07-dic-2026, 10:50-11:25)
+
+- El usuario redujo la NTFS del NVMe (ADATA LEGEND 700) y creó `nvme0n1p3` (118 GB, ext4, etiqueta y PARTLABEL `raiz-vms`), montada en `/srv/raiz-vms` por `LABEL` en `/etc/fstab` (`noatime,nofail`).
+- Con todas las VMs apagadas: `VBoxManage movevm <vm> --type basic --folder /srv/raiz-vms` (mueve los snapshots y conserva el registro). NAS 696 s (50 GB), hv01 367 s, hv02 238 s, gw01 82 s. Los 35 discos quedaron en `/srv/raiz-vms` (87 GB, 26 GB libres). `VBoxManage setproperty machinefolder /srv/raiz-vms`.
+- `prueba-unattended/01-crear.sh` y `02-desatendido.sh` leen ahora la carpeta por defecto de VirtualBox en vez de fijar `~/VirtualBox VMs` (regla 8).
+- Escrituras 4k con `dsync`: SSD 708/s frente a HDD 40/s (**~18×**).
+- Arranque ordenado: NAS con NFS y `[UU]` en ~40 s; quórum de 3 votos 53 s después de encender hv01+hv02; HA arrancó 101/102 (estaban en `stopped`); `qm start 100`.
+- `make validar` a las 11:20:57: **0 fallos en los 5 validadores** (el intento de las 11:20:15 dio 7 fallos de Keycloak/Grafana porque idp01 aún arrancaba).
+- Atenúa los incidentes 18, 29 y 33 (E/S del HDD); falta comprobar en uso que ya no se congelen los nodos. `pve.sh corosync` sigue sin aplicarse.
+
+## 37. Token de corosync de 10 s y limpieza de snapshots (07-dic-2026, 11:40-12:20)
+
+- `pve.sh corosync --simular` mostró el diff esperado (`token: 10000`, `config_version` 3 → 4). `CONFIRMO=1 pve.sh corosync` lo aplicó con quórum; ambos nodos leen `runtime.config.totem.token = 10000` y `config_version = 4`, quórum de 3 votos sin cortes y HA intacta. Segunda ejecución: `OK token de corosync = 10000 ms` (idempotente). `pve.sh comprobar`: `faltan=0`. **Incidentes 29 y 33: mitigación aplicada** (VDI en SSD §36 + token de 10 s); a cambio, HA detecta una caída real unos 7 s más tarde.
+- Snapshots (con confirmación del usuario): apagado ordenado (HA 101/102 a `stopped`, `qm shutdown 100`, ACPI de hv01+hv02, NAS y gw01, en 1 min) y `VBoxManage snapshot <vm> delete` de los 15 más antiguos. Quedan `gw01-listo` y `plantilla-debian` (NAS, hv01, hv02). SSD: 87 → 74 GB usados (38 GB libres). Encendido en orden: NAS listo 12:15:11, quórum y NFS 12:16:12; `make validar` a las 12:18:30: **0 fallos en los 5 validadores**.
+- Retirar la NAT temporal (`nic3`) **sigue pendiente a propósito**: con `RETIRAR_NAT=1`, `nodo-remoto.sh` deja `vmbr0` sin gateway, y hoy la ruta por defecto de los nodos es la NAT (`10.0.4.2`). Hace falta antes una ruta por gw01.
+
+## 38. Sede NUBE desplegada en Azure (07-dic-2026, 12:33-12:43)
+
+- `az login` y variables en `~/.raiz_secrets.env` (usuario). `nube.sh requisitos`: todo OK. Etiqueta `responsable` = matrícula sin `z` (la `z` es solo del correo institucional).
+- **Incidente 34:** `tofu apply` en `southcentralus` dio `403 RequestDisallowedByAzure`. La política *Allowed resource deployment regions* de Azure for Students solo permite `northcentralus`, `belgiumcentral`, `swedencentral`, `brazilsouth` y `norwayeast` (`az policy assignment list`). Además `Standard_B1s` no se ofrece en `northcentralus`. **Solución:** `ubicacion = northcentralus`, `tamano_vm = Standard_B2ats_v2` (2 vCPU AMD, 1 GiB). El plan reemplazó el grupo de recursos vacío (confirmado por el usuario).
+- `apply`: 13 recursos creados, 1 destruido (RG vacío). IP `172.183.19.197`, `https://raiz-e01-trazabilidad.northcentralus.cloudapp.azure.com`.
+- **Incidente 35:** `nube.sh vpn` fallaba con `Permission denied` en `/etc/wireguard/nube.key`, porque en `sudo wg pubkey < archivo` la redirección la abre el usuario sin privilegios. **Solución:** `sudo sh -c 'wg pubkey < …'`. Después: `OK tunel y reglas RAIZ-NUBE`.
+- **Incidente 36:** `portal.sh desplegar nube` daba `Unsupported state file format` porque `tofu output` no tenía `TF_ENCRYPTION`; `monitoreo.sh` omitía la nube sin avisar por la misma causa. **Solución:** ambos cargan `~/.raiz_secrets.env` en un subshell antes de `tofu output`. Portal y monitoreo desplegados en 65 s.
+- **Validación:** `/salud` → `{"base_de_datos":"ok","estado":"ok","lotes":3,"sso":true}`; túnel con handshake reciente; `portal.sh validar nube` 10/10 en 4 de 5 ejecuciones (una tuvo 4 FALLA en salud y redirección a Keycloak, sin causa identificada); `make validar` 0 fallos con `OK nube-portal` en Gatus. Respaldo a objetos programado (timer diario 03:30 UTC). La VM usa ~430 de 898 MiB.
+- **Estado:** desplegado y validado; falta medir costo y destruir con evidencia (`make nube-destroy`, E8/C3). `nube.sh crear` completo de punta a punta, tras las correcciones, aún sin repetir.
+
+## 39. Copia del portal en ctl01 detenida y respaldos de la nube validados (07-dic-2026, 12:45-12:52)
+
+- Decisión del usuario: la nube queda encendida y el portal vive allí; la copia de ctl01 sobraba (~116 MiB). `portal.sh detener lab` hace `compose down` y renombra `compose.yaml` → `compose.yaml.detenido`, para que `raiz-respaldo restaurar` no la vuelva a arrancar (datos intactos; `desplegar lab` la recrea). ctl01: 427 → **566 MB disponibles**.
+- `Makefile`: `PORTAL ?= nube`. `make validar` valida el portal de `$(PORTAL)`; `make servicios` despliega la copia local solo con `PORTAL=lab`. Gatus: `portal-lab` comentado en `inventario.tsv`.
+- **Incidente 37:** con la base local detenida, `portal-volcado` subía un volcado `portal-lab` vacío de 4 KB: en `sh` sin `pipefail`, `pg_dump | gzip` sale con el código de `gzip`. **Solución:** `portal-volcado` comprueba que la base corre, y `raiz-respaldo portal` omite `lab` si está detenida.
+- **Incidente 38:** `raiz-respaldo portal-prueba` usaba el contenedor de la base de ctl01 y fallaba con `No such container`. **Solución:** restaura en un `postgres:17-alpine` temporal (`--network none`, 128 MiB, se borra al salir), esperando a que responda por TCP (el servidor de inicialización solo usa socket).
+- **A5 validado:** volcado de la nube al NAS por la VPN (SHA256 correcta), restauración temporal `lotes=3 eventos=12`; `portal-respaldo-objetos.service` en la nube subió `trazabilidad-20261207-185025.sql.gz` a Blob (`Result=success`).
+- `make validar` 0 fallos (portal de la nube incluido), `portal.sh validar nube` 0 fallos tras redesplegar `portal-volcado`, `make check` = 0.
+
+## 40. Carga y RTO del portal en la nube; diagrama, README y ADR-07 (07-dic-2026, 12:53-12:58)
+
+- `pruebas/carga.sh` y `pruebas/rto-portal.sh` cargan `TF_ENCRYPTION` para leer `tofu output` (mismo fallo que el incidente 36). `rto-portal.sh` acepta `lab|nube` (por defecto `nube`), y `make carga` usa `$(PORTAL)`.
+- **Carga (T2)**, desde ctl01 hacia la URL pública: 1-32 usuarios, 20 s por nivel, hasta **141 pet/s con p95 269 ms y 0 % de errores**. Ningún nivel salió del SLO (p95 ≤ 500 ms). CPU del contenedor app hasta 91 % de un núcleo, PostgreSQL 9 %, app 103 MiB; Gatus midió el portal entre 64 y 72 ms durante la prueba. La latencia base de ~205 ms es constante desde 1 usuario: probablemente es el establecimiento de conexión TLS por petición hasta Azure, no saturación (sin verificar). Informe: `docs/evidencias/carga-nube-20261207-1254/`.
+- **RTO (H3)** con `docker rm -f` de app y caddy en la nube: Gatus lo detecta en **19 s**, redesplegado en 38 s, validado 10/10 y Gatus en verde a los **52 s** (`docs/evidencias/rto-portal-nube-1.log`).
+- Documentos: diagrama (`docs/diagramas/arquitectura.md`) con la nube como desplegada y la copia de ctl01 como detenida; README con SSD recomendado, Azure CLI, regiones permitidas y tiempos de la nube; runbook con el RTO medido; **ADR-07** (ubicación de servicios frente a la referencia, exposición a Internet y código de función `gw`), pendiente de firma.
+
+## 41. Reproducción en otra máquina: laptop Intel (10/11-dic-2026) [PARCIAL, con evidencia]
+
+Equipo: Debian 13, i5-1235U (Intel 12ª gen, VT-x), 15 GB RAM, NVMe; VirtualBox 7.2.22. Primera prueba en Intel.
+
+**Validado en la laptop:**
+- Capa 0 completa con `make bootstrap`: ISOs con SHA256 verificada, redes detectadas por IP/MAC (quedaron `vboxnet2/3` porque ya existían `vboxnet0/1`: la regla 8 funcionó), gw01 configurado, NAS 18/18 (RAID1 `[UU]`, NFS, QDevice).
+- **Proxmox desatendido de punta a punta** (`hv.sh iso`, después `hv.sh instalar`): hv01 y hv02 instalados solos (~5 min cada uno), NIC de gestión elegida por MAC y llave SSH de root desde `answer.toml`. Ya no es "sin probar".
+- `pve.sh`: nodos (`cambios=0` al repetir), clúster de 2 nodos, QDevice, NFS, plantilla 9000, token de corosync y token de la API guardado sin mostrarse: `pve.sh comprobar` **faltan=0**.
+- `make reconstruir` retoma lo que ya existe, sin pedir contraseña.
+
+**Corregido en el código a raíz del ensayo** (cada uno es un commit): descarga de ISOs con reintentos y mirrors cercanos (cdimage redirige a Suecia y cortaba); aviso de versión de VirtualBox (con 7.2.6 la post-instalación de gw01 falló); validación de Internet por ICMP o TCP 443; `make herramientas`; limpieza del `answer.toml` temporal; espera a quórum tras `pvecm create`; `accept-new` y `llaves-host.sh` (sustituye el `ssh-keygen -R` manual del ensayo 2); `secretos.sh` detecta una llave pública ajena (el archivo venía de otro equipo); mínimo de RAM libre; `PARALELO` en `make up`.
+
+**No logrado:** `make up` no termina estable en la laptop. hv01 se colgó tres veces al crear o arrancar ctl01/ldap01; hv02 nunca falló con idp01.
+
+- **Incidente 39 (causa raíz vista):** consola de hv01: `RIP: vmx_vmexit+0x6 [kvm_intel]` y `CPU 1/KVM exited with irqs disabled` a los 388 s de arrancar. El KVM de Proxmox **anidado sobre VirtualBox en Intel** falla en el `vmexit` de una VM; ese CPU queda bloqueado y después vienen `rcu stall`, la pérdida de SSH (el ping sigue respondiendo) y la caída de la API. Descartados con medición: RAM del anfitrión (1,7-1,8 GB libres, sin swap), RAM de hv01 (2 GB de VMs en 4,6), NFS/NAS (carga 0, RAID sin resync, sin errores) y *split lock* (sin trampas en `dmesg`). Es la misma familia que los *Guru Meditation* en AMD (regla 4). **Sin resolver.** Correlación sin probar: las VMs de hv01 usan CPU `kvm64` y la de hv02 (estable) `x86-64-v2-AES`. El log de VirtualBox muestra además un `SUSPENDED` de hv01 a las 02:26 (¿suspensión de la laptop?).
+- Hubo un primer congelamiento con 1,1 GB libres en el anfitrión (navegador abierto): `make reconstruir` ahora se detiene con menos de 1500 MB.
+
+- **Experimento de CPU (02:09-02:50):** con `TF_VAR_cpu_type_defecto=x86-64-v2-AES` (y `PARALELO=1`), `make up` terminó (9 min), `make check` sin cambios y `make servicios` llegó a descargar imágenes de Docker en ctl01. hv01 volvió a fallar dos veces con **el mismo oops** (`vmx_vmexit+0x6`, ahora a los 751 s): el modelo de CPU lo **retrasa, no lo evita**. La instrucción que falla (`8f 00`, `pop (%rax)`) es la primera escritura de KVM tras la salida de la VM anidada, con un puntero basura leído de su pila: VirtualBox devuelve un estado de CPU corrupto a hv01 al salir de la VM anidada. Es un fallo de la emulación de VT-x anidado de VirtualBox 7.2.22 en Intel, no del código.
+- **HA validado de paso:** al caer hv01, `vm:101` (ldap01) se reubicó sola en hv02 (`service vm:101 (hq-xal-hv02, started)`), con quórum gracias al QDevice.
+
+**Conclusión para C1:** el código reproduce la Capa 0 y Proxmox en otra máquina y en otra arquitectura (Intel) sin pasos manuales (`make reconstruir`, una sola pregunta al inicio). La capa de VMs depende de la virtualización anidada de VirtualBox, que en Intel falla en `kvm_intel` dentro de hv01; reproducible solo en AMD por ahora. Opción para quien reproduzca en Intel: Proxmox en metal o en otro hipervisor con VT-x anidado (sin probar).
+
+## 42. Laboratorio completo en la laptop Intel sin KVM (11-dic-2026, 02:40-05:50) [VALIDADO, con evidencia]
+
+Solución del incidente 39: las VMs de Proxmox corren **sin KVM** (`kvm: 0`, emulación TCG de QEMU). hv01 ya no ejecuta VMX anidado, así que el `vmexit` corrupto de VirtualBox no puede ocurrir. Prueba a mano: con `qm set --kvm 0` ctl01 respondió por SSH en 2 min. Pasado al código (`9aa7768`): `bootstrap.sh` crea `~/.config/raiz/equipo.env` según el fabricante de la CPU (en Intel `SIN_KVM=1` y `TF_VAR_cpu_type_defecto=x86-64-v2-AES`; en AMD nada cambia), `pve.sh` pone `kvm: 0` en la plantilla 9000 (los clones lo heredan) y lo comprueba, y el `Makefile` incluye el perfil.
+
+**Resultado (`make reconstruir`, 05:21-05:49):** `make validar` **64/64** (correo 13, LDAP 13, identidad 8, portal 10, monitoreo 20), `make check` sin cambios. Evidencia: `docs/evidencias/reconstruccion-20261211-0521.txt` (en la laptop). Desde las 02:40, hv01 no volvió a fallar.
+
+Esa última pasada encontró las VMs ya creadas y retomó (servicios 1600 s, casi todo Keycloak sin JIT). La cadena desde vacío se completó **en varias pasadas**, corrigiendo un fallo en cada una. **Falta medir una pasada única desde vacío en modo TCG.**
+
+Fallos encontrados en el camino:
+- Docker de ctl01: `unable to find user nonroot` en CoreDNS. El almacén de imágenes quedó corrupto porque ctl01 murió dos veces a mitad de una descarga (incidente 39). Solución: `docker system prune -a` (ctl01 sin datos aún) y repetir.
+- **Incidente 40:** el primer arranque de Keycloak pasó de los 10 min fijos (288 s solo el bootstrap; más la compilación). `ESPERA_KEYCLOAK_MIN` (45 sin KVM; `c3db7d1`).
+- **Incidente 41:** `kcadm.sh` (cliente Java) murió con `SIGSEGV` (código 134) en código compilado por C1 (`LinkedHashMap.get`). El JIT no tolera la emulación TCG; el servidor Keycloak sí arrancó. Con `KC_OPTS=-Xint` y con `-XX:TieredStopAtLevel=1` funcionó (rc=0); se usa `-Xint` solo cuando `SIN_KVM=1` (`2fe4b2b`).
+- **Incidente 42:** Gatus no llegaba a hv02 ni al NAS (5 fallos de monitoreo). ctl01 sale a la red de gestión por el puente de hv01 con su propia MAC, y VirtualBox descarta esas tramas si la NIC 1 no está en modo promiscuo. En el equipo original se había puesto a mano. `hv.sh` lo pone al crear y lo corrige en caliente en `instalar` (`3737907`).
+
+**Conclusión para C1:** el laboratorio se reproduce completo en otra máquina y en otra arquitectura (Intel) solo con código, con un costo: más lentitud sin KVM, sobre todo Keycloak.
 
 ## Resumen de incidentes (para la defensa)
 
@@ -869,6 +1030,22 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 | 24 | Grafana reiniciándose | OOM del cgroup con `mem_limit: 192m` | 320m (usa ~273 MiB) |
 | 25 | Redespliegue fallaba con "mapper exists" | `kcadm \| grep -q` + `pipefail` → SIGPIPE | Guardar la salida en variable y luego `grep` |
 | 26 | `JSONDecodeError` en un redespliegue (1 vez) | Probable respuesta vacía de `kcadm` al reiniciar Keycloak | `kget`: lectura con 6 reintentos (§31) |
+| 27 | Grafana caía en el primer login OAuth | OOM del cgroup con `mem_limit: 320m` | 448m + `GOMEMLIMIT=300MiB` |
+| 28 | Anfitrión congelado; VMs cortadas | Falta de memoria: 4 VMs + 2 navegadores, swap 1,26 GB | Un solo navegador; arranque ordenado (§32) |
+| 29 | hv01 y hv02 se reinician casi a la vez (01:42 y 01:43) durante `make servicios` | **Probable:** E/S saturada en el HDD rotacional del anfitrión, que congela los nodos; corosync pierde el enlace y el watchdog de HA reinicia los nodos con recursos HA (§34) | HA recuperó 101/102 solo; ctl01 con `qm start 100`. **Aplicado:** VDI en SSD (§36) y token de 10 s (§37) |
+| 30 | `correo.sh desplegar` abortaba tras el corte | Clave DKIM, certificado y zonas de 0 bytes (asignación diferida de ext4) y `cuentas.env` con NUL | Regenerar si la clave no es válida; sanear `cuentas.env` (§34) |
+| 31 | `make validar` daba 0 con el envío de correo roto | `swaks` leía el script que llega por stdin a `bash -s` | `</dev/null` en `probar` (§34) |
+| 32 | `kcadm` no hacía nada en `keycloak-cliente.sh` | `docker exec -i` se comía el script por stdin | `-i` solo en `update -f -` (§33) |
+| 33 | hv01 reiniciado por HA al preparar la ISO desatendida en él | E/S de ~5 GB (subir, copiar, reempaquetar ISO) congeló el nodo; token de corosync de 3 s | No mover GB por un nodo. **Aplicado:** VDI en SSD (§36) y token de 10 s (§37) |
+| 34 | `tofu apply` rechazado con 403 en la nube | Azure for Students solo permite 5 regiones; B1s no existe en northcentralus | `northcentralus` + `Standard_B2ats_v2` (§38) |
+| 35 | `nube.sh vpn`: `Permission denied` en la llave WireGuard | `sudo cmd < archivo`: la redirección la hace el usuario | `sudo sh -c '...'` (§38) |
+| 36 | `portal.sh` no leía `tofu output`; Gatus omitía la nube | Estado cifrado sin `TF_ENCRYPTION` en esos scripts | Cargar `~/.raiz_secrets.env` en un subshell (§38) |
+| 37 | Volcado `portal-lab` vacío subido al NAS | `pg_dump \| gzip` en `sh` sin `pipefail` sale con 0 | Comprobar que la base corre antes del volcado (§39) |
+| 38 | `portal-prueba` fallaba sin el portal de ctl01 | Restauraba dentro del contenedor del portal local | PostgreSQL temporal sin red (§39) |
+| 39 | hv01 se cuelga al crear/arrancar VMs en la laptop Intel | Oops de `kvm_intel` en `vmx_vmexit`: VirtualBox devuelve estado de CPU corrupto al salir de la VM anidada (Intel) | `x86-64-v2-AES` solo lo retrasa (388 → 751 s). Resuelto: en Intel las VMs de Proxmox corren sin KVM (`SIN_KVM=1`, TCG) (§41, §42) |
+| 40 | Keycloak no quedó listo en 10 min | Sin KVM el primer arranque es más lento | `ESPERA_KEYCLOAK_MIN` (45 sin KVM) (§42) |
+| 41 | `kcadm` sale con 134 (SIGSEGV de la JVM) | El JIT C1 falla bajo emulación TCG | `KC_OPTS=-Xint` cuando `SIN_KVM=1` (§42) |
+| 42 | Gatus no alcanza hv02 ni el NAS en la laptop | NIC 1 de hv01/hv02 sin modo promiscuo (en el equipo original estaba a mano) | `hv.sh` la pone en `allow-all` (§42) |
 
 ## Pendientes a confirmar antes de entregar
 

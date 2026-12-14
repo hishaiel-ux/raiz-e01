@@ -44,7 +44,7 @@ B="dc=litoralcafe,dc=mx"
 KC="cn=keycloak,ou=servicios,$B"
 IM="uid=imendoza,ou=coatepec,ou=personas,$B"
 fallos=0
-probar() { local d=$1; shift; if "$@" >/dev/null 2>&1; then echo "OK    $d"; else echo "FALLA $d"; fallos=$((fallos+1)); fi; }
+probar() { local d=$1; shift; if "$@" >/dev/null 2>&1 </dev/null; then echo "OK    $d"; else echo "FALLA $d"; fallos=$((fallos+1)); fi; }
 no() { ! "$@"; }
 q() { ldapsearch -LLL -o ldif-wrap=no -H "$S" "$@" 2>/dev/null; }
 kc() { q -x -D "$KC" -y /root/raiz-ldap/svc-keycloak "$@"; }
