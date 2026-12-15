@@ -195,7 +195,10 @@ function Precarga {
     $raw = Join-Path $Img "$($RedConf.DEBIAN_IMG).raw"
     Paso "imagen Debian ($($RedConf.DEBIAN_URL)/$($RedConf.DEBIAN_IMG).raw, ~3 GB; en Windows se usa .raw porque tar.exe no siempre abre .xz)"
     Descargar "$($RedConf.DEBIAN_URL)/$($RedConf.DEBIAN_IMG).raw" $raw
-    $sumas = (Invoke-WebRequest "$($RedConf.DEBIAN_URL)/SHA512SUMS" -UseBasicParsing).Content -split "`n"
+    # Debian sirve SHA512SUMS sin Content-Type: Invoke-WebRequest devuelve bytes, no texto.
+    $web = Invoke-WebRequest "$($RedConf.DEBIAN_URL)/SHA512SUMS" -UseBasicParsing
+    $txt = if ($web.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($web.Content) } else { [string]$web.Content }
+    $sumas = $txt -split "\r?\n"
     $esperada = ($sumas | Where-Object { $_ -match "\s$([regex]::Escape($RedConf.DEBIAN_IMG)).raw$" }) -replace '\s.*$', ''
     if (-not $esperada) { Morir 'SHA512SUMS no lista la imagen' }
     if ((Get-FileHash $raw -Algorithm SHA512).Hash.ToLower() -ne $esperada.ToLower()) { Remove-Item $raw; Morir 'SHA512 no coincide: archivo borrado' }
