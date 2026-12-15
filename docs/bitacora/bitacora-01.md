@@ -1019,7 +1019,7 @@ Incidentes:
 ## 44. La nube pasa a ser el hub de las sedes (14-dic-2026) [PARCIAL]
 
 - `make nube-up` reemplazó la VM de Azure. Hub WireGuard activo; handshake de gw01 (Xalapa). Keycloak y portal desplegados; `/salud` 200.
-- Portal nuevo: 3 lotes y 7 eventos (datos semilla); el volcado previo tiene 3 y 8. **Falta restaurar.**
+- Portal nuevo: 3 lotes y 7 eventos (datos semilla); el volcado previo tiene 3 y 8. Restaurado el mismo día con ese volcado (`psql --single-transaction`): 3 lotes, 8 eventos, `/salud` 200.
 - Pendiente: handshake de Coatepec y Huatusco, `monitoreo.sh desplegar` (necesita el correo de Coatepec), `identidad.sh validar`, `enlaces.sh`.
 
 Incidentes:
