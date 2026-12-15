@@ -67,6 +67,14 @@ switch ($Paso) {
   }
   'post' {
     Remove-Item 'C:\raiz\reiniciar.txt' -ErrorAction SilentlyContinue
+    # El modulo ActiveDirectory crea la unidad AD: al importarse, y eso ya necesita AD Web Services: si todavia
+    # no arranco, el propio Import-Module falla (InitializeDefaultDrives). Se omite la unidad y se espera abajo.
+    $env:ADPS_LoadDefaultDrive = 0
+    $fin = (Get-Date).AddMinutes(10)
+    while ((Get-Service ADWS -ErrorAction SilentlyContinue).Status -ne 'Running') {
+      if ((Get-Date) -gt $fin) { throw 'AD Web Services no arranco tras 10 min' }
+      Write-Output 'esperando el servicio ADWS...'; Start-Sleep 15
+    }
     Import-Module ActiveDirectory, DnsServer
     # Tras el reinicio de la promocion, AD Web Services tarda unos minutos: sin esto los Get-AD* fallan en silencio.
     $fin = (Get-Date).AddMinutes(10)
