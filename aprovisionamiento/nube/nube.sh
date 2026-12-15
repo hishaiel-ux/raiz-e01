@@ -108,7 +108,13 @@ crear() {
   NUBE_ENDPOINT='' NUBE_PUBKEY='' "${GW[@]}" vpn | grep -E '^(CAMBIO|cambios=)' || true
   llave_gw01 || morir "no pude leer la llave WireGuard de gw01"
   tf init -input=false >/dev/null
-  tf apply -auto-approve -input=false
+  local reg; reg=$(mktemp)
+  tf apply -auto-approve -input=false | tee "$reg"
+  # Una VM recreada conserva la IP pero trae otra llave de host: sin borrar la vieja, SSH la rechaza (rc=255).
+  if grep -q 'azurerm_linux_virtual_machine\.app: Creation complete' "$reg"; then
+    ssh-keygen -f "$HOME/.ssh/known_hosts_raiz_nube" -R "$(salida ip_publica)" >/dev/null 2>&1 || true
+  fi
+  rm -f "$reg"
   esperar_vm
   if [ "$DISTRIBUIDO" = 1 ]; then
     "$RAIZ/sedes/nube/hub.sh"            # llave estable, hub.conf y pares de las sedes con wg.pub en el repo

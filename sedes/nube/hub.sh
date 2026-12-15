@@ -78,6 +78,8 @@ aplicar() {
     else mv /tmp/wg-lab.nuevo /etc/wireguard/$WG.conf; echo \"CAMBIO pares del hub\"; fi
     systemctl is-active -q wg-quick@$WG || systemctl start wg-quick@$WG
     wg syncconf $WG <(wg-quick strip $WG)
+    # La config no lleva PrivateKey (la carga PostUp) y syncconf la borra: hay que volver a cargarla.
+    wg set $WG private-key /etc/wireguard/nube.key
     for r in $rutas; do ip route replace \$r dev $WG; done
     sysctl -q -w net.ipv4.ip_forward=1'"
 }
