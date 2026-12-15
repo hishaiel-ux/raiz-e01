@@ -41,7 +41,7 @@ function Leer-Conf([string]$Ruta) {
   }
   return $h
 }
-$Red  = Leer-Conf "$Sedes\red.conf"
+$RedConf  = Leer-Conf "$Sedes\red.conf"
 $Conf = Leer-Conf "$Aqui\sede.conf"
 $Hub  = Leer-Conf "$Sedes\nube\hub.conf"
 
@@ -51,12 +51,12 @@ $GwIp    = "$RED.1"
 $DcIp    = "$RED.10"
 $GW      = "$($Conf.PREFIJO)-gw01"
 $DC      = "$($Conf.PREFIJO)-dc01"
-$WgIp    = $Red["WG_$($Conf.SEDE)"]
-$Sitio   = $Red["SITIO_$($Conf.SEDE)"]
+$WgIp    = $RedConf["WG_$($Conf.SEDE)"]
+$Sitio   = $RedConf["SITIO_$($Conf.SEDE)"]
 $Img     = Join-Path $env:USERPROFILE 'raiz-imagenes'
 $Cfg     = Join-Path $env:USERPROFILE '.config\raiz'
 $KH      = Join-Path $env:USERPROFILE '.ssh\known_hosts_raiz_sedes'
-$BaseVdi = Join-Path $Img "$($Red.DEBIAN_IMG).vdi"
+$BaseVdi = Join-Path $Img "$($RedConf.DEBIAN_IMG).vdi"
 $AdminPw = Join-Path $Cfg 'cor-dc01-admin.txt'
 # ISO de evaluacion (en-US). Si el enlace deja de funcionar: descargala del Evaluation Center y pasa -WinIso.
 $WinUrl  = 'https://go.microsoft.com/fwlink/?linkid=2293312&clcid=0x409&culture=en-us&country=us'
@@ -192,11 +192,11 @@ function Precarga {
   New-Item -ItemType Directory -Force $Img | Out-Null
   $ProgressPreference = 'SilentlyContinue'      # Invoke-WebRequest es 10x mas lento con la barra de progreso
   if (-not (Test-Path $BaseVdi)) {
-    $raw = Join-Path $Img "$($Red.DEBIAN_IMG).raw"
-    Paso "imagen Debian ($($Red.DEBIAN_URL)/$($Red.DEBIAN_IMG).raw, ~3 GB; en Windows se usa .raw porque tar.exe no siempre abre .xz)"
-    Descargar "$($Red.DEBIAN_URL)/$($Red.DEBIAN_IMG).raw" $raw
-    $sumas = (Invoke-WebRequest "$($Red.DEBIAN_URL)/SHA512SUMS" -UseBasicParsing).Content -split "`n"
-    $esperada = ($sumas | Where-Object { $_ -match "\s$([regex]::Escape($Red.DEBIAN_IMG)).raw$" }) -replace '\s.*$', ''
+    $raw = Join-Path $Img "$($RedConf.DEBIAN_IMG).raw"
+    Paso "imagen Debian ($($RedConf.DEBIAN_URL)/$($RedConf.DEBIAN_IMG).raw, ~3 GB; en Windows se usa .raw porque tar.exe no siempre abre .xz)"
+    Descargar "$($RedConf.DEBIAN_URL)/$($RedConf.DEBIAN_IMG).raw" $raw
+    $sumas = (Invoke-WebRequest "$($RedConf.DEBIAN_URL)/SHA512SUMS" -UseBasicParsing).Content -split "`n"
+    $esperada = ($sumas | Where-Object { $_ -match "\s$([regex]::Escape($RedConf.DEBIAN_IMG)).raw$" }) -replace '\s.*$', ''
     if (-not $esperada) { Morir 'SHA512SUMS no lista la imagen' }
     if ((Get-FileHash $raw -Algorithm SHA512).Hash.ToLower() -ne $esperada.ToLower()) { Remove-Item $raw; Morir 'SHA512 no coincide: archivo borrado' }
     Write-Host 'OK    SHA512 verificada'
@@ -279,8 +279,8 @@ function Configurar {
   if (Test-Path $respaldo) {
     & scp.exe @SshO -q $respaldo "raizadmin@${GwIp}:/tmp/raiz-wg.key"
   }
-  $e = "RED=$RED SITIO=$Sitio WG_IP=$WgIp LAN_MAC=$(Mac $GW 1) NAT_MAC=$(Mac $GW 2) DNS_INTERNOS=$($Red.DNS_INTERNOS) " +
-       "DNS_AD=$($Red.DNS_AD) DNS_EXTERNOS=$($Red.DNS_EXTERNOS) WG_MTU=$($Red.WG_MTU) HUB_ENDPOINT=$($Hub.HUB_ENDPOINT) HUB_PUBKEY=$($Hub.HUB_PUBKEY)"
+  $e = "RED=$RED SITIO=$Sitio WG_IP=$WgIp LAN_MAC=$(Mac $GW 1) NAT_MAC=$(Mac $GW 2) DNS_INTERNOS=$($RedConf.DNS_INTERNOS) " +
+       "DNS_AD=$($RedConf.DNS_AD) DNS_EXTERNOS=$($RedConf.DNS_EXTERNOS) WG_MTU=$($RedConf.WG_MTU) HUB_ENDPOINT=$($Hub.HUB_ENDPOINT) HUB_PUBKEY=$($Hub.HUB_PUBKEY)"
   Script-En $GwIp "$Sedes\comun\configurar-gw.sh" $e
   if (-not (Test-Path $respaldo)) {
     New-Item -ItemType Directory -Force $Cfg | Out-Null
@@ -390,7 +390,7 @@ function Alcance {
        'if [ ${hs:-0} -gt 0 ]; then printf ''OK    tunel: handshake hace %s s\n'' $(( $(date +%s) - hs )); else echo FALLA tunel sin handshake; fi; ' +
        'for d in HUBIP:hub 10.10.1.1:xalapa 10.10.17.1:coatepec 10.10.33.1:huatusco DCIP:dc01; do ' +
        'if ping -c1 -W3 ${d%%:*} >/dev/null 2>&1; then printf ''OK    alcanza %s\n'' ${d#*:}; else printf -- ''--    no alcanza %s\n'' ${d#*:}; fi; done'
-  $c = $c.Replace('HUBIP', $Red.HUB_IP).Replace('DCIP', $DcIp)
+  $c = $c.Replace('HUBIP', $RedConf.HUB_IP).Replace('DCIP', $DcIp)
   En-Ip $GwIp $c
 }
 
