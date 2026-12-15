@@ -1016,6 +1016,16 @@ Incidentes:
 - `migrar.sh idp01` fallaba con *Host key verification failed* (`ssh` de hv01 a hv02 por nombre). Ahora consulta el estado con `pvesh`.
 - `make check` fallaba con *Invalid character* en `deshabilitar`: `-include` de make conserva las comillas del perfil. El `Makefile` las quita.
 
+## 44. La nube pasa a ser el hub de las sedes (14-dic-2026) [PARCIAL]
+
+- `make nube-up` reemplazó la VM de Azure. Hub WireGuard activo; handshake de gw01 (Xalapa). Keycloak y portal desplegados; `/salud` 200.
+- Portal nuevo: 3 lotes y 7 eventos (datos semilla); el volcado previo tiene 3 y 8. **Falta restaurar.**
+- Pendiente: handshake de Coatepec y Huatusco, `monitoreo.sh desplegar` (necesita el correo de Coatepec), `identidad.sh validar`, `enlaces.sh`.
+
+Incidentes:
+- La VM recreada conserva la IP con otra llave de host: SSH daba `rc=255`. `nube.sh` borra la entrada antigua.
+- `hub.sh` perdía la llave privada de `wg-lab` con `wg syncconf` (sin handshake); ahora la vuelve a cargar.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
