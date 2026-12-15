@@ -1026,6 +1026,8 @@ Incidentes:
 - La VM recreada conserva la IP con otra llave de host: SSH daba `rc=255`. `nube.sh` borra la entrada antigua.
 - `hub.sh` perdía la llave privada de `wg-lab` con `wg syncconf` (sin handshake); ahora la vuelve a cargar.
 
+Actualización: Coatepec con túnel (handshake, SMTP 587 y zona `lab.` en ctl01). Gatus desplegado en la nube: 12 OK y 8 en falla, todas de Huatusco y Córdoba, aún sin túnel. Hubo que borrar de `known_hosts_raiz_sedes` la llave de la VM de prueba de Coatepec (13-dic).
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
