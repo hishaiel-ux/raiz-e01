@@ -1028,6 +1028,8 @@ Incidentes:
 
 Actualización: Coatepec con túnel (handshake, SMTP 587 y zona `lab.` en ctl01). Gatus desplegado en la nube: 12 OK y 8 en falla, todas de Huatusco y Córdoba, aún sin túnel. Hubo que borrar de `known_hosts_raiz_sedes` la llave de la VM de prueba de Coatepec (13-dic).
 
+Actualización: Huatusco con túnel. `CONFIRMO=1 sedes/xal/enlaces.sh todo` sin errores: réplica LDAP en srv01, copia de respaldos NAS a srv01 (diaria 04:15) y zona `lab.` en ctl01. Gatus: solo fallan las 4 comprobaciones de Córdoba. Falta que Huatusco repita `validar`.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
