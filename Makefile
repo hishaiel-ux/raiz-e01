@@ -19,7 +19,7 @@ PVE     := root@10.10.15.10
 PARALELO ?= 10
 BOOT    := aprovisionamiento/bootstrap
 .PHONY: doctor init up ha check destroy secrets-scan bootstrap-plan bootstrap reconstruir isos herramientas servicios validar estado as-built contexto \
-        portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga nube-hub nube-hub-estado sede
+        portal nube-requisitos nube-plan nube-up nube-estado nube-destroy carga nube-hub sedes-al-dia nube-hub-estado sede
 
 # Capa 0 (VirtualBox): 'bootstrap-plan' solo lee; 'bootstrap' exige CONFIRMO=1.
 bootstrap-plan:
@@ -112,6 +112,21 @@ nube-hub:
 
 nube-hub-estado:
 > sedes/nube/hub.sh estado
+
+# Alta de sedes sin pasos manuales de este lado: trae del repositorio los wg.pub que hayan subido
+# los companeros y, solo si alguno cambio, reaplica los pares del hub. Sin cambios no toca la nube.
+# La llave privada de cada sede no sale de su maquina: por eso el wg.pub viaja por Git (ver sedes/LEEME.md).
+sedes-al-dia:
+> @set -e; \
+  antes=$$(cat sedes/*/wg.pub 2>/dev/null | sha256sum); \
+  git pull --ff-only origin main; \
+  despues=$$(cat sedes/*/wg.pub 2>/dev/null | sha256sum); \
+  if [ "$$antes" = "$$despues" ]; then \
+    echo "OK    ninguna sede publico una llave nueva; el hub queda igual"; \
+  else \
+    echo "CAMBIO una sede publico una llave nueva: se reaplican los pares del hub"; \
+    $(MAKE) nube-hub; \
+  fi
 
 # make sede SEDE=coa ACCION=estado   (Cordoba, en Windows: sedes\cor\sede.ps1)
 sede:
