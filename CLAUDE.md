@@ -74,9 +74,15 @@ con dc01), unidas por WireGuard con la VM de Azure como hub. Se activa con `RAIZ
   hv01); la nube recreada con `make nube-up` (Keycloak, portal y Gatus, `/salud` 200) y el portal restaurado;
   las **cuatro** sedes con par en el hub (`make nube-hub`); `enlaces.sh todo` de Xalapa; Coatepec con correo 13/13;
   Córdoba con AD `ad.litoralcafe.mx` / `LITORAL`, verificado desde la nube por LDAP, DNS y los 6 puertos (§45).
-- *Pendiente:* `identidad.sh validar`, SSO y MFA por navegador, Grafana con SSO en Huatusco, alerta por correo desde
-  Gatus, failover de LDAP a la réplica de Huatusco, `validar` de Huatusco y de Córdoba, RTO en modo distribuido,
-  y el `tofu apply` que destruiría idp01 (solo tras validar Keycloak en la nube).
+- *Validado el 16-dic con las cuatro sedes arriba (§46):* `identidad.sh validar` 8/8 (token de `imendoza` desde el
+  LDAP de Xalapa, MFA de `rsolis`, Grafana de Huatusco contra Keycloak); Gatus 20/20; alerta por correo de extremo a
+  extremo (Gatus en Azure → Postfix de Coatepec → buzón, `status=sent`).
+- *Limitación conocida (§46):* la conmutación de LDAP a la réplica de Huatusco **no es transparente**: con ldap01
+  caída solo 57 % de las autenticaciones tuvieron éxito. Decidido documentarla y no tocar la identidad antes de la
+  entrega.
+- *Pendiente:* SSO y MFA por navegador (hasta ahora por API), las 6 cuentas de Córdoba (necesitan *bind*
+  autenticado), `validar` de Huatusco y de Córdoba, apagado y encendido completo de las sedes, recreación de la
+  nube en frío, y el `tofu apply` que destruiría idp01 (solo tras validar Keycloak en la nube).
 - *Defectos abiertos de `sedes/cor`:* la instalación desatendida de Windows se detiene en la selección de disco, y
   tras promover el DC el reinicio previsto no se ejecuta (`guestcontrol` pierde la sesión). Ambos en la bitácora §45.
 

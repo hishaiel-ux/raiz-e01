@@ -1,0 +1,93 @@
+# Conmutacion de LDAP a la replica de Huatusco y RTO en modo distribuido
+# 16-dic-2026 (UTC). Las cuatro sedes encendidas y con tunel al hub.
+#
+# Montaje: Keycloak (Azure) federado con ldap01 de Xalapa y su replica de Huatusco;
+#   identidad.sh linea 20: LDAP_URLS="ldaps://10.10.1.10:636 ldaps://10.10.33.10:636".
+# Sonda: desde ctl01, peticion de token de imendoza al Keycloak publico cada ~5-9 s.
+#   curl --max-time 8: un 'FALLA' puede ser un rechazo o una espera de mas de 8 s.
+# Corte: 'ha-manager set vm:101 --state stopped' (no 'qm stop': HA la reiniciaria).
+#
+05:05:13 t0: ha-manager set vm:101 --state stopped
+05:05:24 ldap01 detenida (qm status 101 = stopped), +11 s
+05:06:04 Gatus dispara la alerta de hq-xal-ldap01-ldaps, +40 s de la detencion
+05:07:33 Postfix de Coatepec entrega el aviso a rsolis@lab.litoralcafe.mx (status=sent)
+05:09:03 t1: ha-manager set vm:101 --state started
+05:09:14 qm status 101 = running
+05:10:11 autenticacion estable de nuevo (4 OK seguidos), +68 s de t1
+05:11:03 Postfix entrega el correo de resolucion (status=sent)
+
+== muestras (hora UTC, resultado; fase)
+05:05:04 OK    antes
+05:05:07 OK    antes
+05:05:09 OK    antes
+05:05:13 OK    antes
+05:05:16 OK    CAIDA
+05:05:21 OK    CAIDA
+05:05:28 OK    CAIDA
+05:05:37 FALLA CAIDA
+05:05:46 FALLA CAIDA
+05:05:55 OK    CAIDA
+05:06:02 FALLA CAIDA
+05:06:11 FALLA CAIDA
+05:06:21 OK    CAIDA
+05:06:29 OK    CAIDA
+05:06:36 FALLA CAIDA
+05:06:45 OK    CAIDA
+05:06:53 OK    CAIDA
+05:07:01 FALLA CAIDA
+05:07:11 OK    CAIDA
+05:07:19 FALLA CAIDA
+05:07:28 OK    CAIDA
+05:07:36 FALLA CAIDA
+05:07:45 OK    CAIDA
+05:07:52 OK    CAIDA
+05:08:01 OK    CAIDA
+05:08:07 OK    CAIDA
+05:08:15 OK    CAIDA
+05:08:23 OK    CAIDA
+05:08:30 FALLA CAIDA
+05:08:40 FALLA CAIDA
+05:08:49 FALLA CAIDA
+05:08:58 FALLA CAIDA
+05:09:07 OK    despues
+05:09:15 FALLA despues
+05:09:24 OK    despues
+05:09:33 OK    despues
+05:09:40 FALLA despues
+05:09:49 OK    despues
+05:09:58 OK    despues
+05:10:02 FALLA despues
+05:10:11 OK    despues
+05:10:16 OK    despues
+05:10:21 OK    despues
+05:10:26 OK    despues
+05:10:31 OK    despues
+05:10:34 OK    despues
+05:10:37 OK    despues
+05:10:45 OK    despues
+05:10:48 OK    despues
+05:10:52 OK    despues
+05:10:58 OK    despues
+05:11:01 FALLA despues
+05:11:10 OK    despues
+05:11:16 OK    despues
+05:11:23 OK    despues
+05:11:28 OK    despues
+05:11:36 OK    despues
+05:11:42 FALLA despues
+05:11:52 FALLA despues
+05:12:01 OK    despues
+
+== resumen
+antes    OK=  4 FALLA=  0  exito=100%
+CAIDA    OK= 16 FALLA= 12  exito=57%
+despues  OK= 22 FALLA=  6  exito=79%
+
+CONCLUSION: la conmutacion NO es transparente. Con ldap01 caida, cerca de la mitad de las
+autenticaciones fallan o tardan mas de 8 s, en vez de atenderse todas por la replica.
+El directorio no se pierde (la replica responde y Gatus la ve verde), pero el servicio
+queda degradado. Sin confirmar: que Keycloak alterne entre las dos URL en vez de descartar
+la que no responde; no se reviso el grupo de conexiones LDAP.
+
+Sin explicar: dos fallos sueltos a +159 s y +168 s de t1, con ldap01 ya arriba. No se
+reprodujeron: una medicion posterior dio 8 de 8 tokens en 1.1-1.9 s.

@@ -1074,6 +1074,53 @@ Incidentes (los tres primeros, corregidos y empujados):
   llaves en el primer arranque).
 - Hyper-V quedó activo (`HypervisorPresent=True`) toda la sesión: VirtualBox funciona, pero la instalación fue lenta.
 
+## 46. Pruebas con las cuatro sedes encendidas (15/16-dic-2026) [VALIDADO, con evidencia]
+
+Primera ventana con Xalapa, Coatepec, Huatusco, Córdoba y la nube arriba a la vez, con handshake fresco en los
+cuatro pares del hub. Evidencia: `docs/evidencias/rto-ldap-replica-20261216.log`.
+
+**`sedes/nube/identidad.sh validar`: 8/8.** Keycloak listo; el *realm* `litoralcafe` publica su configuración OIDC;
+`imendoza` (cuenta del OpenLDAP de Xalapa) obtiene token del Keycloak de Azure y el token trae su grupo
+`planta-coatepec`; contraseña incorrecta rechazada; `rsolis` (TI) **no** obtiene token solo con contraseña, porque
+el MFA se lo exige; Grafana (Huatusco) responde y redirige el inicio de sesión a Keycloak. Tres sedes y la nube
+encadenadas en una sola prueba.
+
+**`sedes/nube/monitoreo.sh validar`: 20/20.** Las cuatro comprobaciones de Córdoba (`ben-cor-dc01`, su DNS, su LDAP
+y el router) pasan por primera vez. Hasta hoy fallaban por falta de túnel.
+
+**Alerta por correo desde Gatus: validada de extremo a extremo.** Se disparó sola al detener ldap01 para la prueba
+siguiente, y se siguió el mensaje completo: Gatus en Azure (10.20.15.1) → Postfix de Coatepec → Dovecot LMTP →
+buzón de `rsolis@lab.litoralcafe.mx`, `status=sent`. Igual el correo de resolución.
+
+| Momento (UTC) | Hecho |
+|---|---|
+| 05:05:24 | ldap01 detenida |
+| 05:06:04 | Gatus dispara la alerta (+40 s) |
+| 05:07:33 | Postfix entrega el aviso (`status=sent`) |
+| 05:09:03 | ldap01 rearrancada |
+| 05:10:11 | autenticación estable otra vez (+68 s) |
+| 05:11:03 | Postfix entrega la resolución |
+
+**Conmutación de LDAP a la réplica de Huatusco: PARCIAL. No es transparente.** Keycloak tiene las dos URL
+(`identidad.sh` línea 20: `ldaps://10.10.1.10:636 ldaps://10.10.33.10:636`), pero con la primaria caída solo
+**16 de 28** peticiones de token tuvieron éxito (57 %); antes de la prueba, 4 de 4. Primer fallo a los 24 s de
+detenerla. El directorio no se pierde (la réplica responde y Gatus la ve verde), pero el servicio queda degradado
+en lugar de conmutar sin que se note.
+
+- Corte con `ha-manager set vm:101 --state stopped`, no `qm stop`: con HA, `qm stop` la reiniciaría sola.
+- La sonda cortaba a los 8 s (`curl --max-time 8`): un «fallo» puede ser un rechazo o una espera larga. Para quien
+  inicia sesión es lo mismo, pero el número no distingue entre ambos.
+- **Sin confirmar:** que Keycloak alterne entre las dos URL en vez de descartar la que no responde. No se revisó
+  el grupo de conexiones LDAP. **Decisión:** se documenta como limitación conocida y no se toca antes de la
+  entrega; cambiar la identidad a estas alturas tiene más riesgo que beneficio.
+- **Sin explicar:** dos fallos sueltos a +159 s y +168 s del rearranque, con ldap01 ya arriba. No se reprodujeron:
+  una medición posterior dio 8 de 8 tokens en 1.1-1.9 s.
+
+Al terminar: ldap01 arriba y en HA, Gatus 20/20 sin fallas, sonda y archivos temporales borrados de ctl01.
+
+**Sigue pendiente:** SSO y MFA por navegador (hasta ahora probados por API), las 6 cuentas de Córdoba (necesitan
+un *bind* autenticado), apagado y encendido completo de las sedes, y recreación de la nube en frío.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -1125,6 +1172,7 @@ Incidentes (los tres primeros, corregidos y empujados):
 | 45 | Paso `post` con `InitializeDefaultDrives` | `Import-Module ActiveDirectory` crea la unidad `AD:` y eso ya necesita ADWS; la espera estaba después del import | `ADPS_LoadDefaultDrive=0` y esperar a ADWS `Running` (§45) |
 | 46 | Windows desatendido se detuvo en la selección de disco y rechazó la partición | **Sin confirmar:** el archivo de respuestas de VirtualBox crea la partición a medias | A mano: borrar la partición y pulsar Next. **Sin corregir** (§45) |
 | 47 | AD detenido tras promover: `NTDS`, `kdc` y `Netlogon` en Stopped | `guestcontrol` pierde la sesión al promover, y el reinicio previsto en `sede.ps1` no llega a ejecutarse | `Restart-Computer -Force` dentro de la VM. **Sin corregir** (§45) |
+| 48 | Con ldap01 caída, ~43 % de los inicios de sesión fallan pese a haber réplica | **Sin confirmar:** Keycloak alterna entre las dos URL LDAP en vez de descartar la que no responde | Documentado como limitación conocida; no se toca antes de la entrega (§46) |
 
 ## Pendientes a confirmar antes de entregar
 
