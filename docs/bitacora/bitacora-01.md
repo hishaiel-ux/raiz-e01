@@ -1030,6 +1030,50 @@ Actualización: Coatepec con túnel (handshake, SMTP 587 y zona `lab.` en ctl01)
 
 Actualización: Huatusco con túnel. `CONFIRMO=1 sedes/xal/enlaces.sh todo` sin errores: réplica LDAP en srv01, copia de respaldos NAS a srv01 (diaria 04:15) y zona `lab.` en ctl01. Gatus: solo fallan las 4 comprobaciones de Córdoba. Falta que Huatusco repita `validar`.
 
+## 45. Córdoba: Active Directory en Windows Server 2025 Core (15-dic-2026) [VALIDADO, verificado desde la nube]
+
+Cuarta sede, en el equipo Windows del compañero (Alexander), con `sedes\cor\sede.ps1` y `dc01.ps1`, que hasta hoy
+nunca se habían ejecutado. Secuencia: `requisitos`, `precarga`, `redes`, `crear-gw`, `configurar`, `crear-dc`,
+`configurar-dc`. El router Debian (`ben-cor-gw01`) y el DC (`ben-cor-dc01`, Server Core, 3072 MB) quedaron arriba.
+
+- `configurar` del router: `cambios=9` la primera vez y `cambios=0` al repetir (idempotente). Llave pública
+  `x7X7SjuL…` publicada en `sedes/cor/wg.pub` (rama `sede/cor`, fusionada en `main`).
+- `make nube-hub` dio de alta el par: `10.20.15.5` con `10.10.48.0/20`. Las cuatro sedes tienen par en el hub.
+- `configurar-dc`: `base` (IP 10.10.49.10/24 y regla ICMP), `bosque` (`ad.litoralcafe.mx` / `LITORAL`, DSRM dentro
+  de la VM) y `post` con `cambios=28`: 7 OU (Sedes con las cuatro plantas, Itinerantes, Temporales, Grupos),
+  5 grupos y 6 cuentas (`rsolis`, `imendoza`, `preyes`, `turibe`, `calidad`, `tmp-cosecha01`); `rsolis` administra
+  el dominio. Las contraseñas quedan solo en `C:\raiz\cuentas.txt`, restringido a Administradores.
+
+Verificado desde la VM de Azure, por el túnel (no por la salida del script en el equipo de Alexander):
+
+- Puertos abiertos en 10.10.49.10: 53 (DNS), 88 (Kerberos), 389 (LDAP), 445 (SMB), 636 (LDAPS), 3268 (catálogo global).
+- DNS de AD: `_ldap._tcp.ad.litoralcafe.mx` devuelve el SRV y `ben-cor-dc01.ad.litoralcafe.mx` resuelve a 10.10.49.10.
+- Consulta LDAP al rootDSE (socket crudo desde la nube): `defaultNamingContext=DC=ad,DC=litoralcafe,DC=mx`,
+  `dnsHostName=ben-cor-dc01.ad.litoralcafe.mx`, `domainFunctionality=10` (Windows Server 2025).
+
+**No verificado:** las 6 cuentas y los grupos; el script los reporta, pero haría falta una consulta LDAP autenticada.
+Falta `sede.ps1 validar` del lado de Alexander.
+
+Incidentes (los tres primeros, corregidos y empujados):
+
+- `$RED` (la red de la sede) pisaba al hash `$Red` de `red.conf`: PowerShell no distingue mayúsculas en los nombres
+  de variable y con `Set-StrictMode` fallaba `$Red.DEBIAN_IMG` en `requisitos`. El hash pasa a `$RedConf` (`6f02180`).
+- `precarga` moría con «SHA512SUMS no lista la imagen» tras bajar 3 GB: Debian sirve ese archivo sin `Content-Type`
+  e `Invoke-WebRequest` devolvía `byte[]`. Ahora se decodifica a texto (`56c635b`).
+- El paso `post` fallaba con `InitializeDefaultDrives`: `Import-Module ActiveDirectory` crea la unidad `AD:` y eso ya
+  necesita ADWS. La espera prevista estaba *después* del import. Ahora se omite la unidad
+  (`ADPS_LoadDefaultDrive=0`) y se espera a que ADWS esté `Running` (`864cbc2`).
+- **Sin corregir:** la instalación desatendida de Windows se detiene en «Select location to install Windows Server»
+  y luego da «error selecting this partition». Hubo que borrar la partición a mano y pulsar Next; después siguió sola.
+  Se perdió así casi todo el `Esperar-Invitado 90` de `crear-dc`.
+- **Sin corregir:** tras promover, `guestcontrol` pierde la sesión («Error starting guest session») y el reinicio que
+  el script tiene previsto no llega a ejecutarse. `NTDS`, `kdc` y `Netlogon` quedaron detenidos hasta que Alexander
+  hizo `Restart-Computer -Force` dentro de la VM. Con eso arrancaron los cuatro servicios y abrieron los puertos.
+- El equipo de Alexander no tenía llave SSH propia, así que el router nació sin ella y `configurar` daba
+  `Permission denied (publickey)`. Se generó con `ssh-keygen` y se recreó el router (cloud-init solo inyecta las
+  llaves en el primer arranque).
+- Hyper-V quedó activo (`HypervisorPresent=True`) toda la sesión: VirtualBox funciona, pero la instalación fue lenta.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -1076,6 +1120,11 @@ Actualización: Huatusco con túnel. `CONFIRMO=1 sedes/xal/enlaces.sh todo` sin 
 | 40 | Keycloak no quedó listo en 10 min | Sin KVM el primer arranque es más lento | `ESPERA_KEYCLOAK_MIN` (45 sin KVM) (§42) |
 | 41 | `kcadm` sale con 134 (SIGSEGV de la JVM) | El JIT C1 falla bajo emulación TCG | `KC_OPTS=-Xint` cuando `SIN_KVM=1` (§42) |
 | 42 | Gatus no alcanza hv02 ni el NAS en la laptop | NIC 1 de hv01/hv02 sin modo promiscuo (en el equipo original estaba a mano) | `hv.sh` la pone en `allow-all` (§42) |
+| 43 | `sede.ps1 requisitos` moría en `$Red.DEBIAN_IMG` (Córdoba) | `$RED` (red de la sede) y `$Red` (hash de `red.conf`): PowerShell no distingue mayúsculas | El hash pasa a `$RedConf` (§45) |
+| 44 | `precarga` abortaba con «SHA512SUMS no lista la imagen» tras bajar 3 GB | Debian sirve ese archivo sin `Content-Type`; `Invoke-WebRequest` devolvía `byte[]` | Decodificar a texto antes del `-split` (§45) |
+| 45 | Paso `post` con `InitializeDefaultDrives` | `Import-Module ActiveDirectory` crea la unidad `AD:` y eso ya necesita ADWS; la espera estaba después del import | `ADPS_LoadDefaultDrive=0` y esperar a ADWS `Running` (§45) |
+| 46 | Windows desatendido se detuvo en la selección de disco y rechazó la partición | **Sin confirmar:** el archivo de respuestas de VirtualBox crea la partición a medias | A mano: borrar la partición y pulsar Next. **Sin corregir** (§45) |
+| 47 | AD detenido tras promover: `NTDS`, `kdc` y `Netlogon` en Stopped | `guestcontrol` pierde la sesión al promover, y el reinicio previsto en `sede.ps1` no llega a ejecutarse | `Restart-Computer -Force` dentro de la VM. **Sin corregir** (§45) |
 
 ## Pendientes a confirmar antes de entregar
 
