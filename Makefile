@@ -57,8 +57,12 @@ up: doctor init
 > $(IAC)/llaves-host.sh
 > $(MAKE) ha
 
+# Distribuido: idp01 (102) esta retirada (Keycloak vive en la nube) y hv02 apagado, asi que solo ldap01 va en HA.
+# Sin este filtro, 'make up' la devolvia a HA y HA la arrancaba en hv01, dejandolo sin RAM (bitacora §48).
+HA_VMS = $(if $(filter distribuido,$(RAIZ_MODO)),101,101 102)
+
 ha:
-> ssh $(PVE) 'for id in 101 102; do pvesh get /cluster/resources --type vm --output-format json | grep -q "\"vmid\":$$id[,}]" || continue; ha-manager status | grep -q "vm:$$id " || ha-manager add vm:$$id --state started --max_restart 2 --max_relocate 2; done'
+> ssh $(PVE) 'for id in $(HA_VMS); do pvesh get /cluster/resources --type vm --output-format json | grep -q "\"vmid\":$$id[,}]" || continue; ha-manager status | grep -q "vm:$$id " || ha-manager add vm:$$id --state started --max_restart 2 --max_relocate 2; done'
 
 check:
 > source $(SECRETS) && cd $(IAC) && tofu plan -detailed-exitcode -input=false

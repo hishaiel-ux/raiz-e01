@@ -1316,6 +1316,8 @@ comprueban que el servicio responde, no que se pueda volver a crear.
 | 55 | El respaldo manual de ctl01 no encontraba el NAS | `compartido.sh` llamaba a `raiz-respaldo` sin `NAS`; su valor por defecto es la IP de antes de la migracion | `env NAS=$NAS_IP` en `respaldo` y `restaurar` (§48) |
 | 56 | Reconstruir ctl01 dejo el portal con 7 eventos en vez de 9, y no habia como devolverlos | `portal.sh desplegar lab` siembra una base nueva; `restaurar` conserva la base viva y `portal-prueba` solo usa un contenedor desechable: el volcado diario no tenia vuelta | Nueva accion `portal-restaurar`; probada con el volcado previo al borrado (`lotes=3 eventos=9`) (§48) |
 | 57 | Desplegar servicios tras `make up` chocaba con el `apt` de cloud-init | Los scripts no esperan a que cloud-init termine | `cloud-init status --wait` a mano. **Sin corregir** (§48) |
+| 58 | `make up` devolvia idp01 a HA y HA la arrancaba: hv01 quedo con 196 MB | El objetivo `ha` recorria `101 102` fijos, sin mirar `RAIZ_MODO` | `HA_VMS` filtra 102 en modo distribuido; idp01 detenida y fuera de HA (§48) |
+| 59 | La red ADMIN no es `vboxnet0` sino `vboxnet2` | VirtualBox renumera las `vboxnetN`; `CLAUDE.md` y un script las fijaban por nombre (regla 8) | `pruebas/demostracion.sh` la busca por su IP `10.10.15.1/24` (§48) |
 
 ## Pendientes a confirmar antes de entregar
 

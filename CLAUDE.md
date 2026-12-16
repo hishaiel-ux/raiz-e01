@@ -33,7 +33,7 @@ Responde siempre en español, con pasos cortos y concretos.
 ## Entorno
 - Anfitrión: Debian 13, kernel 6.12.x, `kvm`/`kvm_amd` descargados y bloqueados (`/etc/modprobe.d/raiz-no-kvm.conf`).
 - Herramientas: VirtualBox 7.2.22, OpenTofu 1.13.10 (`bpg/proxmox` 0.124.0), Git 2.47.3, gitleaks 8.16.0.
-- Redes VirtualBox: `vboxnet0` = ADMIN (host 10.10.15.1/24), `vboxnet1` = TRUNK (sin IP en host). Se crean al encender la primera VM; `vboxnet1` puede quedar `DOWN` tras reiniciar (`sudo ip link set vboxnet1 up`).
+- Redes VirtualBox: ADMIN (host 10.10.15.1/24) y TRUNK (sin IP). **Los nombres `vboxnetN` cambian**: hoy ADMIN es `vboxnet2` (16-dic). Detéctala por su IP, nunca por nombre (regla 8). Se crean al encender la primera VM y alguna puede quedar `DOWN` tras reiniciar (`sudo ip link set <red> up`).
 - VLANs: 1 (sin etiqueta) 10.10.1.0/24, 17 10.10.17.0/24, 33 10.10.33.0/24, 49 10.10.49.0/24; gateway .1 en gw01; gestión 10.10.15.0/24.
 
 | Equipo | IP | Acceso |
