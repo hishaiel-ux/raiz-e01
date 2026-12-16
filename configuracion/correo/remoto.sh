@@ -93,10 +93,15 @@ escribir "$BASE/dms/config/opendkim/TrustedHosts" 644 <<<$'127.0.0.1\nlocalhost'
 
 # ---------- 4. DNS: lab.litoralcafe.mx (SPF, DKIM, DMARC) e int.litoralcafe.mx ----------
 txt_dkim=$(printf '"v=DKIM1; k=rsa; "'; fold -w 200 <<<"p=$PUB" | sed 's/.*/ "&"/' | tr -d '\n')
+# Serial deducido del contenido (32 bits): estable si la zona no cambia, asi que repetir el despliegue
+# sigue dando cambios=0; y distinto en cuanto cambia algo, p. ej. una clave DKIM nueva al recrear mail01.
+# Con el serial fijo en 1 que habia antes, los secundarios (ctl01 y Huatusco) no veian motivo para
+# transferir y se quedaban sirviendo la clave vieja: el correo firmado fallaba DKIM para quien los usara.
+serial=$(( 0x$(printf '%s' "$DOM|$RAIZ_IP|$SEL|$PUB" | sha256sum | cut -c1-8) ))
 zona_lab=$(cat <<EOF
 \$ORIGIN $DOM.
 \$TTL 300
-@        IN SOA ns1 hostmaster 1 7200 3600 1209600 300
+@        IN SOA ns1 hostmaster $serial 7200 3600 1209600 300
 @        IN NS  ns1
 ns1      IN A   $RAIZ_IP
 mail     IN A   $RAIZ_IP
