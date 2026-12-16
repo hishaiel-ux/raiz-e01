@@ -25,12 +25,15 @@ Mostrar: tablero de Gatus, un correo con `DKIM-Signature` válida, RAID `[UU]`, 
 
 Procedimiento por componente y RTO: **`docs/runbook.md`**. Regla: nada a mano dentro de los servidores; cualquier intervención se declara en voz alta.
 
+**En modo distribuido `make servicios` ya NO sirve como comando universal**: corre tambien `correo.sh` (el correo
+vive en Coatepec) y `keycloak.sh` contra idp01, que esta detenida y fuera de HA. Usa el comando por componente.
+
 | Si destruyen… | Se detecta en | Se recupera con | RTO medido |
 |---|---|---|---|
-| contenedor de correo | tablero de Gatus (el correo de alerta no puede salir) | `CONFIRMO=1 make servicios` | 107 s |
-| contenedor DNS | correo de alerta + tablero | `CONFIRMO=1 make servicios` | 23 s |
-| contenedor de Gatus | el tablero no carga | `CONFIRMO=1 make servicios` | 20 s |
-| servicio LDAP | Gatus `hq-xal-ldap01-ldap` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` | 37 s |
+| **contenedor DNS de ctl01 (el mas simple: ofrecelo tu)** | Gatus `hq-xal-ctl01-dns` (sondeo 30 s, umbral 2) + correo | `CONFIRMO=1 sedes/xal/enlaces.sh dns-xalapa` | **30 s** (16-dic: rojo 14:41:32, verde 14:42:32) |
+| contenedor de correo (mail01, Coatepec) | tablero de Gatus (el correo de alerta no puede salir) | `CONFIRMO=1 sedes/comun/sede.sh coa servicios` | 107 s en el laboratorio de un equipo; 191 s la VM entera (§47) |
+| contenedor de Gatus (en la nube) | el tablero no carga | `CONFIRMO=1 sedes/nube/monitoreo.sh desplegar` | 20 s (medido en ctl01, §26) |
+| servicio LDAP | Gatus `hq-xal-ldap01-ldaps` | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` | 37 s — **pero** la conmutacion a la replica no es transparente (§46): no lo ofrezcas tu |
 | datos de ctl01 | `make validar` | `CONFIRMO=1 compartido.sh restaurar` | 88 s |
 | nodo con ldap01/idp01 | Gatus `vm-*` | HA automático | 167 s |
 | una VM (100-102) | `make check` (`to add`) | `make up` + `make servicios` | 11 min 12 s (las tres VMs, sin servicios) |

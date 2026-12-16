@@ -29,7 +29,8 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 | Componente | Cómo se detecta | Reconstrucción | RTO |
 |---|---|---|---|
 | Contenedor `mail` | **tablero o API de Gatus** (`correo-*`): la alerta por correo **no puede salir** porque usa ese mismo servidor | `CONFIRMO=1 make servicios` | **medido 107 s** (detección 10 s, reconstrucción 35 s, arranque y validación 62 s; §23) |
-| Contenedor `dns` | correo de Gatus (`dns-lab`) | `CONFIRMO=1 make servicios` | **medido 23 s** (§26); alerta por correo medida en 43 s (§21) |
+| Contenedor `dns` (modo de un equipo) | correo de Gatus (`dns-lab`) | `CONFIRMO=1 make servicios` | **medido 23 s** (§26); alerta por correo medida en 43 s (§21) |
+| Contenedor `dns` de ctl01 (**modo distribuido**, DNS secundario por AXFR) | Gatus `hq-xal-ctl01-dns`: sondeo cada 30 s, umbral 2 fallos | `CONFIRMO=1 sedes/xal/enlaces.sh dns-xalapa` | **medido 30 s** (§49): `docker rm -f raiz-dns-dns-1` a las 14:41, 3 sondeos en rojo, verde de nuevo a las 14:42:32 |
 | Contenedor `gatus` | el tablero no carga; `docker ps` en ctl01 | `CONFIRMO=1 make servicios` | **medido 20 s** (§26) |
 | VM `ldap01` o `idp01` (caída del nodo) | Gatus `vm-hq-xal-*`; `ha-manager status` | **automática por HA** | **medido 167 s** (`docs/evidencias/ha-rto-1.log`) |
 | VM 100/101/102 destruida | Gatus `vm-*`; `make check` muestra `to add` | `make up` y después §3.3 si es ctl01 | **medido** las tres VMs con todos sus servicios: up 4 min 55 s + servicios 19 min 54 s + validar 11 s, unos **25 min** sin incidentes (`docs/evidencias/reconstruccion-2.md`) |
@@ -69,6 +70,17 @@ VBoxManage list runningvms      # gw01, NAS, hv01 y hv02 deben aparecer
 CONFIRMO=1 make servicios      # vuelve a crear lo que falte; no regenera claves ni contraseñas
 make validar                   # esperado: fallos=0 en correo, LDAP, identidad y monitoreo
 ```
+
+**En modo distribuido (`RAIZ_MODO=distribuido`) no uses `make servicios`**: intenta desplegar el correo en ctl01
+(ahora vive en mail01 de Coatepec) y Keycloak en idp01, que está detenida y fuera de HA. El comando por pieza:
+
+| Pieza | Comando |
+|---|---|
+| DNS secundario de ctl01 | `CONFIRMO=1 sedes/xal/enlaces.sh dns-xalapa` |
+| Correo y DNS primario (Coatepec) | `CONFIRMO=1 sedes/comun/sede.sh coa servicios` |
+| Gatus (nube) | `CONFIRMO=1 sedes/nube/monitoreo.sh desplegar` |
+| Keycloak y portal (nube) | `make nube-up` |
+| Directorio LDAP (ldap01) | `CONFIRMO=1 configuracion/directorio/ldap.sh desplegar` |
 
 Medido con `docker rm -f raiz-correo-mail-1` (§23): Gatus marca `correo-*` en rojo a los 10 s, `make servicios` recrea el contenedor en 35 s y `make validar` vuelve a 0 fallos 62 s después. **RTO 107 s.** En esa prueba Gatus intentó enviar la alerta y falló (`connection refused` al 587): para el contenedor de correo, la detección es el tablero.
 

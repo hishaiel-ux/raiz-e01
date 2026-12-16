@@ -1255,6 +1255,46 @@ en Xalapa), diez defectos entre los dos. El de Xalapa encontro que la IaC llevab
 que un servicio no se podia reconstruir desde la migracion. Ninguna de las validaciones los veia, porque todas
 comprueban que el servicio responde, no que se pueda volver a crear.
 
+## 49. Ensayo de baja y alta del DNS secundario de Xalapa (16-dic-2026) [VALIDADO, con evidencia]
+
+Objetivo: tener a la mano el servicio **mas barato de dar de baja y volver a levantar** si el jurado lo pide en la
+defensa (E12, simulacro H2/H3). Se eligio el CoreDNS secundario de ctl01 porque no guarda datos (la zona `lab.`
+llega por AXFR del primario de Coatepec y `int.` sale del repositorio), porque Gatus en Azure ya lo vigila como
+`hq-xal-ctl01-dns`, y porque al ser secundario no deja a nadie sin resolucion mientras esta caido.
+
+```bash
+# baja
+ssh -J root@10.10.15.10 raizadmin@10.10.15.20 'sudo docker rm -f raiz-dns-dns-1'
+# alta (requiere CONFIRMO=1)
+CONFIRMO=1 sedes/xal/enlaces.sh dns-xalapa
+```
+
+Resultado: `cambios=0` (idempotente: no reescribio Corefile ni compose), `OK lab.litoralcafe.mx copiada de
+10.10.17.10`, **29,5 s** de reloj en el anfitrion. Comprobacion: `dig @10.10.1.20 mail.lab.litoralcafe.mx` =
+10.10.17.10 y `hq-xal-ctl01.int.litoralcafe.mx` = 10.10.1.20.
+
+Deteccion, leida de la API de Gatus (`/api/v1/endpoints/xalapa_hq-xal-ctl01-dns/statuses`):
+
+| Sondeo | Resultado |
+|---|---|
+| 14:40:32 | verde, 128 ms |
+| 14:41:03 | **rojo** (1.er fallo) |
+| 14:41:32 | rojo (2.º fallo: aqui dispara la alerta, umbral 2) |
+| 14:42:02 | rojo |
+| 14:42:32 | verde, 265 ms |
+
+**RTO 30 s** desde el comando de alta; con la deteccion incluida, caida visible de 1 min 29 s entre el primer rojo
+y el primer verde. El sondeo es cada 30 s, asi que la deteccion tarda entre 30 y 60 s por diseno.
+
+Defectos destapados (documentacion, no codigo):
+
+1. `docs/defensa.md` y `docs/runbook.md` seguian mandando `CONFIRMO=1 make servicios` para recuperar correo, DNS y
+   Gatus. **En modo distribuido eso falla**: `make servicios` corre `correo.sh` (el correo vive en mail01 de
+   Coatepec) y `keycloak.sh` contra idp01, que esta detenida y fuera de HA. Corregidos los dos con la tabla de
+   comandos por pieza.
+2. La zona `int.litoralcafe.mx` conserva `ben-coa-nas01 IN A 10.10.15.12`, la IP vieja del NAS, ademas de la
+   entrada buena `hq-xal-nas01 IN A 10.10.1.12`. No rompe nada (nadie resuelve por ese nombre) pero sobra.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
