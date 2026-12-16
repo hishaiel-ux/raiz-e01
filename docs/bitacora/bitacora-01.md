@@ -1226,11 +1226,17 @@ secundario sirviendo `serial=1797404494` y `dkim=63fb845b`, identicos al primari
    llamaban a `/usr/local/sbin/raiz-respaldo` sin pasarle `NAS`, y el valor por defecto del script sigue siendo
    `10.10.17.12`. El temporizador si funcionaba, porque systemd se lo pone en `Environment=`; era solo la ruta
    manual, justo la que se usa en una emergencia. Corregido pasando `env NAS=$NAS_IP` en las dos acciones.
-3. *Reconstruir ctl01 NO restaura los datos del portal.* `portal.sh desplegar lab` siembra una base nueva. Medido
-   con los dos volcados del NAS: antes de borrar **3 lotes y 9 eventos**, despues **3 lotes y 7 eventos**. Los datos
-   no se perdieron (estan en `portal-lab-20261216-071801.sql.gz`), pero **volver a tenerlos exige
-   `compartido.sh restaurar` como paso aparte**. El runbook tiene que decirlo: «reconstruir la VM» y «recuperar los
-   datos» son dos cosas. **Sin resolver.**
+3. *Reconstruir ctl01 NO restaura los datos del portal, y no habia forma de restaurarlos.* `portal.sh desplegar
+   lab` siembra una base nueva. Medido con los dos volcados del NAS: antes de borrar **3 lotes y 9 eventos**,
+   despues **3 lotes y 7 eventos**. Al ir a recuperarlos aparecio lo de fondo: `raiz-respaldo restaurar` devuelve
+   `/opt/raiz` pero **conserva la base viva a proposito** (los datos de PostgreSQL no van en el tar), y
+   `portal-prueba` solo carga el volcado en un contenedor desechable para contar filas. Es decir, el volcado diario
+   se hacia y se verificaba, pero **ninguna accion lo devolvia a la base de produccion**. Resuelto anadiendo
+   `raiz-respaldo portal-restaurar [nombre.sql.gz]` y `compartido.sh portal-restaurar` (CONFIRMO=1, VOLCADO=...):
+   baja el volcado, comprueba su SHA256, detiene la aplicacion para que no escriba, lo carga sobre la base (el
+   volcado se genera con `pg_dump --clean --if-exists`) y vuelve a arrancarla. Probado restaurando el volcado previo
+   al borrado: `lotes=3 eventos=9`, el estado exacto de antes, y `/salud` sano. Queda en pie la leccion para el
+   runbook: «reconstruir la VM» y «recuperar los datos» son dos pasos.
 4. *El respaldo del portal de la nube hacia el NAS no se esta haciendo:*
    `nube: sin acceso a respaldo@10.20.15.1 (VPN caida o nube destruida): se omite`. **Sin resolver**; falta ver si
    ctl01 no tiene ruta al hub o si falta la llave.
@@ -1308,7 +1314,7 @@ comprueban que el servicio responde, no que se pueda volver a crear.
 | 53 | `make check` abortaba: `HTTP 595 - No route to host` al leer la VM 102 | idp01 seguia en el estado de OpenTofu y su nodo hv02 esta apagado desde el 14-dic | `tofu state rm` de idp01; no destruye nada y el plan queda en `No changes` (§48) |
 | 54 | `portal.sh desplegar lab` se colgaba en modo distribuido | `KC_URL` y `en_idp` apuntan a idp01, retirada; solo el destino `nube` los redefinia | El destino `lab` registra su cliente OIDC en el Keycloak de la nube (§48) |
 | 55 | El respaldo manual de ctl01 no encontraba el NAS | `compartido.sh` llamaba a `raiz-respaldo` sin `NAS`; su valor por defecto es la IP de antes de la migracion | `env NAS=$NAS_IP` en `respaldo` y `restaurar` (§48) |
-| 56 | Reconstruir ctl01 dejo el portal con 7 eventos en vez de 9 | `portal.sh desplegar lab` siembra una base nueva; restaurar es un paso aparte | Documentado; los datos siguen en el volcado del NAS. **Sin resolver** (§48) |
+| 56 | Reconstruir ctl01 dejo el portal con 7 eventos en vez de 9, y no habia como devolverlos | `portal.sh desplegar lab` siembra una base nueva; `restaurar` conserva la base viva y `portal-prueba` solo usa un contenedor desechable: el volcado diario no tenia vuelta | Nueva accion `portal-restaurar`; probada con el volcado previo al borrado (`lotes=3 eventos=9`) (§48) |
 | 57 | Desplegar servicios tras `make up` chocaba con el `apt` de cloud-init | Los scripts no esperan a que cloud-init termine | `cloud-init status --wait` a mano. **Sin corregir** (§48) |
 
 ## Pendientes a confirmar antes de entregar

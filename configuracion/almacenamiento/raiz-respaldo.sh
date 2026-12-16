@@ -2,6 +2,7 @@
 # Instalado en hq-xal-ctl01 como /usr/local/sbin/raiz-respaldo. Respalda /opt/raiz (correo, DNS,
 # monitoreo) en el recurso SMB "respaldos" del NAS y conserva los ultimos $GUARDAR.
 # Uso: raiz-respaldo respaldar | restaurar-prueba | restaurar [nombre.tar.gz] | portal | portal-prueba
+#      raiz-respaldo portal-restaurar [nombre.sql.gz]   devuelve un volcado a la base viva del portal
 #   portal: volcado (pg_dump) de la base de trazabilidad (A5) del portal local (ctl01) y del de la nube,
 #           que se pide por la VPN a respaldo@10.20.15.1 (llave limitada a portal-volcado). Va en 'respaldar'.
 #   portal-prueba: descarga el ultimo volcado y lo restaura en una base temporal para contar los lotes.
@@ -114,11 +115,33 @@ restaurar() {   # sustituye /opt/raiz por un respaldo; la version actual queda e
   echo "restaurado: $nombre (los correos recibidos despues de ese respaldo quedan en $antes)"
 }
 
+portal_restaurar() {   # devuelve un volcado a la base VIVA del portal de ctl01 (lo que 'restaurar' no hace)
+  local nombre=${1:-} tmp lotes eventos
+  [ -n "$nombre" ] || nombre=$(smb "cd portal; ls portal-lab-*.sql.gz" | awk '{print $1}' | grep '^portal-lab-' | sort | tail -n1)
+  [ -n "$nombre" ] || { echo "no hay volcados del portal"; exit 1; }
+  [ "$(docker inspect -f '{{.State.Running}}' raiz-portal-db-1 2>/dev/null)" = true ] \
+    || { echo "la base del portal no corre en ctl01: nada que restaurar"; exit 1; }
+  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' RETURN
+  smb "cd portal; lcd $tmp; get $nombre; get $nombre.sha256" >/dev/null
+  (cd "$tmp" && sha256sum -c --quiet "$nombre.sha256") || { echo "SHA256 incorrecta: no se restaura"; exit 1; }
+  echo "suma SHA256 correcta: $nombre"
+  # La aplicacion se detiene para que no escriba mientras se sustituyen las tablas; la base sigue arriba.
+  docker stop raiz-portal-app-1 >/dev/null 2>&1 && echo "detenido: raiz-portal-app-1"
+  # El volcado se genera con 'pg_dump --clean --if-exists': borra y recrea sus propias tablas.
+  gunzip -c "$tmp/$nombre" | docker exec -i raiz-portal-db-1 psql -q -v ON_ERROR_STOP=1 -U portal -d trazabilidad >/dev/null
+  docker start raiz-portal-app-1 >/dev/null 2>&1 && echo "arrancado: raiz-portal-app-1"
+  lotes=$(docker exec raiz-portal-db-1 psql -tA -U portal -d trazabilidad -c "SELECT count(*) FROM lotes")
+  eventos=$(docker exec raiz-portal-db-1 psql -tA -U portal -d trazabilidad -c "SELECT count(*) FROM eventos")
+  echo "restaurado $nombre en la base viva: lotes=$lotes eventos=$eventos"
+  [ "$lotes" -gt 0 ]
+}
+
 case ${1:-} in
   respaldar) respaldar ;;
   restaurar-prueba) restaurar_prueba ;;
   restaurar) restaurar "${2:-}" ;;
+  portal-restaurar) portal_restaurar "${2:-}" ;;
   portal) portal ;;
   portal-prueba) portal_prueba ;;
-  *) echo "Uso: $0 respaldar | restaurar-prueba | restaurar [nombre.tar.gz] | portal | portal-prueba" >&2; exit 2 ;;
+  *) echo "Uso: $0 respaldar | restaurar-prueba | restaurar [nombre.tar.gz] | portal | portal-prueba | portal-restaurar [nombre.sql.gz]" >&2; exit 2 ;;
 esac

@@ -90,9 +90,11 @@ con dc01), unidas por WireGuard con la VM de Azure como hub. Se activa con `RAIZ
   apagado). Destapó 5 defectos: la IaC llevaba dos días sin poder planificar (idp01 en el estado con hv02 apagado,
   resuelto con `tofu state rm`, que además evita el `apply` que habría borrado su disco) y `portal.sh desplegar lab`
   no funcionaba desde la migración porque apuntaba a idp01. Corregidos ésos y la IP vieja del NAS en el respaldo
-  manual. **Abiertos:** reconstruir ctl01 no restaura los datos del portal (9 → 7 eventos; `compartido.sh restaurar`
-  es un paso aparte), el respaldo del portal de la nube no se hace (`sin acceso a respaldo@10.20.15.1`), y los
-  scripts de servicios no esperan a cloud-init.
+  manual. También destapó que el volcado diario del portal **no tenía vuelta**: `restaurar` conserva la base viva y
+  `portal-prueba` solo usa un contenedor desechable. Añadida la acción `compartido.sh portal-restaurar`
+  (CONFIRMO=1, VOLCADO=...), probada devolviendo el volcado previo al borrado (`lotes=3 eventos=9`).
+  **Abiertos:** el respaldo del portal de la nube no se hace (`sin acceso a respaldo@10.20.15.1`), los scripts de
+  servicios no esperan a cloud-init, y reconstruir la VM sigue sin recuperar los datos (son dos pasos: runbook).
 - *Pendiente:* SSO y MFA por navegador (hasta ahora por API), las 6 cuentas de Córdoba (necesitan *bind*
   autenticado), `validar` de Huatusco y de Córdoba, apagado y encendido completo de las sedes, y recreación de la
   nube en frío. El `tofu apply` que destruiría idp01 ya no está pendiente: `tofu state rm` lo resolvió sin borrar

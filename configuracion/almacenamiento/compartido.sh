@@ -4,6 +4,7 @@
 #      compartido.sh validar     matriz de permisos desde ctl01 (cliente Linux, via gw01) - solo prueba
 #      compartido.sh respaldo    respalda ahora y restaura en una carpeta temporal para comprobarlo
 #      compartido.sh restaurar   RESTAURA de verdad /opt/raiz de ctl01 desde el ultimo respaldo (CONFIRMO=1)
+#      compartido.sh portal-restaurar  devuelve el volcado a la base viva del portal (CONFIRMO=1, VOLCADO=<archivo>)
 # Requisito: llave SSH y sudo sin contrasena para usuario1 en el NAS (igual que deja nas01.sh).
 set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
@@ -116,6 +117,13 @@ respaldo() {
   en_nas 'sudo -n ls -l /srv/storage/respaldos/ctl01/ | tail -n +2'
 }
 
+portal_restaurar() {
+  [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1 (sustituye las tablas del portal de ctl01)"
+  # 'restaurar' devuelve la configuracion pero CONSERVA la base viva a proposito: los datos del portal
+  # solo vuelven por su volcado, y esta es la accion que lo hace (ensayo de ctl01, bitacora §48).
+  en_cliente "sudo -n env NAS=$NAS_IP /usr/local/sbin/raiz-respaldo portal-restaurar ${VOLCADO:-}"
+}
+
 restaurar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1 (detiene correo, DNS y monitoreo mientras restaura)"
   en_cliente "sudo -n env NAS=$NAS_IP /usr/local/sbin/raiz-respaldo restaurar ${RESPALDO:-}"
@@ -123,5 +131,6 @@ restaurar() {
 
 case ${1:-} in
   desplegar|validar|respaldo|restaurar) "$1" ;;
+  portal-restaurar) portal_restaurar ;;
   *) sed -n '3,7p' "$0" >&2; exit 2 ;;
 esac
