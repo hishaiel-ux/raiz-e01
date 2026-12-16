@@ -84,9 +84,19 @@ con dc01), unidas por WireGuard con la VM de Azure como hub. Se activa con `RAIZ
   `validar` 13/13, repetición idempotente, y contraseñas y clave DKIM conservadas. Destapó 5 defectos (3 de ellos
   introducidos ese mismo día al arreglar el primero); todos corregidos menos uno: `validar` no comprueba los
   servidores DNS secundarios, así que da 13/13 aunque sirvan una clave DKIM vieja.
+- *Ensayo H2 en Xalapa (§48, 16-dic):* ctl01 destruida con `tofu destroy -target` y reconstruida solo con código
+  (`make up` 236 s, Gatus la detectó en 48 s y resolvió a los 13 min; DNS, portal y cliente de respaldo
+  redesplegados; `make check` = No changes, matriz SMB 0 fallos, monitoreo 16/20 con los 4 de Córdoba por equipo
+  apagado). Destapó 5 defectos: la IaC llevaba dos días sin poder planificar (idp01 en el estado con hv02 apagado,
+  resuelto con `tofu state rm`, que además evita el `apply` que habría borrado su disco) y `portal.sh desplegar lab`
+  no funcionaba desde la migración porque apuntaba a idp01. Corregidos ésos y la IP vieja del NAS en el respaldo
+  manual. **Abiertos:** reconstruir ctl01 no restaura los datos del portal (9 → 7 eventos; `compartido.sh restaurar`
+  es un paso aparte), el respaldo del portal de la nube no se hace (`sin acceso a respaldo@10.20.15.1`), y los
+  scripts de servicios no esperan a cloud-init.
 - *Pendiente:* SSO y MFA por navegador (hasta ahora por API), las 6 cuentas de Córdoba (necesitan *bind*
-  autenticado), `validar` de Huatusco y de Córdoba, apagado y encendido completo de las sedes, recreación de la
-  nube en frío, y el `tofu apply` que destruiría idp01 (solo tras validar Keycloak en la nube).
+  autenticado), `validar` de Huatusco y de Córdoba, apagado y encendido completo de las sedes, y recreación de la
+  nube en frío. El `tofu apply` que destruiría idp01 ya no está pendiente: `tofu state rm` lo resolvió sin borrar
+  el disco.
 - *Defectos abiertos de `sedes/cor`:* la instalación desatendida de Windows se detiene en la selección de disco, y
   tras promover el DC el reinicio previsto no se ejecuta (`guestcontrol` pierde la sesión). Ambos en la bitácora §45.
 

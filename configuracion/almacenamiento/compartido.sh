@@ -108,14 +108,17 @@ REMOTO
 }
 
 respaldo() {
-  en_cliente 'sudo -n /usr/local/sbin/raiz-respaldo respaldar && sudo -n /usr/local/sbin/raiz-respaldo restaurar-prueba'
+  # NAS=$NAS_IP explicito: el temporizador lo recibe de systemd (Environment=), pero una corrida a mano
+  # se quedaria con el valor por defecto del script, que es la IP de antes del modo distribuido.
+  en_cliente "sudo -n env NAS=$NAS_IP /usr/local/sbin/raiz-respaldo respaldar &&
+              sudo -n env NAS=$NAS_IP /usr/local/sbin/raiz-respaldo restaurar-prueba"
   echo "== en el NAS"
   en_nas 'sudo -n ls -l /srv/storage/respaldos/ctl01/ | tail -n +2'
 }
 
 restaurar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1 (detiene correo, DNS y monitoreo mientras restaura)"
-  en_cliente "sudo -n /usr/local/sbin/raiz-respaldo restaurar ${RESPALDO:-}"
+  en_cliente "sudo -n env NAS=$NAS_IP /usr/local/sbin/raiz-respaldo restaurar ${RESPALDO:-}"
 }
 
 case ${1:-} in

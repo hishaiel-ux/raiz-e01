@@ -1184,6 +1184,71 @@ Huatusco no se pudo comprobar al cierre: su equipo estaba apagado.
 de ellos fallaban en silencio (el servicio se veia sano). Es el argumento de por que H2 pide reconstruir de verdad
 y no solo tener el runbook escrito.
 
+## 48. Ensayo de reconstruccion de ctl01 en Xalapa (16-dic-2026) [VALIDADO; destapo 5 defectos]
+
+Segundo ensayo de H2, esta vez en la sede propia y sobre OpenTofu, no sobre VirtualBox. Salio de «podemos hacer
+pruebas?»: al preparar la prueba, `make check` ni siquiera llegaba a planificar.
+
+**Defecto 0: la infraestructura como codigo llevaba dos dias bloqueada.** `make check` abortaba con
+`error retrieving VM 102: received an HTTP 595 response - Reason: No route to host`. OpenTofu seguia con idp01 en su
+estado y esa VM vive en hv02, apagado desde el 14-dic para liberar 4.6 GB: al refrescar, el proveedor no tenia ruta
+y el plan moria. No es que propusiera algo peligroso, es que `make up`, `make check` y `make destroy` no funcionaban.
+Resuelto con `tofu state rm 'proxmox_virtual_environment_vm.vm["hq-xal-idp01"]'`, que no destruye nada: deja de
+seguirle la pista a una VM ya retirada y su disco sigue en hv02, como dice `migrar.sh idp01`. Ademas resuelve mejor
+que la opcion aplazada: el `tofu apply` pendiente si habria borrado ese disco. `make check` pasa a **No changes**,
+codigo 0.
+
+**Linea de tiempo de la reconstruccion.**
+
+| Hora (UTC) | Paso | Medida |
+|---|---|---|
+| 07:18:16 | `tofu destroy -target` de ctl01 | `Resources: 1 destroyed`; hv01 pasa de 315 a 1709 MB disponibles |
+| 07:19:04 | Gatus marca `hq-xal-ctl01-dns` y manda correo | **48 s** de deteccion |
+| | `make up` recrea la VM 100 | **236 s**; `llaves-host.sh` registra las llaves de host nuevas solo |
+| | `enlaces.sh dns-xalapa` (CONFIRMO=1) | `cambios=4`; `OK lab.litoralcafe.mx copiada de 10.10.17.10` |
+| 07:32:32 | Gatus resuelve la alerta | 13 min 28 s de ventana total |
+| | `make portal` (CONFIRMO=1) | `cambios=10`; `/salud` = `{"base_de_datos":"ok","estado":"ok","lotes":3,"sso":true}` |
+| | `compartido.sh desplegar` | smbclient, `raiz-respaldo`, servicio y temporizador; proxima corrida 02:36 UTC |
+
+Validacion final: `make check` **No changes** (codigo 0), matriz SMB **fallos=0**, `monitoreo.sh validar` **16/20**
+(los 4 fallos son los de Cordoba, con el equipo del compañero apagado), portal sano con `sso:true`, y el DNS
+secundario sirviendo `serial=1797404494` y `dkim=63fb845b`, identicos al primario de Coatepec.
+
+**Los defectos que destapo.**
+
+1. *`portal.sh desplegar lab` no podia funcionar en modo distribuido* (el mas serio). Las lineas 14-15 definen
+   `KC_URL` y `en_idp` apuntando a idp01 (`10.10.1.11`), y **solo** el destino `nube` las redefinia. El destino
+   `lab` se quedaba colgado en un SSH a una VM retirada. Es decir: **el portal de contingencia no se podia
+   reconstruir por codigo desde la migracion del 14-dic**, y nada lo delataba porque llevaba 32 h encendido desde
+   antes. Corregido: en modo distribuido el destino `lab` registra su cliente OIDC en el Keycloak de la nube, igual
+   que ya hacia `nube`; la consulta del estado de OpenTofu sale a la funcion `salida_nube()`, que estaba duplicada.
+2. *El respaldo manual usaba la IP del NAS de antes de la migracion.* `compartido.sh respaldo` y `restaurar`
+   llamaban a `/usr/local/sbin/raiz-respaldo` sin pasarle `NAS`, y el valor por defecto del script sigue siendo
+   `10.10.17.12`. El temporizador si funcionaba, porque systemd se lo pone en `Environment=`; era solo la ruta
+   manual, justo la que se usa en una emergencia. Corregido pasando `env NAS=$NAS_IP` en las dos acciones.
+3. *Reconstruir ctl01 NO restaura los datos del portal.* `portal.sh desplegar lab` siembra una base nueva. Medido
+   con los dos volcados del NAS: antes de borrar **3 lotes y 9 eventos**, despues **3 lotes y 7 eventos**. Los datos
+   no se perdieron (estan en `portal-lab-20261216-071801.sql.gz`), pero **volver a tenerlos exige
+   `compartido.sh restaurar` como paso aparte**. El runbook tiene que decirlo: «reconstruir la VM» y «recuperar los
+   datos» son dos cosas. **Sin resolver.**
+4. *El respaldo del portal de la nube hacia el NAS no se esta haciendo:*
+   `nube: sin acceso a respaldo@10.20.15.1 (VPN caida o nube destruida): se omite`. **Sin resolver**; falta ver si
+   ctl01 no tiene ruta al hub o si falta la llave.
+5. *Carrera con cloud-init.* Desplegar servicios justo despues de `make up` choca con el `apt` que cloud-init
+   todavia corre: `Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 773 (apt-get)`. Ningun
+   script espera. Mitigado a mano con `cloud-init status --wait`; conviene meterlo en los scripts de servicios.
+   **Sin corregir.**
+
+**Un efecto lateral que conviene enseñar:** el `/opt/raiz` reconstruido tiene solo `dns` y `portal`. La VM vieja
+arrastraba ademas `correo` y `monitoreo`, restos de cuando ctl01 hacia de servidor de correo y de Gatus, antes de
+que eso pasara a Coatepec y a Azure. El respaldo de configuracion bajo de 31.7 KB a 8.4 KB. Es el argumento de que
+el codigo es la fuente de verdad: la maquina vieja cargaba configuracion muerta que ya nadie desplegaba.
+
+**Para la defensa:** dos ensayos, dos sedes, dos tecnologias distintas (VirtualBox en Coatepec, OpenTofu y Proxmox
+en Xalapa), diez defectos entre los dos. El de Xalapa encontro que la IaC llevaba dos dias sin poder planificar y
+que un servicio no se podia reconstruir desde la migracion. Ninguna de las validaciones los veia, porque todas
+comprueban que el servicio responde, no que se pueda volver a crear.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -1240,6 +1305,11 @@ y no solo tener el runbook escrito.
 | 50 | Los secundarios servían una clave DKIM vieja tras recrear mail01 | Serial del SOA fijo en `1`: sin crecer, no transfieren (RFC 1982) | Serial estable si la zona no cambia y hora Unix cuando cambia (§47) |
 | 51 | `servicios` abortaba (exit=2) en una VM recién creada y dejaba el correo caído | El `sed` que lee el serial anterior salía con 2 sin zona previa, y `set -e` mataba el despliegue | Guardia `if [ -f "$zf" ]` antes de leerla (§47) |
 | 52 | Los secundarios tardaban horas en copiar la zona; parecía AXFR bloqueado | Refresco del SOA de 7200 s sumado a que la sede primaria estaba apagada; el AXFR funcionaba (probado) | Refresco 300 s y reintento 60 s (§47) |
+| 53 | `make check` abortaba: `HTTP 595 - No route to host` al leer la VM 102 | idp01 seguia en el estado de OpenTofu y su nodo hv02 esta apagado desde el 14-dic | `tofu state rm` de idp01; no destruye nada y el plan queda en `No changes` (§48) |
+| 54 | `portal.sh desplegar lab` se colgaba en modo distribuido | `KC_URL` y `en_idp` apuntan a idp01, retirada; solo el destino `nube` los redefinia | El destino `lab` registra su cliente OIDC en el Keycloak de la nube (§48) |
+| 55 | El respaldo manual de ctl01 no encontraba el NAS | `compartido.sh` llamaba a `raiz-respaldo` sin `NAS`; su valor por defecto es la IP de antes de la migracion | `env NAS=$NAS_IP` en `respaldo` y `restaurar` (§48) |
+| 56 | Reconstruir ctl01 dejo el portal con 7 eventos en vez de 9 | `portal.sh desplegar lab` siembra una base nueva; restaurar es un paso aparte | Documentado; los datos siguen en el volcado del NAS. **Sin resolver** (§48) |
+| 57 | Desplegar servicios tras `make up` chocaba con el `apt` de cloud-init | Los scripts no esperan a que cloud-init termine | `cloud-init status --wait` a mano. **Sin corregir** (§48) |
 
 ## Pendientes a confirmar antes de entregar
 

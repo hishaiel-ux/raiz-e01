@@ -20,13 +20,26 @@ morir() { echo "ERROR: $*" >&2; exit 1; }
 # RAIZ_MODO=distribuido: Keycloak vive en la nube, en https://<fqdn>/sso, detras del mismo Caddy del portal.
 KC_UPSTREAM='' KC_LOCAL=http://localhost:8080
 
+# Datos de la nube (IP publica y FQDN) desde el estado de OpenTofu; vacios si no hay nube desplegada.
+salida_nube() { (cd "$RAIZ/aprovisionamiento/nube" && { [ ! -f "$HOME/.raiz_secrets.env" ] || . "$HOME/.raiz_secrets.env"; } && tofu output -json) || echo '{}'; }
+
 destino() {
   case ${1:-} in
     lab)
       URL=https://10.10.1.20:8443 SITIO=https://10.10.1.20:8443 HTTPS=8443 HTTP=8088 PROCESOS=1
-      en_destino() { en_ctl "$@"; } ;;
+      en_destino() { en_ctl "$@"; }
+      # Distribuido: idp01 se retiro y Keycloak vive en la nube, asi que el cliente OIDC del portal de
+      # contingencia se registra alli. Sin esto, 'portal.sh desplegar lab' se queda esperando a idp01.
+      if [ "${RAIZ_MODO:-}" = distribuido ]; then
+        local sal; sal=$(salida_nube)
+        NUBE_IP=$(jq -r .ip_publica.value <<<"$sal"); FQDN=$(jq -r .fqdn.value <<<"$sal")
+        case $NUBE_IP in ""|null) morir "distribuido: Keycloak esta en la nube y no hay nube desplegada (make nube-up)" ;; esac
+        KC_URL=https://$FQDN/sso KC_LOCAL=http://localhost:8080/sso
+        en_idp() { ssh "${SSH[@]}" -o StrictHostKeyChecking=accept-new \
+                     -o UserKnownHostsFile="$HOME/.ssh/known_hosts_raiz_nube" "raizadmin@$NUBE_IP" "$@"; }
+      fi ;;
     nube)
-      local salida; salida=$(cd "$RAIZ/aprovisionamiento/nube" && { [ ! -f "$HOME/.raiz_secrets.env" ] || . "$HOME/.raiz_secrets.env"; } && tofu output -json) || salida="{}"
+      local salida; salida=$(salida_nube)
       NUBE_IP=$(jq -r .ip_publica.value <<<"$salida"); FQDN=$(jq -r .fqdn.value <<<"$salida")
       case $NUBE_IP in ""|null)
         # make servicios: si no hay nube, no es un error (el portal se despliega con make nube-up).
