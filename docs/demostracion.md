@@ -157,6 +157,29 @@ Hazlo al final de la defensa, no antes: el portal, Keycloak y el tablero viven a
 | hv01 se congela | RAM del anfitrión | Cierra el navegador. Es la causa conocida del *RCU stall* |
 | `enlaces.sh` o `make portal` dicen `define CONFIRMO=1` | protección deliberada | Repite con `CONFIRMO=1` delante |
 | Gatus marca algo que sí funciona | medición pasajera durante un redespliegue | Vuelve a correr `validar`. Pasó el 16-dic: 7 fallos y, repitiendo, 4 |
+| Todo lo de la nube por SSH falla con `Connection timed out`, pero `/salud` da 200 | **cambiaste de red y tu IP pública ya no es la del NSG** | Incidente 61. Ver abajo |
+
+### Si cambiaste de red (hotspot, otra wifi): SSH a la nube
+
+El NSG de Azure solo abre el 22 a `TF_VAR_admin_cidr`, tu IP pública /32. Si cambia, se caen a la vez
+`nube-hub-estado`, `nube-estado`, `portal.sh … nube`, `identidad.sh`, `monitoreo.sh`, `rto-portal.sh nube`,
+`carga.sh nube` y tres comprobaciones de `pruebas/demostracion.sh`. El portal, Keycloak y los túneles **no**
+se ven afectados: van por 443 y 51820, abiertos a Internet. A los compañeros tampoco les afecta: su IP nunca
+estuvo en la regla.
+
+```bash
+curl -s https://api.ipify.org                      # tu IP de ahora
+sed -i "s|^export TF_VAR_admin_cidr=.*|export TF_VAR_admin_cidr=\"<IP>/32\"|" ~/.raiz_secrets.env
+cd aprovisionamiento/nube && tofu apply -target=azurerm_network_security_group.nsg
+cd - && make nube-plan                             # debe decir 'No changes' (regla 5)
+```
+
+No uses `make nube-up`: entra por SSH después del apply, así que se muerde la cola. Unos 30 s en total.
+Hay un camino alterno que no depende de tu IP, útil si Azure tarda en aplicar la regla:
+
+```bash
+ssh -J root@10.10.15.10,raizadmin@10.10.15.20 raizadmin@10.20.15.1   # al hub por el túnel
+```
 
 ---
 
