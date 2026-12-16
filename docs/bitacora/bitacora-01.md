@@ -1361,6 +1361,42 @@ Defectos destapados (documentacion, no codigo):
 | 60 | Grafana no se puede abrir desde el navegador del anfitrion | Su URI de retorno es `http://10.10.33.10:3000/...` y la ruta a esa red sale por el router de casa, no por el tunel (gw01 no tiene IP en la red de gestion) | Reenvio por gw01 con alias en `lo`, o usar la consola de cuenta de Keycloak como segunda aplicacion (`docs/demostracion.md` §7) |
 | 61 | El dia de la defensa, con hotspot, todo lo que entra a la nube por SSH daba `Connection timed out`, pero `/salud` seguia en 200 | El NSG de Azure solo abre el 22 a `TF_VAR_admin_cidr` (una IP /32): al cambiar de red, la regla apuntaba a la direccion anterior. Afecta a 8 scripts y a 3 comprobaciones de `demostracion.sh`; **no** al portal, a Keycloak, a los tuneles ni a los companeros (443 y 51820 abiertos) | `TF_VAR_admin_cidr` actualizada y `tofu apply -target` del NSG (1 to change, 0 to destroy; plan completo `No changes`). Camino alterno sin depender de la IP: SSH al hub `10.20.15.1` saltando por hv01 y ctl01. Procedimiento en `docs/demostracion.md` §3. **Reaparecio el 16-dic por la tarde** (la IP del ISP cambio sola, sin cambiar de red): mismo cuadro (SSH agotado, `/salud` 200, 443 abierto) y el procedimiento lo resolvio en ~2 min (`1 changed`, plan completo `No changes`, `monitoreo.sh validar` 20/20, `fallos=0`). Conviene comprobar la IP antes de la defensa |
 
+## 50. Cierre ordenado del laboratorio tras la defensa (16-dic-2026) [VALIDADO, con evidencia]
+
+Pasada la prueba, se bajo todo Xalapa y se desasigno la nube. Orden: invitadas -> nodo -> NAS -> router -> Azure.
+
+| Paso | Comando | Resultado |
+|---|---|---|
+| 1 | `ha-manager set vm:101 --state stopped` | ldap01 fuera de HA (`request_stop`), para que el gestor no la rearranque |
+| 2 | `qm shutdown 100 --timeout 150` y espera de 101 | `qm list`: 100, 101, 102 y 9000 en `stopped` |
+| 3 | `shutdown -h now` en hv01 | `VMState=poweroff` a los 55 s |
+| 4 | `sudo sync && sudo systemctl poweroff --no-block` en el NAS | `poweroff` a los 10 s, con el RAID1 sincronizado (`[2/2] [UU]`) antes de bajar |
+| 5 | `VBoxManage controlvm hq-xal-gw01 acpipowerbutton` | `poweroff` a los 10 s (gw01 no tiene sudo; el boton ACPI da apagado limpio) |
+| 6 | `az vm deallocate -g RAIZ-E01-NUBE-RG -n raiz-e01-nube-app01` | `VM deallocated`: deja de cobrarse el computo |
+
+`VBoxManage list runningvms` vacio y el anfitrion paso de 4,1 GB a 11,0 GB disponibles.
+
+Notas del cierre:
+
+- La IP publica `40.116.88.170` es **Static** (SKU Standard), asi que el FQDN
+  `raiz-e01-trazabilidad.northcentralus.cloudapp.azure.com` sobrevive a la desasignacion; sigue facturandose solo la IP
+  reservada. Al desasignar se corta el hub de WireGuard: las otras tres sedes se quedan sin tunel, por eso se hace al final.
+- No se tomo volcado del portal al cerrar (decision del usuario: la prueba ya habia pasado). Los datos siguen en el disco
+  de la VM desasignada, no en una copia fuera: el defecto abierto del §48 (el respaldo del portal de la nube no se ejecuta)
+  sigue igual.
+- El NAS aparece como `ben-coa-nas01` en VirtualBox y sirve las dos IPs (`10.10.15.12` de gestion y `10.10.1.12` de la
+  VLAN 1 tras la migracion). Desde el anfitrion solo responde por `10.10.15.12`: no hay ruta a la VLAN 1.
+
+### Reapertura
+
+1. `az vm start -g RAIZ-E01-NUBE-RG -n raiz-e01-nube-app01` (~1 min; comprobar `/salud` y, si el ISP cambio de IP,
+   aplicar el procedimiento del NSG del incidente 61).
+2. Encender en VirtualBox gw01 -> NAS -> hv01, esperando a cada una; comprobar que la red ADMIN quedo `UP`
+   (`ip -br a | grep vboxnet`, y `sudo ip link set <red> up` si aparece `DOWN`).
+3. En hv01: `pvecm status` y `pvesm status` antes de arrancar invitadas; luego `qm start 100`,
+   `ha-manager set vm:101 --state started`.
+4. Validar con `make validar` y `sedes/xal/enlaces.sh todo`.
+
 ## Pendientes a confirmar antes de entregar
 
 1. Snapshots: `gw01-listo`, `raid-listo`, `red-definitiva`, `red-lista` (solo `repos-paquetes-listos` quedó indicado en el cierre).
