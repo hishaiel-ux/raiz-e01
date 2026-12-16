@@ -80,6 +80,10 @@ con dc01), unidas por WireGuard con la VM de Azure como hub. Se activa con `RAIZ
 - *Limitación conocida (§46):* la conmutación de LDAP a la réplica de Huatusco **no es transparente**: con ldap01
   caída solo 57 % de las autenticaciones tuvieron éxito. Decidido documentarla y no tocar la identidad antes de la
   entrega.
+- *Ensayo H2 (§47):* Daniel destruyó y reconstruyó mail01 de Coatepec solo con código: `servicios` 191 s,
+  `validar` 13/13, repetición idempotente, y contraseñas y clave DKIM conservadas. Destapó 5 defectos (3 de ellos
+  introducidos ese mismo día al arreglar el primero); todos corregidos menos uno: `validar` no comprueba los
+  servidores DNS secundarios, así que da 13/13 aunque sirvan una clave DKIM vieja.
 - *Pendiente:* SSO y MFA por navegador (hasta ahora por API), las 6 cuentas de Córdoba (necesitan *bind*
   autenticado), `validar` de Huatusco y de Córdoba, apagado y encendido completo de las sedes, recreación de la
   nube en frío, y el `tofu apply` que destruiría idp01 (solo tras validar Keycloak en la nube).

@@ -13,7 +13,7 @@
 #   encender | apagar    todas las VMs de la sede (el router primero al encender, al final al apagar)
 #   ruta         rutas del anfitrion hacia 10.10.0.0/16 y 10.20.0.0/16 por el router (pide sudo; no en Xalapa)
 #   ssh <vm> | consola <vm>     entrar a una VM | ver su consola serie (arranque y cloud-init)
-#   borrar <vm>  apaga y BORRA una VM (pide escribir su nombre)
+#   borrar <vm>  apaga y BORRA una VM (pide escribir su nombre; sin terminal: CONFIRMO_BORRAR=<nombre>)
 #   todo         requisitos precarga redes crear configurar servicios estado
 set -euo pipefail
 # shellcheck source=/dev/null
@@ -329,7 +329,10 @@ borrar() {
   [ -n "$VM_ARG" ] || morir "uso: $0 $SEDE borrar <vm>"
   local vm r; vm=$(nombre_vm "$VM_ARG")
   existe "$vm" || morir "no existe $vm"
-  read -rp "Se BORRA $vm con su disco. Escribe su nombre para confirmar: " r
+  # Sin terminal (sesion automatizada) 'read' se queda colgado: ahi se confirma con CONFIRMO_BORRAR=<nombre>.
+  if [ -n "${CONFIRMO_BORRAR:-}" ]; then r=$CONFIRMO_BORRAR
+  elif [ -t 0 ]; then read -rp "Se BORRA $vm con su disco. Escribe su nombre para confirmar: " r
+  else morir "sin terminal: confirma con CONFIRMO_BORRAR=$vm $0 $SEDE borrar $VM_ARG"; fi
   [ "$r" = "$vm" ] || morir "cancelado"
   [ "$(estado_vm "$vm")" = poweroff ] || { VBoxManage controlvm "$vm" poweroff; sleep 3; }
   VBoxManage unregistervm "$vm" --delete

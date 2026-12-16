@@ -11,7 +11,7 @@ services:
       - /opt/raiz/correo/coredns:/etc/coredns:ro
     network_mode: host            # escucha solo en la IP del servidor (ver Corefile)
     restart: unless-stopped
-    mem_limit: 64m
+    mem_limit: 96m   # medido 58 MiB (91% de los 64m de antes): margen para la zona y el cache
 
   mail:
     image: ghcr.io/docker-mailserver/docker-mailserver:15

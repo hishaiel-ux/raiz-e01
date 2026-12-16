@@ -1121,6 +1121,69 @@ Al terminar: ldap01 arriba y en HA, Gatus 20/20 sin fallas, sonda y archivos tem
 **Sigue pendiente:** SSO y MFA por navegador (hasta ahora probados por API), las 6 cuentas de Córdoba (necesitan
 un *bind* autenticado), apagado y encendido completo de las sedes, y recreación de la nube en frío.
 
+## 47. Ensayo de reconstruccion de mail01 en Coatepec (16-dic-2026) [VALIDADO; destapo 5 defectos]
+
+Primer ensayo real de «destruir un componente y reconstruirlo solo con codigo» (H2), hecho por Daniel en su
+equipo con `sedes/comun/sede.sh coa borrar mail01` y luego `crear`, `servicios` y `validar`. Salio de la pregunta
+«si el profesor pide tirar una maquina, que hacemos»: al escribir el procedimiento aparecio que recrear mail01
+regeneraba las contrasenas del correo, y que Gatus guarda esa credencial **copiada** en Azure. Habria dejado las
+alertas rotas en silencio.
+
+Resultado final del ensayo, con el codigo ya corregido:
+
+| Comprobacion | Resultado |
+|---|---|
+| `servicios` en la VM recreada | exit=0 en 191 s; `cuentas.env` y `raiz2026.private` restaurados |
+| Hash de `cuentas.env` | igual al respaldo (`b66be394…`) |
+| Hash de la clave DKIM | igual al respaldo (`3b147c9c…`); el primario publica la misma DKIM que antes de borrar |
+| Serial del primario | hora Unix (`1797404144`, luego `1797404494`) |
+| `validar` | 13/13 |
+| `servicios` repetido | `cambios=0` y el mismo serial (idempotente) |
+
+Cambios que salieron de aqui (todos en `main`): respaldo y restauracion de `cuentas.env` y de la clave DKIM en
+`sedes/coa/servicios.sh` (mismo patron que la llave de WireGuard), y en `configuracion/correo/remoto.sh` el serial
+de la zona y los tiempos del SOA.
+
+**Los cinco defectos, en el orden en que aparecieron.** Los tres primeros los introdujo el propio arreglo: se
+escribieron el mismo dia y solo el ensayo los saco.
+
+1. *Serial de la zona fijo en `1`* (preexistente). Una clave DKIM nueva no hacia que los secundarios copiaran la
+   zona: seguian sirviendo la vieja y el correo firmado fallaba DKIM para quien los usara.
+2. *Serial por hash del contenido* (primer intento de arreglo, mio). **Lo encontro Daniel:** los secundarios solo
+   copian si el serial CRECE (RFC 1982, aritmetica modular) y un hash solo crece la mitad de las veces. Podia
+   quedarse atras para siempre. Sustituido por: se conserva el serial si la zona no cambia (el despliegue repetido
+   sigue dando `cambios=0`) y pasa a la hora Unix cuando cambia; si el reloj va atrasado, anterior+1.
+3. *`servicios` abortaba en una VM recien creada* (mio, el peor). En `remoto.sh` el `sed` que lee el serial anterior
+   salia con 2 cuando la zona no existia y, con `set -euo pipefail`, mataba el despliegue **justo en el caso para el
+   que servia el cambio**: exit=2 a los 57 s, 12 fallos en `validar` y el correo de Coatepec caido. Lo encontro y lo
+   reprodujo Daniel. Corregido con un guardia `if [ -f "$zf" ]` (y no `|| true`, que taparia tambien un fallo real
+   de `sed` sobre una zona ilegible).
+4. *`borrar` se cuelga sin terminal:* `read` espera una respuesta que nunca llega. Ahora se confirma con
+   `CONFIRMO_BORRAR=<nombre>`.
+5. *El contenedor DNS usaba 58 de 64 MiB (91 %).* Mismo patron que tumbo a Grafana dos veces (incidentes 24 y 27).
+   Limite subido a 96m en `contenedores/dns/compose.yaml` y `contenedores/correo/compose.yaml`.
+
+**Los secundarios: el AXFR nunca estuvo bloqueado.** Durante el ensayo, Xalapa y Huatusco siguieron horas con
+serial 1 y la DKIM vieja, y parecia un bloqueo de la transferencia o del tunel. Medido desde ctl01 (16-dic, 07:05):
+
+- `dig +tcp @10.10.17.10 lab.litoralcafe.mx AXFR` devuelve la zona entera: la transferencia funciona.
+- TCP 53 entre sedes funciona (probado tambien contra el DNS de Huatusco).
+- En el registro de CoreDNS de ctl01 hay **18 h de reintentos** desde el 15-dic 12:54: `Failed refresh check
+  dial tcp 10.10.17.10:53: i/o timeout`. Es decir, el secundario si lo intentaba.
+
+La causa eran dos cosas juntas: el refresco del SOA de 7200 s y que Coatepec estuvo apagada casi todo ese tiempo.
+Al reiniciar el CoreDNS de ctl01 con el primario arriba, `[INFO] plugin/file: Transferred: lab.litoralcafe.mx.` y
+ctl01 paso a servir el mismo serial y la misma DKIM que el primario. En un laboratorio donde las sedes se encienden
+y apagan a diario, 2 h es demasiado: el SOA pasa a refresco 300 s y reintento 60 s.
+
+**Sin resolver:** `validar` da 13/13 aunque los secundarios sirvan una clave vieja, porque solo consulta el
+primario. Esa comprobacion cruzada es la que habria detectado los defectos 1 y 2 sin necesidad del ensayo.
+Huatusco no se pudo comprobar al cierre: su equipo estaba apagado.
+
+**Para la defensa:** el ensayo encontro cinco defectos que las 13 validaciones del correo no detectaban, y cuatro
+de ellos fallaban en silencio (el servicio se veia sano). Es el argumento de por que H2 pide reconstruir de verdad
+y no solo tener el runbook escrito.
+
 ## Resumen de incidentes (para la defensa)
 
 | # | Incidente | Causa | Solución |
@@ -1173,6 +1236,10 @@ un *bind* autenticado), apagado y encendido completo de las sedes, y recreación
 | 46 | Windows desatendido se detuvo en la selección de disco y rechazó la partición | **Sin confirmar:** el archivo de respuestas de VirtualBox crea la partición a medias | A mano: borrar la partición y pulsar Next. **Sin corregir** (§45) |
 | 47 | AD detenido tras promover: `NTDS`, `kdc` y `Netlogon` en Stopped | `guestcontrol` pierde la sesión al promover, y el reinicio previsto en `sede.ps1` no llega a ejecutarse | `Restart-Computer -Force` dentro de la VM. **Sin corregir** (§45) |
 | 48 | Con ldap01 caída, ~43 % de los inicios de sesión fallan pese a haber réplica | **Sin confirmar:** Keycloak alterna entre las dos URL LDAP en vez de descartar la que no responde | Documentado como limitación conocida; no se toca antes de la entrega (§46) |
+| 49 | Recrear mail01 rompía en silencio las alertas por correo | `cuentas.env` vivía solo dentro de la VM: las contraseñas se regeneraban y la que Gatus guarda en Azure quedaba vieja | Respaldo y restauración en el anfitrión, como la llave de WireGuard (§47) |
+| 50 | Los secundarios servían una clave DKIM vieja tras recrear mail01 | Serial del SOA fijo en `1`: sin crecer, no transfieren (RFC 1982) | Serial estable si la zona no cambia y hora Unix cuando cambia (§47) |
+| 51 | `servicios` abortaba (exit=2) en una VM recién creada y dejaba el correo caído | El `sed` que lee el serial anterior salía con 2 sin zona previa, y `set -e` mataba el despliegue | Guardia `if [ -f "$zf" ]` antes de leerla (§47) |
+| 52 | Los secundarios tardaban horas en copiar la zona; parecía AXFR bloqueado | Refresco del SOA de 7200 s sumado a que la sede primaria estaba apagada; el AXFR funcionaba (probado) | Refresco 300 s y reintento 60 s (§47) |
 
 ## Pendientes a confirmar antes de entregar
 
