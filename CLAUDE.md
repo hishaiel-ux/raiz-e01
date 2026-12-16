@@ -66,10 +66,19 @@ idp01: Keycloak 26.8 + Grafana con OIDC/LDAP y MFA para TI (`keycloak.sh validar
 **Hecho sin evidencia:** `make bootstrap` completo desde vacío, `pve.sh` sobre Proxmox nuevo.
 **Pendiente:** nube y C3 (compañero, Azure), Windows (deuda declarada por RAM), retirar NAT temporal de hv01/hv02 (`nic3`), firmar ADR, reproducción en otra máquina.
 Incidente sin resolver: hv01 y hv02 se reiniciaron a la vez; sin OOM, sin panic y sin suspensión del anfitrión en su diario.
-**Propuesto (13-dic, scripts sin ejecutar):** arquitectura distribuida en `sedes/` (leer `sedes/LEEME.md`): una sede por equipo
-(Xalapa = este equipo; Coatepec y Huatusco en Linux; Córdoba en Windows con dc01), unidas por WireGuard con la VM de Azure como hub.
-Keycloak y Gatus pasan a la nube (B2als_v2), hv02 e idp01 se retiran, el NAS pasa a 10.10.1.12. Se activa con `RAIZ_MODO=distribuido`
-en `~/.config/raiz/equipo.env` (`sedes/xal/migrar.sh`); sin esa variable todo sigue como el laboratorio de un solo equipo.
+**Modo distribuido, en marcha (corte 15-dic-2026, 18:00; detalle en bitácora §43-§45):** arquitectura en `sedes/`
+(leer `sedes/LEEME.md`): una sede por equipo (Xalapa = este equipo; Coatepec y Huatusco en Linux; Córdoba en Windows
+con dc01), unidas por WireGuard con la VM de Azure como hub. Se activa con `RAIZ_MODO=distribuido` en
+`~/.config/raiz/equipo.env` (`sedes/xal/migrar.sh`); sin esa variable todo sigue como el laboratorio de un solo equipo.
+- *Validado con evidencia:* Xalapa migrada (NAS en 10.10.1.12, hv02 apagado, idp01 detenida y fuera de HA, ldap01 en
+  hv01); la nube recreada con `make nube-up` (Keycloak, portal y Gatus, `/salud` 200) y el portal restaurado;
+  las **cuatro** sedes con par en el hub (`make nube-hub`); `enlaces.sh todo` de Xalapa; Coatepec con correo 13/13;
+  Córdoba con AD `ad.litoralcafe.mx` / `LITORAL`, verificado desde la nube por LDAP, DNS y los 6 puertos (§45).
+- *Pendiente:* `identidad.sh validar`, SSO y MFA por navegador, Grafana con SSO en Huatusco, alerta por correo desde
+  Gatus, failover de LDAP a la réplica de Huatusco, `validar` de Huatusco y de Córdoba, RTO en modo distribuido,
+  y el `tofu apply` que destruiría idp01 (solo tras validar Keycloak en la nube).
+- *Defectos abiertos de `sedes/cor`:* la instalación desatendida de Windows se detiene en la selección de disco, y
+  tras promover el DC el reinicio previsto no se ejecuta (`guestcontrol` pierde la sesión). Ambos en la bitácora §45.
 
 ## Prioridad actual
 - El objetivo es práctico: que funcione y se reproduzca en otra máquina con VirtualBox. La documentación (ADR, runbook) solo cuando el usuario la pida; el README ya existe porque C1 exige un punto de entrada documentado.
