@@ -68,11 +68,20 @@ Y el tablero, desde el túnel: `http://10.20.15.1:8081`.
 sedes/nube/identidad.sh validar      # 8/8: token de imendoza, MFA de rsolis, Grafana de Huatusco
 ```
 
-Luego, **en el navegador**, que es lo que convence: entrar al portal con `imendoza` (cuenta que vive en el LDAP de
-Xalapa, no en Keycloak) y después pedir el segundo factor con `rsolis`, del grupo de TI.
+Luego, **en el navegador**, que es lo que convence. Los pasos exactos están en la sección 7.
 
-> **Esta parte hay que ensayarla antes.** Hasta ahora el acceso único y el MFA se han probado **por API**, no por
-> navegador, en la arquitectura distribuida. Es el único hueco del guion que depende solo de ti.
+**Cadena de redirecciones ya comprobada (16-dic, 02:30)**, que es donde se rompen estas cosas:
+
+| Comprobación | Resultado |
+|---|---|
+| `issuer` del realm | `https://<fqdn>/sso/realms/litoralcafe`: la URL **pública**, no una interna |
+| `/entrar` del portal | HTTP 302 al endpoint de autorización, flujo de código con PKCE (S256) |
+| Keycloak con esa URI de retorno | HTTP 200 y el formulario `kc-form-login`, no «Invalid redirect URI» |
+| Grafana `/login/generic_oauth` | HTTP 302 a Keycloak con `client_id=monitoreo` |
+| Keycloak con la URI de Grafana | HTTP 200 y el formulario: también está registrada |
+
+Es decir, los dos fallos clásicos de poner Keycloak detrás de un proxy en el prefijo `/sso` están descartados.
+Lo que falta es teclear.
 
 ### Correo con firma (3 min) — S9, S13
 
@@ -206,3 +215,76 @@ clave DKIM se generan en el propio servidor. Gitleaks corre en cada commit y en 
 `docs/bitacora/bitacora-01.md`: 57 incidentes con causa y solución. Los más instructivos son el 50 (el serial de
 la zona que no crecía, RFC 1982) y el 51 (un arreglo mío que rompió el despliegue justo en el caso para el que
 servía).
+
+---
+
+## 7. Pasos del navegador (ensáyalos antes)
+
+Hasta el 16-dic el acceso único y el MFA se validaron **por API**, con `grant_type=password`, que es el único flujo
+de OIDC que no usa navegador: no hay redirecciones, ni formulario, ni cookies. Eso prueba que la identidad funciona
+por debajo, pero no lo que se ve en pantalla. En el laboratorio viejo sí se probó con navegador (§30, §32), pero
+entonces Keycloak estaba en `http://10.10.1.11:8080`, no detrás de Caddy en `/sso`.
+
+### A. Entrar al portal — 2 min
+
+1. Abre `https://raiz-e01-trazabilidad.northcentralus.cloudapp.azure.com/entrar`
+2. **Esperado:** el formulario «Sign in to Grupo Litoral Cafe».
+3. Entra con **`imendoza`**. Di en voz alta que esa cuenta **no existe en Keycloak**: vive en el LDAP de Xalapa, y
+   Keycloak la federa por el túnel. Es media rúbrica de integración en una frase.
+4. **Esperado:** vuelta a `/callback` y el portal con la sesión iniciada.
+5. Registra un evento en un lote, para enseñar que la sesión sirve para escribir, no solo para entrar.
+
+### B. Segundo factor — 2 min
+
+Cierra la sesión y entra con **`rsolis`**, del grupo `ti`.
+
+**Esperado:** tras la contraseña, la pantalla que pide el código de seis dígitos. Ten el teléfono a mano.
+
+### C. El acceso único de verdad: segunda aplicación sin volver a entrar — 3 min
+
+Esto es lo que pide S7, y lo que distingue «inicio de sesión centralizado» de «acceso único».
+
+**Opción 1, sin montar nada** (recomendada en vivo). Con la sesión del portal abierta, ve a:
+
+```
+https://raiz-e01-trazabilidad.northcentralus.cloudapp.azure.com/sso/realms/litoralcafe/account/
+```
+
+**Esperado:** entras directo, **sin que te pida la contraseña otra vez**. Ésa es la demostración.
+
+**Opción 2, Grafana de Huatusco** (más convincente, pero hay que montarlo). Grafana **no es alcanzable desde tu
+navegador**: la ruta a `10.10.33.10` sale por tu router, no por el túnel, y su URI de retorno registrada es
+exactamente `http://10.10.33.10:3000/login/generic_oauth`, así que no vale reenviar a otro puerto. Hay que hacer
+que esa dirección sea local:
+
+```bash
+sudo ip addr add 10.10.33.10/32 dev lo
+ssh -p 2201 -N -f -L 10.10.33.10:3000:10.10.33.10:3000 usuario1@127.0.0.1
+curl -s http://10.10.33.10:3000/api/health      # debe responder con la version de Grafana
+```
+
+Luego abre `http://10.10.33.10:3000`, pulsa «Sign in with Keycloak» y **esperado:** entras sin contraseña.
+
+Al terminar, deshazlo:
+
+```bash
+pkill -f 'L 10.10.33.10:3000'
+sudo ip addr del 10.10.33.10/32 dev lo
+```
+
+*Comprobado el 16-dic:* el reenvío por gw01 llega a Grafana (responde 13.3.2, HTTP 200). Lo único sin probar es el
+alias en `lo`, porque requiere `sudo` con contraseña. **Pruébalo antes de la defensa, no en vivo.**
+
+### D. Cierre de sesión — 1 min
+
+Cierra sesión en el portal y recarga la consola de cuenta: debe volver a pedir credenciales. Demuestra que la
+sesión es única y que al cerrarla se cierra en todas partes.
+
+### Si falla en vivo
+
+| Síntoma | Qué decir y qué hacer |
+|---|---|
+| «Invalid redirect URI» | La URI registrada no coincide con la URL por la que entraste. Usa exactamente la URL de arriba, sin `www` ni puerto |
+| Bucle de redirecciones | Cookies viejas. Ventana de incógnito |
+| El formulario no carga | Mira si Caddy y Keycloak están arriba: `pruebas/demostracion.sh rapido` |
+| Grafana no abre | Pasa a la Opción 1. No pelees con el túnel delante del profesor |

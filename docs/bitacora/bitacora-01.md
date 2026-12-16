@@ -1318,6 +1318,7 @@ comprueban que el servicio responde, no que se pueda volver a crear.
 | 57 | Desplegar servicios tras `make up` chocaba con el `apt` de cloud-init | Los scripts no esperan a que cloud-init termine | `cloud-init status --wait` a mano. **Sin corregir** (§48) |
 | 58 | `make up` devolvia idp01 a HA y HA la arrancaba: hv01 quedo con 196 MB | El objetivo `ha` recorria `101 102` fijos, sin mirar `RAIZ_MODO` | `HA_VMS` filtra 102 en modo distribuido; idp01 detenida y fuera de HA (§48) |
 | 59 | La red ADMIN no es `vboxnet0` sino `vboxnet2` | VirtualBox renumera las `vboxnetN`; `CLAUDE.md` y un script las fijaban por nombre (regla 8) | `pruebas/demostracion.sh` la busca por su IP `10.10.15.1/24` (§48) |
+| 60 | Grafana no se puede abrir desde el navegador del anfitrion | Su URI de retorno es `http://10.10.33.10:3000/...` y la ruta a esa red sale por el router de casa, no por el tunel (gw01 no tiene IP en la red de gestion) | Reenvio por gw01 con alias en `lo`, o usar la consola de cuenta de Keycloak como segunda aplicacion (`docs/demostracion.md` §7) |
 
 ## Pendientes a confirmar antes de entregar
 
