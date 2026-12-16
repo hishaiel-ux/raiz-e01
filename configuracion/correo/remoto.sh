@@ -93,6 +93,9 @@ escribir "$BASE/dms/config/opendkim/TrustedHosts" 644 <<<$'127.0.0.1\nlocalhost'
 
 # ---------- 4. DNS: lab.litoralcafe.mx (SPF, DKIM, DMARC) e int.litoralcafe.mx ----------
 txt_dkim=$(printf '"v=DKIM1; k=rsa; "'; fold -w 200 <<<"p=$PUB" | sed 's/.*/ "&"/' | tr -d '\n')
+# Refresco de 300 s y reintento de 60 s (antes 7200 y 3600): en este laboratorio las sedes se apagan y
+# se encienden a menudo, y con 2 h los secundarios tardaban eso en enterarse de un cambio desde que el
+# primario volvia. Medido el 16-dic: ctl01 llevaba 18 h de reintentos fallidos con Coatepec apagada.
 # Serial: los secundarios (ctl01 y Huatusco) solo copian la zona si el serial CRECE (RFC 1982). Antes
 # estaba fijo en 1 y nunca copiaban; un hash del contenido tampoco sirve, porque solo crece la mitad de
 # las veces. Aqui se conserva el serial mientras el resto de la zona no cambie (el despliegue repetido
@@ -100,7 +103,7 @@ txt_dkim=$(printf '"v=DKIM1; k=rsa; "'; fold -w 200 <<<"p=$PUB" | sed 's/.*/ "&"
 zona_plantilla=$(cat <<EOF
 \$ORIGIN $DOM.
 \$TTL 300
-@        IN SOA ns1 hostmaster @SERIAL@ 7200 3600 1209600 300
+@        IN SOA ns1 hostmaster @SERIAL@ 300 60 1209600 300
 @        IN NS  ns1
 ns1      IN A   $RAIZ_IP
 mail     IN A   $RAIZ_IP
@@ -111,8 +114,13 @@ $SEL._domainkey IN TXT ( $txt_dkim )
 EOF
 )
 zf=$BASE/coredns/$DOM.zone
-anterior=$(sed -n 's/^@ *IN SOA [^ ]* [^ ]* \([0-9]*\) .*/\1/p' "$zf" 2>/dev/null | head -1)
-cuerpo_anterior=$(sed 's/^\(@ *IN SOA [^ ]* [^ ]* \)[0-9]*/\1@SERIAL@/' "$zf" 2>/dev/null)
+# En una VM recien creada la zona no existe: sed sale con 2 y, con 'set -e', abortaria el despliegue
+# justo en el caso para el que sirve esto. Se consulta solo si el archivo esta.
+anterior=; cuerpo_anterior=
+if [ -f "$zf" ]; then
+  anterior=$(sed -n 's/^@ *IN SOA [^ ]* [^ ]* \([0-9]*\) .*/\1/p' "$zf" | head -1)
+  cuerpo_anterior=$(sed 's/^\(@ *IN SOA [^ ]* [^ ]* \)[0-9]*/\1@SERIAL@/' "$zf")
+fi
 if [ -n "$anterior" ] && [ "$cuerpo_anterior" = "$zona_plantilla" ]; then
   serial=$anterior
 else
