@@ -11,29 +11,41 @@ servicios_desplegar() {
   # (y falla en silencio: solo se nota cuando toca mandar una alerta). Mismo patron que la llave de
   # WireGuard en sedes/comun/sede.sh: respaldo en el anfitrion, 600 y fuera de Git. Con el archivo
   # puesto, remoto.sh conserva cada contrasena existente (solo crea las cuentas que falten).
-  local respaldo=$CFG/$SEDE-correo-cuentas.env
-  if [ -s "$respaldo" ]; then
-    en_vm mail01 'sudo -n install -d -m 755 /opt/raiz/correo &&
-      sudo -n tee /opt/raiz/correo/cuentas.env >/dev/null &&
-      sudo -n chmod 600 /opt/raiz/correo/cuentas.env' < "$respaldo"
-    echo "OK    contrasenas del correo restauradas desde $respaldo (no se muestran)"
-  fi
+  # Igual con la clave DKIM: si se regenera, los secundarios (ctl01 y Huatusco) tardan hasta 2 h en
+  # copiar la zona nueva y mientras tanto el correo firmado falla la verificacion para quien los use.
+  # Conservandola, recrear mail01 no cambia la zona y no hay nada que propagar.
+  local dkim_remoto=/opt/raiz/correo/dms/config/opendkim/keys/lab.litoralcafe.mx/raiz2026.private
+  # Cada entrada: respaldo en el anfitrion -> ruta en mail01 y modo de su directorio (como lo deja remoto.sh).
+  local -A guardado=( [$CFG/$SEDE-correo-cuentas.env]="/opt/raiz/correo/cuentas.env 755"
+                      [$CFG/$SEDE-correo-dkim.key]="$dkim_remoto 700" )
+  local respaldo remoto modo
+  for respaldo in "${!guardado[@]}"; do
+    read -r remoto modo <<<"${guardado[$respaldo]}"
+    [ -s "$respaldo" ] || continue
+    en_vm mail01 "sudo -n install -d -m $modo '$(dirname "$remoto")' &&
+      sudo -n tee '$remoto' >/dev/null && sudo -n chmod 600 '$remoto'" < "$respaldo"
+    echo "OK    $(basename "$remoto") restaurado desde $respaldo (no se muestra)"
+  done
   local tmp; tmp=$(en_vm mail01 mktemp -d)
   tar -C "$RAIZ/contenedores/correo" -cf - compose.yaml mail.conf int.litoralcafe.mx.zone | en_vm mail01 "tar -C $tmp -xf -"
   script_en "$CORREO_IP" "$RAIZ/configuracion/correo/remoto.sh" ORIGEN="$tmp" RAIZ_IP="$CORREO_IP" TRANSFERIR=1
   en_vm mail01 "rm -rf $tmp; free -m | sed -n 2p"
-  # Despues del despliegue el archivo ya tiene todas las cuentas: se guarda o se actualiza el respaldo.
+  # Despues del despliegue los dos archivos estan completos: se guardan o se actualizan los respaldos.
   install -d -m 700 "$CFG"
-  local nuevo=$respaldo.nuevo
-  (umask 077; en_vm mail01 'sudo -n cat /opt/raiz/correo/cuentas.env' > "$nuevo")
-  if [ ! -s "$nuevo" ]; then
-    rm -f "$nuevo"; echo "AVISO no se pudo leer cuentas.env: no hay respaldo nuevo"
-  elif cmp -s "$nuevo" "$respaldo"; then
-    rm -f "$nuevo"; echo "OK    respaldo de las contrasenas del correo al dia"
-  else
-    mv "$nuevo" "$respaldo"; chmod 600 "$respaldo"
-    echo "CAMBIO respaldo de las contrasenas del correo en $respaldo (600; no va a Git)"
-  fi
+  local nuevo
+  for respaldo in "${!guardado[@]}"; do
+    read -r remoto modo <<<"${guardado[$respaldo]}"
+    nuevo=$respaldo.nuevo
+    (umask 077; en_vm mail01 "sudo -n cat '$remoto'" > "$nuevo") || true
+    if [ ! -s "$nuevo" ]; then
+      rm -f "$nuevo"; echo "AVISO no se pudo leer $(basename "$remoto"): no se toca el respaldo"
+    elif cmp -s "$nuevo" "$respaldo"; then
+      rm -f "$nuevo"; echo "OK    respaldo de $(basename "$remoto") al dia"
+    else
+      mv "$nuevo" "$respaldo"; chmod 600 "$respaldo"
+      echo "CAMBIO respaldo de $(basename "$remoto") en $respaldo (600; no va a Git)"
+    fi
+  done
 }
 
 servicios_validar() {

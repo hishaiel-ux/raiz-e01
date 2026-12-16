@@ -93,15 +93,14 @@ escribir "$BASE/dms/config/opendkim/TrustedHosts" 644 <<<$'127.0.0.1\nlocalhost'
 
 # ---------- 4. DNS: lab.litoralcafe.mx (SPF, DKIM, DMARC) e int.litoralcafe.mx ----------
 txt_dkim=$(printf '"v=DKIM1; k=rsa; "'; fold -w 200 <<<"p=$PUB" | sed 's/.*/ "&"/' | tr -d '\n')
-# Serial deducido del contenido (32 bits): estable si la zona no cambia, asi que repetir el despliegue
-# sigue dando cambios=0; y distinto en cuanto cambia algo, p. ej. una clave DKIM nueva al recrear mail01.
-# Con el serial fijo en 1 que habia antes, los secundarios (ctl01 y Huatusco) no veian motivo para
-# transferir y se quedaban sirviendo la clave vieja: el correo firmado fallaba DKIM para quien los usara.
-serial=$(( 0x$(printf '%s' "$DOM|$RAIZ_IP|$SEL|$PUB" | sha256sum | cut -c1-8) ))
-zona_lab=$(cat <<EOF
+# Serial: los secundarios (ctl01 y Huatusco) solo copian la zona si el serial CRECE (RFC 1982). Antes
+# estaba fijo en 1 y nunca copiaban; un hash del contenido tampoco sirve, porque solo crece la mitad de
+# las veces. Aqui se conserva el serial mientras el resto de la zona no cambie (el despliegue repetido
+# sigue dando cambios=0) y se pone la hora Unix cuando si cambia, que siempre es mayor que la anterior.
+zona_plantilla=$(cat <<EOF
 \$ORIGIN $DOM.
 \$TTL 300
-@        IN SOA ns1 hostmaster $serial 7200 3600 1209600 300
+@        IN SOA ns1 hostmaster @SERIAL@ 7200 3600 1209600 300
 @        IN NS  ns1
 ns1      IN A   $RAIZ_IP
 mail     IN A   $RAIZ_IP
@@ -111,7 +110,17 @@ _dmarc   IN TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@$DOM; adkim=s; aspf=s"
 $SEL._domainkey IN TXT ( $txt_dkim )
 EOF
 )
-escribir "$BASE/coredns/$DOM.zone" 644 <<<"$zona_lab" || true
+zf=$BASE/coredns/$DOM.zone
+anterior=$(sed -n 's/^@ *IN SOA [^ ]* [^ ]* \([0-9]*\) .*/\1/p' "$zf" 2>/dev/null | head -1)
+cuerpo_anterior=$(sed 's/^\(@ *IN SOA [^ ]* [^ ]* \)[0-9]*/\1@SERIAL@/' "$zf" 2>/dev/null)
+if [ -n "$anterior" ] && [ "$cuerpo_anterior" = "$zona_plantilla" ]; then
+  serial=$anterior
+else
+  serial=$(date +%s)
+  # Por si el reloj del servidor va atrasado: el serial nunca puede quedarse igual ni retroceder.
+  [ -n "$anterior" ] && [ "$serial" -le "$anterior" ] && serial=$((anterior + 1))
+fi
+escribir "$zf" 644 <<<"${zona_plantilla//@SERIAL@/$serial}" || true
 escribir "$BASE/coredns/int.litoralcafe.mx.zone" 644 < "$ORIGEN/int.litoralcafe.mx.zone" || true
 # TRANSFERIR=1 (distribuido, mail01 de Coatepec): los secundarios (Huatusco y ctl01) copian la zona por AXFR.
 # Sin la variable el Corefile queda igual que siempre.
