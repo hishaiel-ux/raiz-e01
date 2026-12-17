@@ -1,0 +1,16 @@
+# Inventario de ANFITRIONES (laptops) del equipo. Fuera del repositorio: aqui van usuarios y rutas reales.
+# Formato: sede|transporte|destino_ssh|ruta_del_repo|interprete
+#   sede        coa | hua | cor   (xal es local y no va en esta lista)
+#   transporte  lan    -> se habla directo con la laptop (misma red)
+#               tunel  -> se entra por el anfitrion de la sede (<RED>.254) a traves de WireGuard
+#               mdns   -> nombre .local resuelto por Avahi (la IP del DHCP cambia, el nombre no)
+#   destino_ssh usuario@IP, usuario@nombre.local, o vacio si transporte=tunel (se deduce: raizadmin@<RED>.254)
+#   ruta        ruta del repositorio RAIZ en ESA laptop
+#   interprete  bash (Linux) | pwsh (Windows, sede.ps1 por el OpenSSH de Windows)
+#
+# Nada de contrasenas: autenticacion por llave publica (sedes/llaves/ ya reparte las llaves entre las VMs;
+# para los anfitriones hace falta un ssh-copy-id una sola vez por laptop).
+
+coa|mdns|daniel@coa-laptop.local|/home/daniel/raiz-e01|bash
+hua|mdns|jacob@hua-laptop.local|/home/jacob/raiz-e01|bash
+cor|lan|alexander@192.168.1.57|C:/Users/alexander/raiz-e01|pwsh

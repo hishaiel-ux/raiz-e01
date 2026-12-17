@@ -16,3 +16,6 @@ secrets.*
 docs/referencia/*.pdf
 __pycache__/
 *.pyc
+
+# Inventario real de anfitriones del equipo (usuarios, nombres y rutas de otras personas)
+orquestacion/equipos.conf
