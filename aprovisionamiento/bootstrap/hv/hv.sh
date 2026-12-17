@@ -26,6 +26,10 @@ info() { VBoxManage showvminfo "$VM" --machinereadable | sed -n "s/^$1=\"\{0,1\}
 
 crear() {
   VBoxManage showvminfo "$VM" >/dev/null 2>&1 && morir "ya existe $VM"
+  # Un nodo reconstruido trae llave de host NUEVA. 'StrictHostKeyChecking=accept-new' no ayuda: acepta
+  # hosts desconocidos, no llaves cambiadas. Sin esto, 'esperar' aguardaba 45 min un SSH que nunca
+  # llegaba y pve.sh fallaba al llegar al QDevice (16-dic-2026).
+  ssh-keygen -R "$IP" >/dev/null 2>&1 || true
   [ -f "$ESTADO" ] || morir "falta $ESTADO (ejecuta redes.sh crear)"
   # shellcheck disable=SC1090
   . "$ESTADO"

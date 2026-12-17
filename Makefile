@@ -60,6 +60,9 @@ up: doctor init
 # Distribuido: idp01 (102) esta retirada (Keycloak vive en la nube) y hv02 apagado, asi que solo ldap01 va en HA.
 # Sin este filtro, 'make up' la devolvia a HA y HA la arrancaba en hv01, dejandolo sin RAM (bitacora §48).
 HA_VMS = $(if $(filter distribuido,$(RAIZ_MODO)),101,101 102)
+# En modo distribuido Keycloak vive en la nube y idp01 no se crea (TF_VAR_deshabilitar): llamar a
+# keycloak.sh aqui fallaba contra una VM inexistente y tumbaba 'servicios' y 'validar' (16-dic-2026).
+DISTRIBUIDO = $(filter distribuido,$(RAIZ_MODO))
 
 ha:
 > ssh $(PVE) 'for id in $(HA_VMS); do pvesh get /cluster/resources --type vm --output-format json | grep -q "\"vmid\":$$id[,}]" || continue; ha-manager status | grep -q "vm:$$id " || ha-manager add vm:$$id --state started --max_restart 2 --max_relocate 2; done'
@@ -76,18 +79,20 @@ destroy: doctor
 servicios:
 > configuracion/correo/correo.sh desplegar
 > configuracion/directorio/ldap.sh desplegar
-> configuracion/identidad/keycloak.sh desplegar
-> SI_EXISTE=1 configuracion/portal/portal.sh desplegar $(PORTAL)   # nube: re-registra el cliente OIDC si Keycloak se reconstruyo
+> $(if $(DISTRIBUIDO),@echo "identidad: Keycloak vive en la nube; se omite idp01 (modo distribuido)",configuracion/identidad/keycloak.sh desplegar)
+> $(if $(filter omitir,$(PORTAL)),@echo "portal: omitido (PORTAL=omitir; la VM de la nube no responde)",SI_EXISTE=1 configuracion/portal/portal.sh desplegar $(PORTAL))
 > configuracion/almacenamiento/compartido.sh desplegar
 > configuracion/monitoreo/monitoreo.sh desplegar
 
 validar:
 > configuracion/correo/correo.sh validar
 > configuracion/directorio/ldap.sh validar
-> configuracion/identidad/keycloak.sh validar
-> configuracion/portal/portal.sh validar $(PORTAL)
+> $(if $(DISTRIBUIDO),@echo "identidad: se valida con sedes/nube/identidad.sh (modo distribuido)",configuracion/identidad/keycloak.sh validar)
+> $(if $(filter omitir,$(PORTAL)),@echo "portal: omitido (PORTAL=omitir)",configuracion/portal/portal.sh validar $(PORTAL))
 > configuracion/monitoreo/monitoreo.sh validar
 
+# PORTAL=omitir salta el portal: vive en la nube y la VM de Azure puede estar desasignada (deallocate),
+# en cuyo caso 'servicios' y 'validar' morian con un timeout de SSH ajeno al laboratorio local (16-dic-2026).
 # Portal de trazabilidad (U7). Vive en la nube (make nube-up). PORTAL=lab usa la copia de contingencia de ctl01
 # (make portal la despliega; 'portal.sh detener lab' la para y libera su RAM).
 portal:

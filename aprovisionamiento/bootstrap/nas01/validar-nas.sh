@@ -25,8 +25,12 @@ en_conf()    { grep -q "UUID=$(mdadm --detail --export "$MD" | sed -n 's/^MD_UUI
 exportado()  { exportfs -v | tr -d '\n' | grep -q "/srv/storage/proxmox.*$1("; }
 solo_hv()    { [ "$(exportfs -v | grep -c '(')" = "$(echo "${HV_IPS//,/ }" | wc -w)" ]; }
 escucha()    { ss -ltn | grep -q ":$1 "; }
+# SEDE_VLAN=0 significa IP sin etiqueta en el trunk (VLAN 1 de Xalapa, arquitectura distribuida), como ya
+# contempla configurar-nas.sh. El validador buscaba siempre "$T.$SEDE_VLAN" y preguntaba por una interfaz
+# inexistente (enp0s8.0): dos fallos falsos que abortaban el bootstrap (16-dic-2026).
+if [ "$SEDE_VLAN" = 0 ]; then DEV_SEDE=$T; else DEV_SEDE=$T.$SEDE_VLAN; fi
 ruta()       { [ "$(ip -4 route show default | wc -l)" = 1 ] && \
-               ip -4 route show default | grep -qE "^default via $GW dev $T\.$SEDE_VLAN( |$)"; }
+               ip -4 route show default | grep -qE "^default via $GW dev $DEV_SEDE( |$)"; }
 modo700()    { [ "$(stat -c %a /srv/storage/iac-backups)" = 700 ]; }
 
 probar "RAID1 [UU] en ${MD:-?}"            raid_uu
@@ -44,7 +48,7 @@ probar "corosync-qnetd activo"             systemctl is-active -q corosync-qnetd
 probar "puerto 2049 (NFS)"                 escucha 2049
 probar "puerto 5403 (qnetd)"               escucha 5403
 probar "$ADMIN_IP en $A"                   tiene_ip "$A" "$ADMIN_IP"
-probar "$SEDE_IP en $T.$SEDE_VLAN"         tiene_ip "$T.$SEDE_VLAN" "$SEDE_IP"
+probar "$SEDE_IP en $DEV_SEDE"             tiene_ip "$DEV_SEDE" "$SEDE_IP"
 probar "una sola ruta default por $GW"     ruta
 probar "ping a la puerta $GW"              ping -c 2 -W 3 "$GW"
 internet " por $GW"

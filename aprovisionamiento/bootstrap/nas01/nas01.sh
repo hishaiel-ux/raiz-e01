@@ -35,12 +35,16 @@ morir() { echo "ERROR: $*" >&2; exit 1; }
 existe() { VBoxManage showvminfo "$VM" >/dev/null 2>&1; }
 info() { VBoxManage showvminfo "$VM" --machinereadable | sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}$/\1/p"; }
 carpeta() { dirname "$(info CfgFile)"; }
+# known_hosts en una ruta SIN espacios: ssh separa el valor de UserKnownHostsFile por espacios, y la
+# carpeta de VirtualBox puede llevarlos ("~/VirtualBox VMs"), con lo que la llave acababa en ~/VirtualBox
+# y sobrevivia al borrado de la VM, rompiendo la reinstalacion (16-dic-2026).
+kh() { printf '%s\n' "${TMPDIR:-/tmp}/raiz-known-hosts-$VM"; }
 disponible() { awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo; }
 mac() { info "macaddress$1" | tr 'A-F' 'a-f' | sed 's/../&:/g; s/:$//'; }
 
 en_vm() {
   ssh -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=8 \
-    -o UserKnownHostsFile="$(carpeta)/known_hosts" -o StrictHostKeyChecking=accept-new \
+    -o UserKnownHostsFile="$(kh)" -o StrictHostKeyChecking=accept-new \
     usuario1@127.0.0.1 "$@"
 }
 
@@ -100,6 +104,7 @@ conectar() {   # $1 = numero de NIC, $2 = intnet:<nombre> u hostonly:<interfaz>
 
 crear() {
   existe && morir "ya existe la VM $VM"
+  rm -f -- "$(kh)"   # VM nueva: la llave de host de una anterior invalidaria accept-new
   [ -f "$ISO" ] || morir "no esta la ISO: $ISO"
   [ -f "$PUBKEY" ] || morir "no esta la llave publica: $PUBKEY"
   ssh-keygen -lf "$PUBKEY" >/dev/null || morir "llave publica invalida"
@@ -226,7 +231,7 @@ borrar() {
   [ "$r" = "$VM" ] || morir "cancelado"
   if [ "$(info VMState)" != poweroff ]; then VBoxManage controlvm "$VM" poweroff; apagada; fi
   VBoxManage unregistervm "$VM" --delete       # borra tambien los discos conectados (sistema y RAID)
-  rm -f -- "$dir"/Unattended-* "$dir/known_hosts"
+  rm -f -- "$dir"/Unattended-* "$dir/known_hosts" "$(kh)"
   [ ! -d "$dir" ] || rmdir -- "$dir" || echo "AVISO: quedan archivos en $dir"
   echo "BORRADA: $VM"
 }

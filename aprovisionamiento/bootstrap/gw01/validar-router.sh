@@ -18,13 +18,19 @@ T=$(por_mac "$1"); N=$(por_mac "$2")
 tiene_ip() { ip -4 -o addr show dev "$1" | grep -qF "inet $2 "; }
 nat_ok() { sudo -n iptables -t nat -C POSTROUTING -s 10.10.0.0/16 -o "$N" -j MASQUERADE; }
 
+# Las VLAN que debe servir este router dependen del modo, igual que en configurar-router.sh: con
+# RAIZ_MODO=distribuido las sedes 17, 33 y 49 tienen su propio router en otro equipo y aqui NO existen.
+# Sin esta distincion el validador daba 6 fallos falsos sobre una configuracion correcta (16-dic-2026).
+if [ "${RAIZ_MODO:-}" = distribuido ]; then SERVIDORES="" USUARIOS="2"
+else SERVIDORES="17 33 49" USUARIOS="2 18 34 50"; fi
 probar "10.10.1.1 en $T"      tiene_ip "$T"    10.10.1.1/24
-probar "10.10.17.1 en $T.17"  tiene_ip "$T.17" 10.10.17.1/24
-probar "10.10.33.1 en $T.33"  tiene_ip "$T.33" 10.10.33.1/24
-probar "10.10.49.1 en $T.49"  tiene_ip "$T.49" 10.10.49.1/24
-for v in 2 18 34 50; do
+for v in $SERVIDORES; do
+  probar "10.10.$v.1 en $T.$v" tiene_ip "$T.$v" "10.10.$v.1/24"
+done
+for v in $USUARIOS; do
   probar "10.10.$v.1 en $T.$v (usuarios)" tiene_ip "$T.$v" "10.10.$v.1/24"
 done
+[ "${RAIZ_MODO:-}" = distribuido ] && echo "INFO  modo distribuido: VLAN 17, 33 y 49 viven en las otras sedes"
 probar "DHCP (dnsmasq) activo"        systemctl is-active -q dnsmasq
 probar "DHCP escucha en UDP 67"       bash -c "ss -lun | grep -q ':67 '"
 probar "reenvio IPv4"         test "$(cat /proc/sys/net/ipv4/ip_forward)" = 1

@@ -34,6 +34,21 @@ perfil() {
   echo "CREADO $EQUIPO ($v)"
 }
 existe() { VBoxManage showvminfo "$1" >/dev/null 2>&1; }
+# Una VM de capa 0 esta TERMINADA cuando la fase 'instalar' le conecto la NIC del trunk: mientras nic1=none
+# la instalacion desatendida quedo a medias. Sin esta distincion, 'retoma' daba por buena una VM incompleta
+# y seguia con el clúster sobre un router sin configurar (16-dic-2026).
+# Olvidar la llave de host de una VM que se acaba de recrear: la nueva no coincide con la guardada y
+# ssh la rechaza aunque se use accept-new (solo acepta hosts desconocidos, no llaves cambiadas).
+olvidar_llaves() { local h; for h in "$@"; do ssh-keygen -R "$h" >/dev/null 2>&1 || true; done; }
+nic1_de() { VBoxManage showvminfo "$1" --machinereadable 2>/dev/null | sed -n 's/^nic1="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p'; }
+terminada() { local n; n=$(nic1_de "$1"); [ -n "$n" ] && [ "$n" != none ]; }
+apagar_para_retomar() {   # 'instalar' exige la VM apagada
+  encendida "$1" || return 0
+  echo "$(date +%T) $1 quedo a medias: se apaga para retomar"
+  VBoxManage controlvm "$1" acpipowerbutton >/dev/null 2>&1 || VBoxManage controlvm "$1" poweroff >/dev/null 2>&1
+  local fin=$(( SECONDS + 120 ))
+  while encendida "$1"; do [ $SECONDS -lt $fin ] || morir "$1 no se apago"; sleep 3; done
+}
 
 plan() {
   local total libre
@@ -119,16 +134,28 @@ ejecutar() {
   . "$ESTADO"
 
   paso "$GW"
-  if existe "$GW"; then echo "Se omite $GW: ya existe"; asegurar "$GW" 2201; else
+  if existe "$GW" && terminada "$GW"; then echo "Se omite $GW: ya existe"; asegurar "$GW" 2201; else
     export VM=$GW TRUNK="hostonly:$RAIZ_TRUNK_IF" SSH_PORT=2201
-    for p in crear instalar configurar validar; do "$AQUI/gw01/gw01.sh" "$p"; done
+    if existe "$GW"; then
+      apagar_para_retomar "$GW"
+      for p in instalar configurar validar; do "$AQUI/gw01/gw01.sh" "$p"; done
+    else
+      olvidar_llaves 10.10.1.1 "[127.0.0.1]:2201"
+      for p in crear instalar configurar validar; do "$AQUI/gw01/gw01.sh" "$p"; done
+    fi
   fi
 
   paso "$NAS"
-  if existe "$NAS"; then echo "Se omite $NAS: ya existe"; asegurar "$NAS" 2202; else
+  if existe "$NAS" && terminada "$NAS"; then echo "Se omite $NAS: ya existe"; asegurar "$NAS" 2202; else
     export VM=$NAS ADMIN="hostonly:$RAIZ_ADMIN_IF" TRUNK="hostonly:$RAIZ_TRUNK_IF" \
            SSH_PORT=2202 SYS_GB="${NAS_SYS_GB:-20}" RAID_GB="${NAS_RAID_GB:-120}" RAM_FINAL=1536
-    for p in crear instalar configurar validar; do "$AQUI/nas01/nas01.sh" "$p"; done
+    if existe "$NAS"; then
+      apagar_para_retomar "$NAS"
+      for p in instalar configurar validar; do "$AQUI/nas01/nas01.sh" "$p"; done
+    else
+      olvidar_llaves 10.10.15.12 10.10.1.12 "[127.0.0.1]:2202"
+      for p in crear instalar configurar validar; do "$AQUI/nas01/nas01.sh" "$p"; done
+    fi
   fi
   unset VM TRUNK ADMIN SSH_PORT
 
