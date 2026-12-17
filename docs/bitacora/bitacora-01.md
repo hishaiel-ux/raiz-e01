@@ -1406,3 +1406,49 @@ Notas del cierre:
 5. Registrar el código de función `gw` en la Ficha 6.2.
 6. Medir la RAM real con `free -m` al encender los tres nodos.
 7. Decidir si hv02 se clona o se reinstala (PVE 9 fija los nombres de NIC por MAC; un clon con MACs nuevas puede romper la red).
+
+## 51. Reconstruccion del laboratorio entero desde cero, desatendida (16-dic-2026) [VALIDADO, con evidencia]
+
+Hasta hoy `make bootstrap` completo desde vacio figuraba como *hecho sin evidencia*. Se borro el
+laboratorio de verdad (`VBoxManage unregistervm --delete` de gw01, NAS, hv01 y hv02; 78 GB libres,
+0 VMs) y se reconstruyo con una sola orden, sin intervencion.
+
+**Resultado: 82 min 6 s** (21:52 -> 23:14), de VirtualBox vacio a servicios validados.
+
+| Etapa | Medido |
+|---|---|
+| Capa 0 (gw01, NAS, Proxmox desatendido en ambos nodos, clúster, QDevice, NFS, plantilla) | 38 min |
+| `pve.sh comprobar` | `faltan=0` |
+| `make up` (ctl01 + ldap01, `PARALELO=1`) | 487 s |
+| `make servicios` | 860 s |
+| Correo / LDAP | 13/13 y 13/13, `fallos=0` |
+| `make check` | sin cambios pendientes (codigo 0) |
+
+Segunda pasada (idempotencia): **1 min 24 s**, `cambios=0` en los cuatro despliegues, "las invitadas
+ya existen en Proxmox: no se llama a OpenTofu", `make check` codigo 0. Tercera pasada: identica,
+codigo de salida 0.
+
+Proxmox **si** se puede instalar desatendido: `proxmox-auto-install-assistant` con `answer.toml`.
+Queda sin efecto la nota de CLAUDE.md que decia que seguia siendo manual.
+
+### Defectos que solo aparecen si se borra de verdad
+
+Seis en el repositorio (commit `1de32a6`): ruta con espacios en `UserKnownHostsFile` (la llave
+acababa en `~/VirtualBox` y sobrevivia al borrado), `hv.sh` sin olvidar la llave del nodo recreado
+(`pve.sh qdevice` se estrellaba), `bootstrap.sh` dando por terminada cualquier VM existente (gw01
+quedo sin NIC de trunk), `validar-router.sh` y `validar-nas.sh` ciegos al modo distribuido (8 fallos
+falsos, ahora 0), y el Makefile llamando a Keycloak y al portal cuando no existen.
+
+**Tres patrones, no 23 casos sueltos:**
+1. *El que configura conoce `RAIZ_MODO=distribuido` y el que valida no.*
+2. *Reconstruir una VM le cambia la llave de host, y `accept-new` NO cubre ese caso: solo acepta
+   hosts desconocidos.* Aparecio **seis veces**, en seis guiones distintos.
+3. *Una barrera vale solo si espera lo correcto;* esperar algo que aun no existe es peor que no
+   esperar (se esperaban los puertos de servicio antes de instalarlos, y el 53 en la IP de gestion,
+   donde CoreDNS no escucha).
+
+### Pendiente
+
+- La corrida fue sin `HV02=1`: idp01 no existia y el portal estaba omitido (VM de Azure
+  desasignada), asi que `monitoreo.sh validar` dio `fallos=5` por componentes ausentes a proposito.
+  Falta una pasada con `HV02=1` para medir los 17/17.
