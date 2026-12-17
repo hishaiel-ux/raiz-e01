@@ -93,8 +93,9 @@ con dc01), unidas por WireGuard con la VM de Azure como hub. Se activa con `RAIZ
   manual. También destapó que el volcado diario del portal **no tenía vuelta**: `restaurar` conserva la base viva y
   `portal-prueba` solo usa un contenedor desechable. Añadida la acción `compartido.sh portal-restaurar`
   (CONFIRMO=1, VOLCADO=...), probada devolviendo el volcado previo al borrado (`lotes=3 eventos=9`).
-  **Abiertos:** el respaldo del portal de la nube no se hace (`sin acceso a respaldo@10.20.15.1`), los scripts de
-  servicios no esperan a cloud-init, y reconstruir la VM sigue sin recuperar los datos (son dos pasos: runbook).
+  **Abiertos:** el respaldo del portal de la nube no se hace (`sin acceso a respaldo@10.20.15.1`) y reconstruir
+  la VM sigue sin recuperar los datos (son dos pasos: runbook). *Cerrado el 17-dic:* los scripts de servicios ya
+  esperan a cloud-init (`configuracion/esperar-cloudinit.sh`), tras chocar con el candado de dpkg en el ensayo.
 - *Pendiente:* SSO y MFA por navegador (hasta ahora por API), las 6 cuentas de Córdoba (necesitan *bind*
   autenticado), `validar` de Huatusco y de Córdoba, apagado y encendido completo de las sedes, y recreación de la
   nube en frío. El `tofu apply` que destruiría idp01 ya no está pendiente: `tofu state rm` lo resolvió sin borrar

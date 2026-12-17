@@ -9,6 +9,8 @@
 set -euo pipefail
 AQUI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 RAIZ=$(cd "$AQUI/../.." && pwd)
+# shellcheck source=../esperar-cloudinit.sh
+. "$RAIZ/configuracion/esperar-cloudinit.sh"
 SALTO=${SALTO:-root@10.10.15.10}
 DESTINO=${DESTINO:-raizadmin@10.10.15.20}
 RAIZ_IP=${RAIZ_IP:-10.10.1.20}
@@ -89,6 +91,7 @@ EOF
 
 desplegar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
+  esperar_cloudinit en ctl01 || morir "cloud-init de ctl01 sigue corriendo: reintenta en unos minutos"
   local tmp; tmp=$(en mktemp -d)
   generar > "$AQUI/.config.generado.yaml"
   tar -C "$RAIZ" -cf - contenedores/monitoreo/compose.yaml \

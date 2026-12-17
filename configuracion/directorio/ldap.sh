@@ -5,6 +5,8 @@
 # Acceso: ldap01 solo esta en la VLAN 1; se salta por hv01 y ctl01.
 set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=../esperar-cloudinit.sh
+. "$(cd "$AQUI/../.." && pwd)/configuracion/esperar-cloudinit.sh"
 LDAP_IP=${LDAP_IP:-10.10.1.10}
 SSH=(-o BatchMode=yes -o ConnectTimeout=10)
 en_ldap() { ssh "${SSH[@]}" -J root@10.10.15.10,raizadmin@10.10.15.20 "raizadmin@$LDAP_IP" "$@"; }
@@ -13,6 +15,8 @@ morir() { echo "ERROR: $*" >&2; exit 1; }
 
 desplegar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
+  esperar_cloudinit en_ldap ldap01 || morir "cloud-init de ldap01 sigue corriendo: reintenta en unos minutos"
+  esperar_cloudinit en_cliente ctl01 || morir "cloud-init de ctl01 sigue corriendo: reintenta en unos minutos"
   echo "== ldap01"
   en_ldap 'sudo -n bash -s' < "$AQUI/remoto.sh"
   echo "== cliente ctl01 (CA del laboratorio, ldap-utils y credenciales de prueba)"

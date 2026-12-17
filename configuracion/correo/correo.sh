@@ -8,6 +8,8 @@
 set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
 RAIZ=$(cd "$AQUI/../.." && pwd)
+# shellcheck source=../esperar-cloudinit.sh
+. "$RAIZ/configuracion/esperar-cloudinit.sh"
 SALTO=${SALTO:-root@10.10.15.10}
 DESTINO=${DESTINO:-raizadmin@10.10.15.20}
 RAIZ_IP=${RAIZ_IP:-10.10.1.20}
@@ -24,6 +26,7 @@ comprobar() {
 
 desplegar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
+  esperar_cloudinit en ctl01 || morir "cloud-init de ctl01 sigue corriendo: reintenta en unos minutos"
   local libre; libre=$(en "awk '/^MemAvailable:/{print int(\$2/1024)}' /proc/meminfo")
   # El minimo solo aplica al primer despliegue; si ya corre, la RAM de los contenedores ya esta contada.
   if ! en 'sudo -n docker ps -q --filter name=raiz-correo-mail 2>/dev/null | grep -q .'; then

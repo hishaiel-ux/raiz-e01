@@ -9,6 +9,8 @@
 set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
 RAIZ=$(cd "$AQUI/../.." && pwd)
+# shellcheck source=../esperar-cloudinit.sh
+. "$RAIZ/configuracion/esperar-cloudinit.sh"
 NAS_SSH=${NAS_SSH:-usuario1@10.10.15.12}
 # shellcheck disable=SC1091
 [ ! -f "$HOME/.config/raiz/equipo.env" ] || . "$HOME/.config/raiz/equipo.env"
@@ -22,6 +24,8 @@ en_cliente() { ssh -o BatchMode=yes -o ConnectTimeout=10 "${CLIENTE[@]}" "$@"; }
 
 desplegar() {
   [ "${CONFIRMO:-}" = 1 ] || morir "define CONFIRMO=1"
+  # El NAS no lleva cloud-init (se instala por preseed); el cliente es una invitada y si.
+  esperar_cloudinit en_cliente ctl01 || morir "cloud-init de ctl01 sigue corriendo: reintenta en unos minutos"
   en_nas 'sudo -n true' || morir "sin sudo por llave en $NAS_SSH (ver README de almacenamiento)"
   echo "== NAS"
   en_nas "sudo -n env SEDE_RED=$SEDE_RED bash -s" < "$RAIZ/aprovisionamiento/bootstrap/nas01/configurar-samba.sh"

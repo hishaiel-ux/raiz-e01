@@ -1452,3 +1452,33 @@ falsos, ahora 0), y el Makefile llamando a Keycloak y al portal cuando no existe
 - La corrida fue sin `HV02=1`: idp01 no existia y el portal estaba omitido (VM de Azure
   desasignada), asi que `monitoreo.sh validar` dio `fallos=5` por componentes ausentes a proposito.
   Falta una pasada con `HV02=1` para medir los 17/17.
+
+## 52. Los servicios esperan a cloud-init antes de instalar (17-dic-2026) [VALIDADO, con evidencia]
+
+Reconstruyendo el laboratorio desde cero, `make servicios` entró en ctl01 cuando cloud-init aún estaba
+instalando paquetes y murió contra el candado de apt:
+
+```
+E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 772 (apt-get)
+make: *** [Makefile:80: servicios] Error 100
+```
+
+Era el defecto que §48 dejó anotado como abierto. La causa es la de siempre: **la barrera esperaba lo que
+no era.** Una invitada recién creada abre SSH mucho antes de estar lista, porque `sshd` arranca al principio
+y la instalación de paquetes sigue después; "SSH abierto" nunca significó "la invitada está lista".
+
+Arreglo en dos sitios:
+
+1. `configuracion/esperar-cloudinit.sh`, ayudante nuevo que cargan `correo.sh`, `ldap.sh`, `compartido.sh`
+   y `monitoreo.sh`. Ejecuta `cloud-init status --wait` dentro de la invitada y **mira el texto, no el
+   código de salida**, porque cloud-init devuelve 2 cuando termina con avisos recuperables. El NAS queda
+   fuera: se instala por preseed y no lleva cloud-init.
+2. `orquestacion/levantar-local.sh`, capa 2d: pregunta al agente invitado desde hv01
+   (`qm guest exec <id> -- cloud-init status`), que no necesita llaves dentro de la invitada ni enrutar la
+   VLAN 1, la que hv01 no enruta.
+
+`nube.sh` ya lo hacía bien desde antes (`sudo cloud-init status --wait`): el lado de la nube lo tenía
+resuelto y el del laboratorio nunca lo copió, igual que pasó con `RAIZ_MODO` en los validadores.
+
+**Medido:** con la barrera puesta, `make servicios` 817 s desde cero y `cambios=0` al repetirlo; correo
+13/13 y LDAP 13/13; `make check` sin cambios. El ayudante tarda 12 s contra una invitada ya lista.
