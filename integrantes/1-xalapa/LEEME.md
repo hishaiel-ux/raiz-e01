@@ -17,7 +17,7 @@ CONFIRMO=1 sedes/xal/migrar.sh todo          # perfil, idp01 fuera de HA y deten
 CONFIRMO=1 CONFIRMO_HV02=1 sedes/xal/migrar.sh hv02    # apaga hv02 (cuando idp01 ya esté detenida)
 make check                                   # con TF_VAR_deshabilitar el plan quiere destruir 102: revísalo y decide (regla 5)
 ```
-Cada paso cambia la red o los servicios de gw01, del NAS o de ctl01 (regla 2 de CLAUDE.md). Por eso pide `CONFIRMO=1`. Nada borra discos.
+Cada paso cambia la red o los servicios de gw01, del NAS o de ctl01 (regla 2 de las reglas del repositorio). Por eso pide `CONFIRMO=1`. Nada borra discos.
 
 ## Nube (hub)
 ```bash

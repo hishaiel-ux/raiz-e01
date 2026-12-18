@@ -52,4 +52,4 @@ Previstos en contenedor: LDAP en ldap01 y Keycloak en idp01. **No se contenedori
 - CoreDNS manual: https://coredns.io/manual/toc/
 - Evidencia propia: bitácora §20, §21 y §23 (validaciones 13/13 y 15/15; RTO 107 s).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

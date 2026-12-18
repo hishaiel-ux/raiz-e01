@@ -44,4 +44,4 @@ Hipervisor tipo 1 y clúster con HA demostrable · que funcione en el único equ
 - Oracle VM VirtualBox User Manual (virtualización anidada, instalación desatendida): https://www.virtualbox.org/manual/
 - Mediciones propias: `docs/bitacora/bitacora-01.md` (§12, incidentes 2 y 18) y `docs/evidencias/ha-rto-1.log` (RTO de HA 167 s).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

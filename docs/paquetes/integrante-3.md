@@ -626,7 +626,7 @@ Hipervisor tipo 1 y clúster con HA demostrable · que funcione en el único equ
 - Oracle VM VirtualBox User Manual (virtualización anidada, instalación desatendida): https://www.virtualbox.org/manual/
 - Mediciones propias: `docs/bitacora/bitacora-01.md` (§12, incidentes 2 y 18) y `docs/evidencias/ha-rto-1.log` (RTO de HA 167 s).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: ______.*
 
 
 ---
@@ -680,7 +680,7 @@ Declarativo con plan previo (`plan`) · licencia libre · soporte de Proxmox y d
 - Pulumi documentation: https://www.pulumi.com/docs/
 - Evidencia propia: `docs/evidencias/reconstruccion-1.md` (`make up` 11 min 12 s; `make check` = 0).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: ______.*
 
 
 ---
@@ -732,7 +732,7 @@ Idempotencia comprobable · secretos fuera de Git · dependencias en el nodo de 
 - Cloudbase-Init documentation: https://cloudbase-init.readthedocs.io/
 - Evidencia propia: `docs/bitacora/bitacora-01.md` §17-§22 (validaciones e idempotencia), incidentes 3 y 10.
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: ______.*
 
 
 ---
@@ -793,7 +793,7 @@ Previstos en contenedor: LDAP en ldap01 y Keycloak en idp01. **No se contenedori
 - CoreDNS manual: https://coredns.io/manual/toc/
 - Evidencia propia: bitácora §20, §21 y §23 (validaciones 13/13 y 15/15; RTO 107 s).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: ______.*
 
 
 ---
@@ -1615,7 +1615,7 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 
 ## 30. Keycloak + Grafana desplegados en idp01 (29-nov-2026)
 
-- **CPU de idp01:** Keycloak 26.8 (UBI 9) exige x86-64-v2; con `kvm64` no arranca. Excepción aprobada: solo idp01 usa `cpu_type = "x86-64-v2-AES"` (`variables.tf`, `main.tf`, regla 4 de `CLAUDE.md`, ADR-01). `tofu plan` completo: `No changes`. Sin *Guru Meditation* en hv02 hasta ahora.
+- **CPU de idp01:** Keycloak 26.8 (UBI 9) exige x86-64-v2; con `kvm64` no arranca. Excepción aprobada: solo idp01 usa `cpu_type = "x86-64-v2-AES"` (`variables.tf`, `main.tf`, regla 4 de las reglas del repositorio, ADR-01). `tofu plan` completo: `No changes`. Sin *Guru Meditation* en hv02 hasta ahora.
 - **Despliegue:** `CONFIRMO=1 configuracion/identidad/keycloak.sh desplegar`. Keycloak listo en ~2 min; realm `litoralcafe`, federación LDAP (6 usuarios sincronizados), 5 clientes OIDC con claim `groups`, MFA obligatorio para TI y Grafana con OAuth contra Keycloak.
 - **Idempotencia:** segunda pasada `cambios=0` (solo reescribe la credencial de prueba de rsolis en ctl01).
 - **Validación:** `keycloak.sh validar` → **8/8** (token de imendoza, grupo `planta-coatepec`, contraseña errónea rechazada, rsolis bloqueado hasta MFA, Grafana redirige a Keycloak).
@@ -1784,7 +1784,7 @@ export TF_ENCRYPTION="<SECRETO>"
 .github/pull_request_template.md
 .github/workflows/validar.yml
 .gitignore
-CLAUDE.md
+docs/reglas-del-repositorio.md
 Makefile
 README.md
 aprovisionamiento/.terraform.lock.hcl

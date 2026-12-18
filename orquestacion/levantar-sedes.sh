@@ -13,7 +13,7 @@
 set -uo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
 # El guion vive dentro del repositorio: su raiz es la carpeta de arriba. Sin suponer $HOME/raiz-e01,
-# que no existe igual en otra maquina (regla de portabilidad de CLAUDE.md).
+# que no existe igual en otra maquina (regla de portabilidad del repositorio).
 RAIZ=${RAIZ_REPO:-$(cd "$AQUI/.." && pwd)}
 # shellcheck source=comun.sh
 . "$AQUI/comun.sh"

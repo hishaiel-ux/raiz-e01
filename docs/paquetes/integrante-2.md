@@ -455,7 +455,7 @@ El **SSO** usa el Keycloak del laboratorio, que **no se publica en Internet**. E
 - Proveedor `azurerm`: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs
 - Caddy, HTTPS automático: https://caddyserver.com/docs/automatic-https
 
-*Redactado con asistencia de IA (Claude); revisado y firmado por: ______.*
+*Redactado con asistencia de IA; revisado y firmado por: ______.*
 
 
 ---
@@ -534,7 +534,7 @@ El resto se descarta, incluido el acceso a gw01 por SSH desde la nube. Del labor
 
 ## 30. Keycloak + Grafana desplegados en idp01 (29-nov-2026)
 
-- **CPU de idp01:** Keycloak 26.8 (UBI 9) exige x86-64-v2; con `kvm64` no arranca. Excepción aprobada: solo idp01 usa `cpu_type = "x86-64-v2-AES"` (`variables.tf`, `main.tf`, regla 4 de `CLAUDE.md`, ADR-01). `tofu plan` completo: `No changes`. Sin *Guru Meditation* en hv02 hasta ahora.
+- **CPU de idp01:** Keycloak 26.8 (UBI 9) exige x86-64-v2; con `kvm64` no arranca. Excepción aprobada: solo idp01 usa `cpu_type = "x86-64-v2-AES"` (`variables.tf`, `main.tf`, regla 4 de las reglas del repositorio, ADR-01). `tofu plan` completo: `No changes`. Sin *Guru Meditation* en hv02 hasta ahora.
 - **Despliegue:** `CONFIRMO=1 configuracion/identidad/keycloak.sh desplegar`. Keycloak listo en ~2 min; realm `litoralcafe`, federación LDAP (6 usuarios sincronizados), 5 clientes OIDC con claim `groups`, MFA obligatorio para TI y Grafana con OAuth contra Keycloak.
 - **Idempotencia:** segunda pasada `cambios=0` (solo reescribe la credencial de prueba de rsolis en ctl01).
 - **Validación:** `keycloak.sh validar` → **8/8** (token de imendoza, grupo `planta-coatepec`, contraseña errónea rechazada, rsolis bloqueado hasta MFA, Grafana redirige a Keycloak).

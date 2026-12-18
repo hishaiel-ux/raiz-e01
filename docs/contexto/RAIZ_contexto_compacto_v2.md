@@ -1,6 +1,6 @@
 # RAÍZ — Contexto técnico compacto para continuidad con IA
 
-**Fuente:** conversación exportada de Claude, PDF de 260 páginas. **Corte:** 29-11-2026, 11:18 a. m.  
+**Fuente:** conversación exportada del asistente de IA, PDF de 260 páginas. **Corte:** 29-11-2026, 11:18 a. m.  
 **Uso:** memoria operativa para continuar el laboratorio. No sustituye una verificación del estado actual.
 
 ## 1. Estado ejecutivo
@@ -206,6 +206,6 @@ Está bien en general y no contiene secretos. Corregiría cuatro cosas:
 make destroy ya está medido: 10.1 s (real 0m10.122s). Quita la nota de "por verificar".
 En el incidente de los reinicios de hv01/hv02, añade que el diario del anfitrión no muestra suspensión entre las 05:15 y las 05:30.
 En el último journalctl de hv01, el arranque anterior termina con timeouts de guest-ping de la VM 100 y un pvestatd: got timeout a las 05:19. El reinicio llegó a las 05:24, así que parece un cuelgue y no un apagado normal. Tampoco hay OOM ni panic. Añádelo como dato sin conclusión.
-Añade las decisiones posteriores a las 11:18: hay otra persona disponible, el foco es práctico, la documentación queda diferida, quedan menos de 10 horas útiles y compraste Claude Code.
+Añade las decisiones posteriores a las 11:18: hay otra persona disponible, el foco es práctico, la documentación queda diferida, quedan menos de 10 horas útiles y contrataste una herramienta de IA en terminal.
 
 **Fin del contexto compacto.**

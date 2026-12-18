@@ -43,4 +43,4 @@ Cabe en ~500 MB junto al correo · configuración como código, generable desde 
 - Prometheus documentation: https://prometheus.io/docs/
 - Evidencia propia: bitácora §21 y §23.
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

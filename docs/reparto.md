@@ -99,7 +99,7 @@ No necesita montar el laboratorio.
 
 ---
 
-## Paquetes de contexto (para quien usa una IA de chat, sin Claude Code)
+## Paquetes de contexto (para quien usa una IA de chat, sin herramienta en terminal)
 
 Cada integrante sube **un solo archivo** a un chat nuevo: `docs/paquetes/integrante-<N>.md`. Trae las instrucciones para
 la IA, los **pasos ordenados con el repositorio**, su parte de este reparto y copias literales de los documentos que
@@ -113,12 +113,12 @@ repositorio"»*.
 
 ## Prompts para el asistente de IA de cada integrante (con el repositorio abierto en la herramienta)
 
-Solo para herramientas que leen la carpeta clonada (p. ej. Claude Code). Con un chat, usar el paquete de arriba.
+Solo para herramientas que leen la carpeta clonada (p. ej. una herramienta de IA en terminal). Con un chat, usar el paquete de arriba.
 
 ### Integrante 2
 ```
 Soy el integrante 2 del Proyecto RAÍZ (repositorio actual). Lee primero docs/reparto.md (sección "Integrante 2"
-y "Reglas comunes"), docs/referencia/requisitos.md, docs/adr/ADR-05-nube.md y docs/vpn-nube.md. Ignora en CLAUDE.md
+y "Reglas comunes"), docs/referencia/requisitos.md, docs/adr/ADR-05-nube.md y docs/vpn-nube.md. Ignora en las reglas del repositorio
 las IPs y el anfitrión: describen el laboratorio del integrante 1, que yo no opero; sí aplica su sección "Reglas duras".
 Guíame paso a paso por las tareas 2.1 a 2.8, una a la vez: dime qué voy a hacer, el comando, qué salida esperar y
 cómo guardar la evidencia. Todo en la nube con OpenTofu, con etiquetas y nombres de G6, cuidando el crédito del trial.
@@ -131,7 +131,7 @@ en la rama i2/<tema>. Responde en español, con pasos cortos.
 ```
 Soy el integrante 3 del Proyecto RAÍZ (repositorio actual). Mi equipo tiene 16 GB de RAM y SSD. Lee primero
 docs/reparto.md (sección "Integrante 3" y "Reglas comunes"), README.md, docs/runbook.md y docs/adr/ADR-01-plataforma-virtualizacion.md.
-CLAUDE.md describe el laboratorio del integrante 1: aplica sus "Reglas duras", pero mide mi equipo en vez de
+docs/reglas-del-repositorio.md describe el laboratorio del integrante 1: aplica sus "Reglas duras", pero mide mi equipo en vez de
 asumir sus valores (IPs de host, nombres de interfaces, discos, RAM). Mi objetivo es reproducir el laboratorio
 desde vacío siguiendo solo el README (tareas 3.1 a 3.6). Guíame un paso a la vez: comando, salida esperada y cómo
 medir el tiempo. Antes de cualquier acción destructiva (borrar VMs, discos, wipefs, mdadm --create, tofu destroy)
@@ -145,7 +145,7 @@ i3/reproduccion. Responde en español, con pasos cortos.
 Soy el integrante 4 del Proyecto RAÍZ (repositorio actual). Mi equipo tiene 12 GB de RAM y no montaré el
 laboratorio. Lee primero docs/reparto.md (sección "Integrante 4" y "Reglas comunes"), docs/referencia/requisitos.md
 (filas T1, T2, E3, E4, E5, E11, E12), docs/defensa.md, docs/as-built.md y los ADR de docs/adr/.
-Aplica las "Reglas duras" de CLAUDE.md; sus IPs describen el laboratorio del integrante 1, que yo no opero.
+Aplica las "Reglas duras" de docs/reglas-del-repositorio.md; sus IPs describen el laboratorio del integrante 1, que yo no opero.
 Guíame paso a paso por las tareas 4.1 a 4.7: empieza por la prueba de carga con k6 en pruebas/carga/ (ensayándola
 en local mientras el portal no exista), luego el informe con gráficas y después la documentación. Un paso a la vez,
 con el comando y la salida esperada. No inventes resultados: toda cifra del informe sale de una medición guardada
@@ -154,6 +154,6 @@ en el repositorio. Trabaja en ramas i4/<tema> y no commitees secretos. Responde 
 
 ### Integrante 1
 ```
-Lee CLAUDE.md y docs/reparto.md (sección "Integrante 1"). Guíame por las tareas 1.1 a 1.7 en orden, respetando
+Lee docs/reglas-del-repositorio.md y docs/reparto.md (sección "Integrante 1"). Guíame por las tareas 1.1 a 1.7 en orden, respetando
 las reglas duras y la confirmación antes de las acciones de la regla 2.
 ```

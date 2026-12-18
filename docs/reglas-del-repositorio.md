@@ -1,4 +1,4 @@
-# Proyecto RAÍZ — Integrante 1 (hipervisor e IaC)
+# Proyecto RAÍZ — Reglas del repositorio (Integrante 1: hipervisor e IaC)
 
 Laboratorio de Grupo Litoral Café (caso de la UV, Administración Avanzada de Servicios): infraestructura reconstruible desde código.
 Anfitrión Debian 13 + VirtualBox 7.2 (AMD, 15 GiB RAM), con Proxmox 9.3 anidado en dos nodos.

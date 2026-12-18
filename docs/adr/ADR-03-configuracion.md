@@ -43,4 +43,4 @@ Idempotencia comprobable · secretos fuera de Git · dependencias en el nodo de 
 - Cloudbase-Init documentation: https://cloudbase-init.readthedocs.io/
 - Evidencia propia: `docs/bitacora/bitacora-01.md` §17-§22 (validaciones e idempotencia), incidentes 3 y 10.
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

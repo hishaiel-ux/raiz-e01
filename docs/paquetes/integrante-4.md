@@ -283,7 +283,7 @@ Hipervisor tipo 1 y clúster con HA demostrable · que funcione en el único equ
 - Oracle VM VirtualBox User Manual (virtualización anidada, instalación desatendida): https://www.virtualbox.org/manual/
 - Mediciones propias: `docs/bitacora/bitacora-01.md` (§12, incidentes 2 y 18) y `docs/evidencias/ha-rto-1.log` (RTO de HA 167 s).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: ______.*
 
 
 ---
@@ -337,7 +337,7 @@ Declarativo con plan previo (`plan`) · licencia libre · soporte de Proxmox y d
 - Pulumi documentation: https://www.pulumi.com/docs/
 - Evidencia propia: `docs/evidencias/reconstruccion-1.md` (`make up` 11 min 12 s; `make check` = 0).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: ______.*
 
 
 ---
@@ -389,7 +389,7 @@ Idempotencia comprobable · secretos fuera de Git · dependencias en el nodo de 
 - Cloudbase-Init documentation: https://cloudbase-init.readthedocs.io/
 - Evidencia propia: `docs/bitacora/bitacora-01.md` §17-§22 (validaciones e idempotencia), incidentes 3 y 10.
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: ______.*
 
 
 ---
@@ -450,7 +450,7 @@ Previstos en contenedor: LDAP en ldap01 y Keycloak en idp01. **No se contenedori
 - CoreDNS manual: https://coredns.io/manual/toc/
 - Evidencia propia: bitácora §20, §21 y §23 (validaciones 13/13 y 15/15; RTO 107 s).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: ______.*
 
 
 ---
@@ -507,7 +507,7 @@ El **SSO** usa el Keycloak del laboratorio, que **no se publica en Internet**. E
 - Proveedor `azurerm`: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs
 - Caddy, HTTPS automático: https://caddyserver.com/docs/automatic-https
 
-*Redactado con asistencia de IA (Claude); revisado y firmado por: ______.*
+*Redactado con asistencia de IA; revisado y firmado por: ______.*
 
 
 ---
@@ -559,7 +559,7 @@ Cabe en ~500 MB junto al correo · configuración como código, generable desde 
 - Prometheus documentation: https://prometheus.io/docs/
 - Evidencia propia: bitácora §21 y §23.
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: ______.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: ______.*
 
 
 ---

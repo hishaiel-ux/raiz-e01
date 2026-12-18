@@ -48,4 +48,4 @@ El **SSO** usa el Keycloak del laboratorio, que **no se publica en Internet**. E
 - Proveedor `azurerm`: https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs
 - Caddy, HTTPS automático: https://caddyserver.com/docs/automatic-https
 
-*Redactado con asistencia de IA (Claude); revisado y firmado por: Horus Shaiel Hernandez Iriarte.*
+*Redactado con asistencia de IA; revisado y firmado por: Horus Shaiel Hernandez Iriarte.*

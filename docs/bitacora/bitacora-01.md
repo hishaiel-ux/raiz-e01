@@ -813,7 +813,7 @@ Despliegue repetido `cambios=0`. Gatus 17/17 (comprobación nueva `hq-xal-ldap01
 
 ## 30. Keycloak + Grafana desplegados en idp01 (29-nov-2026)
 
-- **CPU de idp01:** Keycloak 26.8 (UBI 9) exige x86-64-v2; con `kvm64` no arranca. Excepción aprobada: solo idp01 usa `cpu_type = "x86-64-v2-AES"` (`variables.tf`, `main.tf`, regla 4 de `CLAUDE.md`, ADR-01). `tofu plan` completo: `No changes`. Sin *Guru Meditation* en hv02 hasta ahora.
+- **CPU de idp01:** Keycloak 26.8 (UBI 9) exige x86-64-v2; con `kvm64` no arranca. Excepción aprobada: solo idp01 usa `cpu_type = "x86-64-v2-AES"` (`variables.tf`, `main.tf`, regla 4 de las reglas del repositorio, ADR-01). `tofu plan` completo: `No changes`. Sin *Guru Meditation* en hv02 hasta ahora.
 - **Despliegue:** `CONFIRMO=1 configuracion/identidad/keycloak.sh desplegar`. Keycloak listo en ~2 min; realm `litoralcafe`, federación LDAP (6 usuarios sincronizados), 5 clientes OIDC con claim `groups`, MFA obligatorio para TI y Grafana con OAuth contra Keycloak.
 - **Idempotencia:** segunda pasada `cambios=0` (solo reescribe la credencial de prueba de rsolis en ctl01).
 - **Validación:** `keycloak.sh validar` → **8/8** (token de imendoza, grupo `planta-coatepec`, contraseña errónea rechazada, rsolis bloqueado hasta MFA, Grafana redirige a Keycloak).
@@ -1357,7 +1357,7 @@ Defectos destapados (documentacion, no codigo):
 | 56 | Reconstruir ctl01 dejo el portal con 7 eventos en vez de 9, y no habia como devolverlos | `portal.sh desplegar lab` siembra una base nueva; `restaurar` conserva la base viva y `portal-prueba` solo usa un contenedor desechable: el volcado diario no tenia vuelta | Nueva accion `portal-restaurar`; probada con el volcado previo al borrado (`lotes=3 eventos=9`) (§48) |
 | 57 | Desplegar servicios tras `make up` chocaba con el `apt` de cloud-init | Los scripts no esperan a que cloud-init termine | `cloud-init status --wait` a mano. **Sin corregir** (§48) |
 | 58 | `make up` devolvia idp01 a HA y HA la arrancaba: hv01 quedo con 196 MB | El objetivo `ha` recorria `101 102` fijos, sin mirar `RAIZ_MODO` | `HA_VMS` filtra 102 en modo distribuido; idp01 detenida y fuera de HA (§48) |
-| 59 | La red ADMIN no es `vboxnet0` sino `vboxnet2` | VirtualBox renumera las `vboxnetN`; `CLAUDE.md` y un script las fijaban por nombre (regla 8) | `pruebas/demostracion.sh` la busca por su IP `10.10.15.1/24` (§48) |
+| 59 | La red ADMIN no es `vboxnet0` sino `vboxnet2` | VirtualBox renumera las `vboxnetN`; las reglas del repositorio y un script las fijaban por nombre (regla 8) | `pruebas/demostracion.sh` la busca por su IP `10.10.15.1/24` (§48) |
 | 60 | Grafana no se puede abrir desde el navegador del anfitrion | Su URI de retorno es `http://10.10.33.10:3000/...` y la ruta a esa red sale por el router de casa, no por el tunel (gw01 no tiene IP en la red de gestion) | Reenvio por gw01 con alias en `lo`, o usar la consola de cuenta de Keycloak como segunda aplicacion (`docs/demostracion.md` §7) |
 | 61 | El dia de la defensa, con hotspot, todo lo que entra a la nube por SSH daba `Connection timed out`, pero `/salud` seguia en 200 | El NSG de Azure solo abre el 22 a `TF_VAR_admin_cidr` (una IP /32): al cambiar de red, la regla apuntaba a la direccion anterior. Afecta a 8 scripts y a 3 comprobaciones de `demostracion.sh`; **no** al portal, a Keycloak, a los tuneles ni a los companeros (443 y 51820 abiertos) | `TF_VAR_admin_cidr` actualizada y `tofu apply -target` del NSG (1 to change, 0 to destroy; plan completo `No changes`). Camino alterno sin depender de la IP: SSH al hub `10.20.15.1` saltando por hv01 y ctl01. Procedimiento en `docs/demostracion.md` §3. **Reaparecio el 16-dic por la tarde** (la IP del ISP cambio sola, sin cambiar de red): mismo cuadro (SSH agotado, `/salud` 200, 443 abierto) y el procedimiento lo resolvio en ~2 min (`1 changed`, plan completo `No changes`, `monitoreo.sh validar` 20/20, `fallos=0`). Conviene comprobar la IP antes de la defensa |
 
@@ -1429,7 +1429,7 @@ ya existen en Proxmox: no se llama a OpenTofu", `make check` codigo 0. Tercera p
 codigo de salida 0.
 
 Proxmox **si** se puede instalar desatendido: `proxmox-auto-install-assistant` con `answer.toml`.
-Queda sin efecto la nota de CLAUDE.md que decia que seguia siendo manual.
+Queda sin efecto la nota de las reglas del repositorio que decia que seguia siendo manual.
 
 ### Defectos que solo aparecen si se borra de verdad
 

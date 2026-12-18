@@ -19,3 +19,6 @@ __pycache__/
 
 # Inventario real de anfitriones del equipo (usuarios, nombres y rutas de otras personas)
 orquestacion/equipos.conf
+
+# Enlace local a las reglas del repositorio, para herramientas que buscan este nombre
+CLAUDE.md

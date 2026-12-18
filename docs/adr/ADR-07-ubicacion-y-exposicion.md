@@ -55,4 +55,4 @@ El SSO del portal pasa por el túnel, sin publicar Keycloak (ADR-05, `docs/vpn-n
 - Ficha Maestra v2.0: 6.2 (códigos de función), 7.1 (arquitectura de referencia), p. 7 (nube).
 - Evidencia propia: `aprovisionamiento/variables.tf`, bitácora §21, §23, §36, §38 y §39; ADR-04, ADR-05 y ADR-06.
 
-*Borrador preparado con asistencia de IA (Claude) a partir del código y la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*
+*Borrador preparado con asistencia de IA a partir del código y la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

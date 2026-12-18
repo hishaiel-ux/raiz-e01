@@ -18,7 +18,7 @@
 set -uo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd)
 # El guion vive dentro del repositorio: su raiz es la carpeta de arriba. Sin suponer $HOME/raiz-e01,
-# que no existe igual en otra maquina (regla de portabilidad de CLAUDE.md).
+# que no existe igual en otra maquina (regla de portabilidad del repositorio).
 RAIZ=${RAIZ_REPO:-$(cd "$AQUI/.." && pwd)}
 # shellcheck source=comun.sh
 . "$AQUI/comun.sh"
@@ -264,7 +264,7 @@ capa_proxmox() {
 
   # SSH abre ANTES de que cloud-init acabe: dentro sigue corriendo apt. 'make servicios' llegaba a
   # dpkg con el candado tomado y moria con "Could not get lock /var/lib/dpkg/lock-frontend"
-  # (defecto 24, 17-dic-2026; es el defecto que CLAUDE.md tenia anotado como abierto). Se pregunta al
+  # (defecto 24, 17-dic-2026; estaba anotado como defecto abierto). Se pregunta al
   # agente invitado, que no necesita llaves ni enrutar la VLAN 1. cloud-init devuelve 2 cuando termino
   # con avisos recuperables, asi que se mira el texto, no el codigo de salida.
   paso "Capa 2d: cloud-init ha terminado dentro de las invitadas"

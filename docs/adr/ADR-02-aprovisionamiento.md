@@ -45,4 +45,4 @@ Declarativo con plan previo (`plan`) · licencia libre · soporte de Proxmox y d
 - Pulumi documentation: https://www.pulumi.com/docs/
 - Evidencia propia: `docs/evidencias/reconstruccion-1.md` (`make up` 11 min 12 s; `make check` = 0).
 
-*Borrador preparado con asistencia de IA (Claude) a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*
+*Borrador preparado con asistencia de IA a partir de la bitácora; revisado por: Horus Shaiel Hernandez Iriarte.*

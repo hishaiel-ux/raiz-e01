@@ -205,7 +205,7 @@ probado qué hace OpenTofu al crear la 100 y la 101 encontrándose con que sus a
 
 ## 5. Límites que conviene decir tú primero
 
-Decirlos antes de que los pregunten cuesta poco y da credibilidad. Todos están en `CLAUDE.md` y en la bitácora.
+Decirlos antes de que los pregunten cuesta poco y da credibilidad. Todos están en las reglas del repositorio y en la bitácora.
 
 1. **Conmutación de LDAP a la réplica: no es transparente.** Con ldap01 caída, 16 de 28 autenticaciones tuvieron
    éxito, un 57 %. Medido, documentado, y decidido no tocar la identidad antes de la entrega (§46, incidente 48).
